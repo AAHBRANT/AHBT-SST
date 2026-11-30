@@ -107,6 +107,9 @@ public class NovaRevisaoPcmsoCommandHandler : IRequestHandler<NovaRevisaoPcmsoCo
         pcmso.DocumentoContentType = request.ContentType;
         pcmso.Versao = numero.ToString("00");
 
+        // Revisão do PGR x PCMSO (30/11/2026): esta revisão fecha as pendências de revisões do PGR feitas até a data dela.
+        await EscopoPcmso.ImpactoRevisaoPgr.ResolverPorRevisaoPcmsoAsync(_db, pcmso.ObraId, request.DataRevisao, revisao.Id, ct);
+
         await _db.SaveChangesAsync(ct);
         return revisao.Id;
     }

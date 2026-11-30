@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.EscopoPcmso;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -11,8 +12,13 @@ namespace AAHBRANT.SST.Api.Controllers;
 public class EscopoPcmsoController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IUsuarioAtualResolver _usuarioAtual;
 
-    public EscopoPcmsoController(IMediator mediator) => _mediator = mediator;
+    public EscopoPcmsoController(IMediator mediator, IUsuarioAtualResolver usuarioAtual)
+    {
+        _mediator = mediator;
+        _usuarioAtual = usuarioAtual;
+    }
 
     [Authorize(Policy = "pcmso:ver")]
     [HttpGet("obras/{obraId:guid}")]
@@ -39,13 +45,44 @@ public class EscopoPcmsoController : ControllerBase
         return NoContent();
     }
 
-    // Funções do PGR vigente contra as funções com exames no PCMSO e os trabalhadores ativos da obra.
+    // Aba "PGR × PCMSO" do PCMSO (30/11/2026): mudanças da última revisão do PGR, parecer da IA e divergências de hoje.
+    // Substitui o antigo "comparativo" (sub-aba removida de Saúde Ocupacional).
     [Authorize(Policy = "pcmso:ver")]
-    [HttpGet("obras/{obraId:guid}/comparativo")]
-    public async Task<IActionResult> Comparativo(Guid obraId, CancellationToken ct)
+    [HttpGet("obras/{obraId:guid}/impacto-pgr")]
+    public async Task<IActionResult> ImpactoPgr(Guid obraId, CancellationToken ct)
     {
-        var comparativo = await _mediator.Send(new ObterComparativoPgrPcmsoQuery(obraId), ct);
-        return comparativo is null ? NotFound() : Ok(comparativo);
+        var dto = await _mediator.Send(new ObterImpactoPcmsoObraQuery(obraId), ct);
+        return dto is null ? NotFound() : Ok(dto);
+    }
+
+    // Coluna "Em relação ao PGR" da lista de PCMSOs e obras com PGR vigente sem PCMSO.
+    [Authorize(Policy = "pcmso:ver")]
+    [HttpGet("impactos-pgr")]
+    public async Task<IActionResult> SituacoesImpactoPgr(CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarSituacoesImpactoPcmsoQuery(), ct));
+
+    [Authorize(Policy = "pcmso:ver")]
+    [HttpPost("impactos-pgr/{id:guid}/parecer-ia")]
+    public async Task<IActionResult> GerarParecerIa(Guid id, CancellationToken ct)
+        => Ok(await _mediator.Send(new GerarParecerIaImpactoPcmsoCommand(id), ct));
+
+    // Só o Engenheiro de Segurança confirma que a revisão do PGR não afeta o PCMSO.
+    [Authorize(Policy = PoliticasAutorizacao.SomenteEngenheiroSeguranca)]
+    [HttpPost("impactos-pgr/{id:guid}/confirmar-sem-impacto")]
+    public async Task<IActionResult> ConfirmarSemImpacto(Guid id, ConfirmarSemImpactoRequest corpo, CancellationToken ct)
+    {
+        var usuarioId = await _usuarioAtual.ObterIdAsync(User, ct);
+        await _mediator.Send(new ConfirmarSemImpactoPcmsoCommand(id, corpo.Justificativa, usuarioId, User.FindFirst("name")?.Value), ct);
+        return NoContent();
+    }
+
+    [Authorize(Policy = "pcmso:editar")]
+    [HttpPost("impactos-pgr/{id:guid}/enviar")]
+    public async Task<IActionResult> EnviarMudancas(Guid id, EnviarEscopoPcmsoRequest corpo, CancellationToken ct)
+    {
+        await _mediator.Send(new EnviarMudancasPcmsoMedicoCommand(id, corpo.EmailMedico, corpo.NomeMedico, corpo.Mensagem,
+            User.FindFirst("name")?.Value), ct);
+        return NoContent();
     }
 
     // Rascunho do PCMSO a partir do PGR vigente: só funções e riscos, sem exames. Recusa se já houver PCMSO ativo.
@@ -60,4 +97,9 @@ public class EnviarEscopoPcmsoRequest
     public string EmailMedico { get; set; } = string.Empty;
     public string? NomeMedico { get; set; }
     public string? Mensagem { get; set; }
+}
+
+public class ConfirmarSemImpactoRequest
+{
+    public string Justificativa { get; set; } = string.Empty;
 }

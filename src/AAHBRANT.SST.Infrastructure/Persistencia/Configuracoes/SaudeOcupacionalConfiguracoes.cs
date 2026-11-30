@@ -81,6 +81,26 @@ public class ExameFuncaoObraConfiguracao : IEntityTypeConfiguration<ExameFuncaoO
     }
 }
 
+public class ImpactoPcmsoRevisaoPgrConfiguracao : IEntityTypeConfiguration<ImpactoPcmsoRevisaoPgr>
+{
+    public void Configure(EntityTypeBuilder<ImpactoPcmsoRevisaoPgr> builder)
+    {
+        builder.ToTable("ImpactosPcmsoRevisaoPgr");
+        builder.Property(i => i.RetratoAnteriorJson).IsRequired();
+        builder.Property(i => i.RetratoNovoJson).IsRequired();
+        builder.Property(i => i.MudancasJson).IsRequired();
+        builder.Property(i => i.RevisadoPorNome).HasMaxLength(200);
+        builder.Property(i => i.ParecerIaTexto).HasMaxLength(4000);
+        builder.Property(i => i.ParecerIaJustificativa).HasMaxLength(2000);
+        builder.Property(i => i.ConfirmadoPorNome).HasMaxLength(200);
+        builder.Property(i => i.Justificativa).HasMaxLength(2000);
+        builder.Property(i => i.ParecerIaNaConfirmacao).HasMaxLength(4000);
+        builder.HasOne(i => i.Obra).WithMany().HasForeignKey(i => i.ObraId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(i => i.Pgr).WithMany().HasForeignKey(i => i.PgrId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(i => new { i.ObraId, i.Situacao });
+    }
+}
+
 public class PcmsoRevisaoConfiguracao : IEntityTypeConfiguration<PcmsoRevisao>
 {
     public void Configure(EntityTypeBuilder<PcmsoRevisao> builder)

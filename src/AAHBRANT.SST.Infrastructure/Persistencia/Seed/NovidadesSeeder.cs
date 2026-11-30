@@ -3496,6 +3496,25 @@ public static class NovidadesSeeder
                     "As listas de Inspeções, DDS, APR e PT mostravam só o nome do responsável.",
                     "Aparece a foto do cadastro do funcionário, como nas Entregas de EPI. Sem foto, ficam as iniciais."),
             }),
+        new(
+            Versao: "5.205.0",
+            Titulo: "PCMSO avisa quando o PGR é revisado",
+            DataPublicacao: new DateTime(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Revisão do PGR mostra o que muda para o PCMSO",
+                    "Depois de revisar o PGR, era preciso comparar os documentos à mão para saber se o PCMSO precisava de revisão.",
+                    "A cada revisão do PGR o sistema compara com a anterior e lista o que entra no PCMSO: funções que entraram ou saíram, riscos novos, retirados ou com nível diferente e atividades críticas. Se mudou algo, o PCMSO fica com \"Revisão pendente\"."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Parecer da IA sobre a revisão do PCMSO",
+                    null,
+                    "A IA compara as mudanças com o quadro de exames atual e diz se o PCMSO precisa ser revisado, com o motivo. Ela não define exames nem fecha a pendência: a pendência termina com uma nova revisão do PCMSO ou com a confirmação do Engenheiro de Segurança."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "PGR × PCMSO dentro do próprio PCMSO",
+                    "A comparação entre PGR e PCMSO ficava numa sub-aba separada em Saúde Ocupacional.",
+                    "Cada PCMSO tem a aba \"PGR × PCMSO\", com as mudanças da última revisão do PGR e as outras divergências de hoje, sem repetir item. A sub-aba antiga saiu do menu."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

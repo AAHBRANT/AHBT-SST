@@ -16,6 +16,7 @@ import { NovoRiscoForm, type InicialNovoRisco } from './NovoRiscoForm';
 import { DANOS_QUEDA_DE_ALTURA, QUEDA_DE_ALTURA, chaveAltura, funcoesEmAltura, incluirRisco, normalizar, precisaConfirmarAltura } from './riscoManual';
 import { CronogramaTreinamentosCard } from './CronogramaTreinamentosCard';
 import { BotaoRascunhoPcmso } from '../saude-ocupacional/BotaoRascunhoPcmso';
+import { CartaoImpactoPcmso } from '../saude-ocupacional/PgrPcmsoAba';
 import { CampoCbo, ChipCbo, situacaoCbo } from './CampoCbo';
 import { nivelMatriz, type CelulaMatriz } from './agruparPorPerigo';
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
@@ -953,13 +954,19 @@ function Aprovacao({ g, ocupado, devolver, aprovar, baixarPdf, baixarMinuta }: {
           </div>
         </Card>
         <CronogramaTreinamentosCard geracaoId={g.id} />
-        <Card titulo="PCMSO da obra">
-          <Text size={200} style={{ display: 'block', marginBottom: 8 }}>
-            Cria um rascunho do PCMSO já com as funções e os riscos deste PGR. Exames, periodicidades e médico ficam em branco para o médico.
-            Não cria se a obra já tiver PCMSO em vigor, em aprovação ou em rascunho.
-          </Text>
-          <BotaoRascunhoPcmso obraId={g.obraId} />
-        </Card>
+        {/* Obra com PCMSO ativo: impacto desta revisão no PCMSO (30/11/2026). Sem PCMSO: o rascunho, como antes. */}
+        <CartaoImpactoPcmso
+          obraId={g.obraId}
+          rascunho={(
+            <>
+              <Text size={200} style={{ display: 'block', marginBottom: 8 }}>
+                Cria um rascunho do PCMSO já com as funções e os riscos deste PGR. Exames, periodicidades e médico ficam em branco para o médico.
+                Não cria se a obra já tiver PCMSO em vigor, em aprovação ou em rascunho.
+              </Text>
+              <BotaoRascunhoPcmso obraId={g.obraId} />
+            </>
+          )}
+        />
       </>
     );
   }
