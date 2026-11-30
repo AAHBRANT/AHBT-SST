@@ -45,6 +45,7 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<PcmsoDetalhe> PcmsoDetalhes => Set<PcmsoDetalhe>();
     public DbSet<ExameFuncaoObra> ExamesFuncaoObra => Set<ExameFuncaoObra>();
     public DbSet<PcmsoRevisao> PcmsoRevisoes => Set<PcmsoRevisao>();
+    public DbSet<ImpactoPcmsoRevisaoPgr> ImpactosPcmsoRevisaoPgr => Set<ImpactoPcmsoRevisaoPgr>();
     public DbSet<LeituraDocumentoIa> LeiturasDocumentoIa => Set<LeituraDocumentoIa>();
     public DbSet<CursoTreinamento> CursosTreinamento => Set<CursoTreinamento>();
     public DbSet<Treinamento> Treinamentos => Set<Treinamento>();
@@ -297,6 +298,8 @@ public class SstDbContext : DbContext, IAppDbContext
             p.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(p.ObraId)));
         modelBuilder.Entity<PcmsoDetalhe>().HasQueryFilter(p =>
             p.Ativo && (_usuarioAtual.TemAcessoGlobal || (p.ObraId.HasValue && _usuarioAtual.ObrasPermitidas.Contains(p.ObraId.Value))));
+        modelBuilder.Entity<ImpactoPcmsoRevisaoPgr>().HasQueryFilter(i =>
+            i.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(i.ObraId)));
         modelBuilder.Entity<Atividade>().HasQueryFilter(a =>
             a.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(a.ObraId)));
         modelBuilder.Entity<AtividadeFuncao>().HasQueryFilter(a =>

@@ -17,6 +17,7 @@ ConfiguracaoAutenticacao.Validar(builder.Configuration, builder.Environment.IsDe
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<AAHBRANT.SST.Infrastructure.LeituraIa.LeituraIaBackgroundService>();
+builder.Services.AddHostedService<AAHBRANT.SST.Infrastructure.LeituraIa.ParecerImpactoPcmsoBackgroundService>();
 // Conferência noturna dos grupos do reconhecimento facial (modelo, grupo ausente e vínculos quebrados).
 builder.Services.AddHostedService<AAHBRANT.SST.Infrastructure.Assinatura.MigracaoModeloFacialBackgroundService>();
 // Guardião do grupo facial: atende na hora os pedidos de conferência feitos por falhas suspeitas.

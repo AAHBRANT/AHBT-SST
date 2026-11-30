@@ -717,13 +717,50 @@ export interface SimulacaoRegraCursoObrigatorio {
 
 export type SalvarRegraCursoObrigatorio = Omit<RegraCursoObrigatorio, 'id' | 'cursoNome'> & { id?: string | null };
 
-// Comparativo de funções do PGR vigente com as funções com exames no PCMSO. 1 em ordem, 2 falta no PCMSO, 3 falta no PGR, 4 falta nos dois.
-export interface ComparativoFuncaoPgrPcmso {
-  funcaoId: string; funcao: string; ghesPgr: number[]; examesPcmso: number; trabalhadores: number; situacao: 1 | 2 | 3 | 4;
+// Aba "PGR × PCMSO" do PCMSO (30/11/2026): mudanças da última revisão do PGR que entram no PCMSO, parecer da IA e
+// divergências de hoje. Substituiu a sub-aba "PGR × PCMSO" de Saúde Ocupacional.
+// SituacaoImpactoPcmso: 1 sem mudança, 2 pendente, 3 sem impacto confirmado, 4 PCMSO revisado, 5 substituída.
+// ParecerIaImpactoPcmso: 1 precisa revisar, 2 sem impacto provável. Nível do risco: 1 trivial … 5 crítico.
+export interface MudancaFuncaoPcmso { tipo: 1 | 2; funcao: string; ghes: number[]; riscos: string[]; criticas: string[] }
+export interface MudancaRiscoPcmso {
+  tipo: 1 | 2 | 3; perigo: string; tipoAgente?: string | null; nivelAntes?: number | null; nivelDepois?: number | null; funcoes: string[]; ghes: number[];
 }
-export interface ComparativoPgrPcmso {
-  obraId: string; obraNome: string; pgrNome?: string | null; motivoSemRascunho?: string | null; funcoes: ComparativoFuncaoPgrPcmso[];
+export interface MudancaCriticaPcmso { tipo: 1 | 2; atividade: string; funcoes: string[] }
+export interface MudancasPcmso { funcoes: MudancaFuncaoPcmso[]; riscos: MudancaRiscoPcmso[]; criticas: MudancaCriticaPcmso[] }
+export interface ImpactoPcmso {
+  id: string;
+  numeroRevisaoPgr?: number | null;
+  dataRevisaoPgrUtc: string;
+  revisadoPorNome?: string | null;
+  situacao: 1 | 2 | 3 | 4 | 5;
+  quantidadeMudancas: number;
+  mudancas: MudancasPcmso;
+  parecerIa?: 1 | 2 | null;
+  parecerIaTexto?: string | null;
+  parecerIaJustificativa?: string | null;
+  parecerIaGeradoEmUtc?: string | null;
+  parecerIaFalhou: boolean;
+  confirmadoPorNome?: string | null;
+  confirmadoEmUtc?: string | null;
+  justificativa?: string | null;
+  resolvidoEmUtc?: string | null;
 }
+// Situação: 2 falta no PCMSO (função do PGR sem exame), 3 falta no PGR (exames para função fora do PGR), 4 falta nos dois.
+export interface DivergenciaPcmso { situacao: 2 | 3 | 4; funcao: string; ghesPgr: number[]; examesPcmso: number; trabalhadores: number }
+export interface ImpactoPcmsoObra {
+  obraId: string;
+  obraNome: string;
+  temPgrVigente: boolean;
+  impacto?: ImpactoPcmso | null;
+  examesPorFuncao: Record<string, number>;
+  outrasDivergencias: DivergenciaPcmso[];
+  historico: ImpactoPcmso[];
+}
+export interface SituacaoImpactoObra {
+  obraId: string; impactoId: string; situacao: 1 | 2 | 3 | 4 | 5; quantidadeMudancas: number; parecerIa?: 1 | 2 | null;
+  numeroRevisaoPgr?: number | null; dataRevisaoPgrUtc: string; confirmadoPorNome?: string | null; confirmadoEmUtc?: string | null;
+}
+export interface SituacoesImpactoPcmso { situacoes: SituacaoImpactoObra[]; obrasSemPcmso: { obraId: string; obraNome: string }[] }
 
 // Escopo para o médico elaborar o PCMSO (21/10), montado a partir do PGR vigente da obra.
 export interface EscopoPcmso {
@@ -6507,7 +6544,17 @@ export const api = {
   escopoPcmso: {
     obter: (obraId: string) => request<EscopoPcmso>(`/api/escopo-pcmso/obras/${obraId}`),
     pdf: (obraId: string) => baixarArquivoRelatorio(`/api/escopo-pcmso/obras/${obraId}/pdf`),
-    comparativo: (obraId: string) => request<ComparativoPgrPcmso>(`/api/escopo-pcmso/obras/${obraId}/comparativo`),
+    impactoPgr: (obraId: string) => request<ImpactoPcmsoObra>(`/api/escopo-pcmso/obras/${obraId}/impacto-pgr`),
+    situacoesImpactoPgr: () => request<SituacoesImpactoPcmso>('/api/escopo-pcmso/impactos-pgr'),
+    gerarParecerIa: (impactoId: string) => request<ImpactoPcmso>(`/api/escopo-pcmso/impactos-pgr/${impactoId}/parecer-ia`, { method: 'POST' }),
+    // Só o Engenheiro de Segurança; a justificativa é obrigatória.
+    confirmarSemImpacto: (impactoId: string, justificativa: string) =>
+      request<void>(`/api/escopo-pcmso/impactos-pgr/${impactoId}/confirmar-sem-impacto`, { method: 'POST', body: JSON.stringify({ justificativa }) }),
+    enviarMudancas: (impactoId: string, emailMedico: string, nomeMedico?: string, mensagem?: string) =>
+      request<void>(`/api/escopo-pcmso/impactos-pgr/${impactoId}/enviar`, {
+        method: 'POST',
+        body: JSON.stringify({ emailMedico, nomeMedico: nomeMedico || null, mensagem: mensagem || null }),
+      }),
     // Só funções e riscos do PGR vigente; exames e médico ficam em branco. O servidor recusa se já houver PCMSO ativo na obra.
     criarRascunho: (obraId: string) => request<{ id: string }>(`/api/escopo-pcmso/obras/${obraId}/rascunho`, { method: 'POST' }),
     enviar: (obraId: string, emailMedico: string, nomeMedico?: string, mensagem?: string) =>

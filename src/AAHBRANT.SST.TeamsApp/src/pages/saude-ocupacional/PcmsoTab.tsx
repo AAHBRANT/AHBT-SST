@@ -31,6 +31,7 @@ import {
   type NovoPcmso,
   type Obra,
   type Pcmso,
+  type SituacoesImpactoPcmso,
 } from '../../lib/api';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
 import { CartoesVigentesPorObra, dataBr, type CartaoDocumentoObra } from '../../components/documentos-obra/CartoesVigentesPorObra';
@@ -72,6 +73,8 @@ function chipVencimento(data?: string | null) {
 export function PcmsoTab() {
   const navigate = useNavigate();
   const [pcmsos, setPcmsos] = useState<Pcmso[]>([]);
+  // Revisão do PGR x PCMSO (30/11/2026): situação de cada obra em relação ao PGR e obras com PGR vigente sem PCMSO.
+  const [situacoesPgr, setSituacoesPgr] = useState<SituacoesImpactoPcmso | null>(null);
   const [obras, setObras] = useState<Obra[]>([]);
   // Obra lembrada entre as telas da Gestão de SST (08/11/2026).
   const [obraFiltro, setObraFiltroBase] = useState(() => lerLembrada());
@@ -99,6 +102,7 @@ export function PcmsoTab() {
       const [lista, listaObras] = await Promise.all([api.pcmsos.listar(), api.obras.listar()]);
       setPcmsos(lista);
       setObras(listaObras);
+      api.escopoPcmso.situacoesImpactoPgr().then(setSituacoesPgr).catch(() => setSituacoesPgr(null));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao carregar PCMSOs.');
     } finally {
@@ -109,6 +113,36 @@ export function PcmsoTab() {
   useEffect(() => {
     carregar();
   }, []);
+
+  // Situação em relação à última revisão do PGR: chip no cartão do vigente e uma linha com o detalhe.
+  function situacaoPgr(obraId?: string | null) {
+    return obraId ? situacoesPgr?.situacoes.find((x) => x.obraId === obraId) : undefined;
+  }
+  function tagPgr(obraId?: string | null): { rotulo: string; tom: 'atencao' | 'ok' | 'neutro' }[] {
+    const sit = situacaoPgr(obraId);
+    if (!sit || sit.situacao !== 2) return [];
+    return [{ rotulo: sit.parecerIa === 2 ? 'Aguarda confirmação' : `Revisão pendente · ${sit.quantidadeMudancas}`, tom: 'atencao' }];
+  }
+  function linhaPgr(obraId?: string | null): { rotulo: string; valor: string }[] {
+    const sit = situacaoPgr(obraId);
+    if (!sit) return [];
+    const rev = `PGR ${sit.numeroRevisaoPgr != null ? `rev. ${String(sit.numeroRevisaoPgr).padStart(2, '0')} ` : ''}em ${dataBr(sit.dataRevisaoPgrUtc)}`;
+    const valor = sit.situacao === 2
+      ? `${sit.parecerIa === 2 ? 'IA sugere sem impacto' : 'Revisão pendente'} · ${rev}`
+      : sit.situacao === 3
+        ? `Sem impacto · confirmado por ${sit.confirmadoPorNome ?? '—'} em ${dataBr(sit.confirmadoEmUtc)}`
+        : `Em dia · ${rev}`;
+    return [{ rotulo: 'Em relação ao PGR', valor }];
+  }
+
+  async function criarRascunho(obraId: string) {
+    try {
+      const { id } = await api.escopoPcmso.criarRascunho(obraId);
+      navigate(`/operacao/saude-ocupacional/pcmso/${id}`);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível criar o rascunho do PCMSO.');
+    }
+  }
 
   function nomeObra(id?: string | null) {
     if (!id) return '—';
@@ -218,7 +252,7 @@ export function PcmsoTab() {
         chave: p.id,
         titulo: nome(p.obraId),
         obra: p.nome,
-        tags: [{ rotulo: 'Vigente', tom: 'ok' as const }],
+        tags: [{ rotulo: 'Vigente', tom: 'ok' as const }, ...tagPgr(p.obraId)],
         vigencia: { inicio: p.dataEmissao, fim: p.validade },
         linhas: [
           {
@@ -227,9 +261,12 @@ export function PcmsoTab() {
               ? `${p.medicoResponsavelNome}${p.medicoResponsavelCrm ? ` · CRM ${p.medicoResponsavelCrm}` : ''}`
               : '—',
           },
+          ...linhaPgr(p.obraId),
         ],
         acao: { rotulo: 'Abrir PDF', aoClicar: () => abrirPdf(p) },
-        acaoExtra: { rotulo: 'Ver PCMSO completo →', aoClicar: () => navigate(`/operacao/saude-ocupacional/pcmso/${p.id}`) },
+        acaoExtra: situacaoPgr(p.obraId)?.situacao === 2
+          ? { rotulo: 'Ver mudanças do PGR →', aoClicar: () => navigate(`/operacao/saude-ocupacional/pcmso/${p.id}?aba=pgr`) }
+          : { rotulo: 'Ver PCMSO completo →', aoClicar: () => navigate(`/operacao/saude-ocupacional/pcmso/${p.id}`) },
       }))
       .sort((a, b) => a.obra.localeCompare(b.obra, 'pt-BR'));
     const comVigente = new Set(pcmsos.filter((p) => p.status === 3).map((p) => p.obraId));
@@ -241,17 +278,26 @@ export function PcmsoTab() {
         obra: o.nome,
         pendente: true,
         tags: [{ rotulo: 'Pendente', tom: 'atencao' as const }],
-        linhas: [{ rotulo: 'Próximo passo', valor: 'Enviar o escopo ao médico' }],
-        acao: {
-          rotulo: 'Escopo para o médico',
-          secundaria: true,
-          aoClicar: () => navigate('/gestao-sst?secao=pcmso&aba=escopo-pcmso'),
-        },
+        // Obra com PGR vigente e sem PCMSO ativo: o próximo passo é o rascunho a partir do PGR (antes ficava na sub-aba
+        // "PGR × PCMSO", removida em 30/11/2026). Sem PGR vigente, segue o escopo para o médico.
+        ...(situacoesPgr?.obrasSemPcmso.some((x) => x.obraId === o.id)
+          ? {
+              linhas: [{ rotulo: 'Próximo passo', valor: 'Criar o rascunho a partir do PGR' }],
+              acao: { rotulo: 'Criar rascunho do PCMSO', secundaria: true, aoClicar: () => void criarRascunho(o.id) },
+            }
+          : {
+              linhas: [{ rotulo: 'Próximo passo', valor: 'Enviar o escopo ao médico' }],
+              acao: {
+                rotulo: 'Escopo para o médico',
+                secundaria: true,
+                aoClicar: () => navigate('/gestao-sst?secao=pcmso&aba=escopo-pcmso'),
+              },
+            }),
       }))
       .sort((a, b) => a.obra.localeCompare(b.obra, 'pt-BR'));
     return [...vigentes, ...pendentes];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pcmsos, obras, obraFiltro]);
+  }, [pcmsos, obras, obraFiltro, situacoesPgr]);
 
   // O vigente já está no cartão de cima; aqui rascunhos, em aprovação, obsoletos e cancelados.
   const pcmsosFiltrados = pcmsos.filter((p) => p.status !== 3 && (!obraFiltro || p.obraId === obraFiltro));
