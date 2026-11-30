@@ -123,11 +123,14 @@ public class ImportarEstruturaSstObraCommandHandler : IRequestHandler<ImportarEs
 
     private readonly IAppDbContext _db;
     private readonly IGeradorNumeroDocumentoService _geradorNumero;
+    private readonly EscopoPcmso.IFilaParecerImpactoPcmso? _filaParecer;
 
-    public ImportarEstruturaSstObraCommandHandler(IAppDbContext db, IGeradorNumeroDocumentoService geradorNumero)
+    public ImportarEstruturaSstObraCommandHandler(IAppDbContext db, IGeradorNumeroDocumentoService geradorNumero,
+        EscopoPcmso.IFilaParecerImpactoPcmso? filaParecer = null)
     {
         _db = db;
         _geradorNumero = geradorNumero;
+        _filaParecer = filaParecer;
     }
 
     public async Task<ImportarEstruturaSstObraResultado> Handle(ImportarEstruturaSstObraCommand request, CancellationToken ct)
@@ -135,6 +138,7 @@ public class ImportarEstruturaSstObraCommandHandler : IRequestHandler<ImportarEs
         if (!_db.ObraNoEscopo(request.ObraId) || !await _db.Obras.AnyAsync(o => o.Id == request.ObraId, ct))
             throw new KeyNotFoundException("Obra não encontrada.");
 
+        EscopoPcmso.RetratoPcmso? retratoPcmsoAntes = null;
         var detalhesAnteriores = request.Ghes.Count > 0
             ? await PreservacaoAtividadesOs.CarregarAsync(_db, request.ObraId, ct)
             : null;
@@ -143,6 +147,9 @@ public class ImportarEstruturaSstObraCommandHandler : IRequestHandler<ImportarEs
             var ghesAtuais = await _db.Ghes.Include(g => g.Funcoes).Where(g => g.ObraId == request.ObraId).ToListAsync(ct);
             if (ghesAtuais.Count > 0 && !request.SubstituirEstruturaAtual)
                 throw new InvalidOperationException("Esta obra já tem GHE cadastrado. Exclua a estrutura atual antes de importar de novo.");
+            // Nova revisão do PGR lida com IA: foto do que entra no PCMSO antes da troca (revisão do PGR x PCMSO, 30/11/2026).
+            if (ghesAtuais.Count > 0 && request.PgrIdExistente is not null)
+                retratoPcmsoAntes = await EscopoPcmso.ImpactoRevisaoPgr.CapturarAsync(_db, request.ObraId, ct);
             // Nova revisão: a estrutura anterior sai de uso sem ser apagada. As atividades/riscos dela
             // continuam (APR/PT já emitidas apontam para eles) e deixam de aparecer no inventário.
             foreach (var antigo in ghesAtuais)
@@ -388,6 +395,13 @@ public class ImportarEstruturaSstObraCommandHandler : IRequestHandler<ImportarEs
         await _db.SaveChangesAsync(ct);
         // Mesmo efeito da aprovação do PGR gerado pela EAP: sugere os cursos obrigatórios por função.
         await CursosObrigatorios.GeradorCursosObrigatorios.GerarAsync(_db, request.ObraId, ct);
+
+        if (retratoPcmsoAntes is not null && pgr is not null)
+        {
+            var impacto = await EscopoPcmso.ImpactoRevisaoPgr.RegistrarAsync(_db, request.ObraId, pgr.Id, retratoPcmsoAntes, null, ct);
+            if (impacto is { Situacao: SituacaoImpactoPcmso.Pendente } && _filaParecer is not null)
+                await _filaParecer.EnfileirarAsync(impacto.Id, ct);
+        }
 
         return new ImportarEstruturaSstObraResultado(
             pgr?.Id, pcmso?.Id, request.Ghes.Count, riscos, semExposicao, perigosCriados, exames, itensPlano,

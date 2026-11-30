@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
 {
     [DbContext(typeof(SstDbContext))]
-    [Migration("20261130195435_AdicionarFacialTetoEIdempotenciaCameras")]
-    partial class AdicionarFacialTetoEIdempotenciaCameras
+    [Migration("20261130143623_AdicionarImpactosPcmsoRevisaoPgr")]
+    partial class AdicionarImpactosPcmsoRevisaoPgr
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2145,7 +2145,7 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<int>("IntervaloEnvioSegundos")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasDefaultValue(10);
+                        .HasDefaultValue(3);
 
                     b.Property<int>("IntervaloMinimoAlertasMinutos")
                         .HasColumnType("int");
@@ -2192,9 +2192,6 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(3);
 
-                    b.Property<bool>("ReconhecimentoFacial")
-                        .HasColumnType("bit");
-
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -2207,12 +2204,6 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
 
                     b.Property<int?>("Stream")
                         .HasColumnType("int");
-
-                    b.Property<int?>("TetoAnalisesDia")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("TetoDiarioAtingidoEmUtc")
-                        .HasColumnType("datetime2");
 
                     b.Property<int>("Tipo")
                         .HasColumnType("int");
@@ -6086,6 +6077,119 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.ToTable("IdempotenciaRegistros");
                 });
 
+            modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.ImpactoPcmsoRevisaoPgr", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ConfirmadoEmUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConfirmadoPorNome")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("ConfirmadoPorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("DataRevisaoPgrUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Justificativa")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("MudancasJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("NumeroRevisaoPgr")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ObraId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Origem")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ParecerIa")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ParecerIaGeradoEmUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ParecerIaJustificativa")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ParecerIaNaConfirmacao")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ParecerIaTexto")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid?>("PcmsoRevisaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PgrId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("QuantidadeMudancas")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ResolvidoEmUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RetratoAnteriorJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RetratoNovoJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RevisadoPorNome")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TentativasParecerIa")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PgrId");
+
+                    b.HasIndex("ObraId", "Situacao");
+
+                    b.ToTable("ImpactosPcmsoRevisaoPgr", (string)null);
+                });
+
             modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.Inspecao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7777,10 +7881,6 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<string>("Cnae")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("Cno")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Cnpj")
                         .HasMaxLength(18)
@@ -9655,69 +9755,6 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.HasIndex("ObraId", "Tipo", "Status");
 
                     b.ToTable("PropostasAcaoAssinatura");
-                });
-
-            modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.QuadroAnalisadoCamera", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("Ativo")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid>("CameraId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CapturadaEmUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("ConcluidoEmUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Estado")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("IniciadoEmUtc")
-                        .IsConcurrencyToken()
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("ObraId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Origem")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ResultadoJson")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IniciadoEmUtc");
-
-                    b.HasIndex("CameraId", "CapturadaEmUtc")
-                        .IsUnique()
-                        .HasDatabaseName("IX_QuadrosAnalisadosCamera_CameraId_CapturadaEmUtc");
-
-                    b.ToTable("QuadrosAnalisadosCamera", (string)null);
                 });
 
             modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.RegistroHhtMensal", b =>
@@ -13606,6 +13643,25 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Navigation("FuncaoNova");
 
                     b.Navigation("Trabalhador");
+                });
+
+            modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.ImpactoPcmsoRevisaoPgr", b =>
+                {
+                    b.HasOne("AAHBRANT.SST.Domain.Entidades.Obra", "Obra")
+                        .WithMany()
+                        .HasForeignKey("ObraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AAHBRANT.SST.Domain.Entidades.Pgr", "Pgr")
+                        .WithMany()
+                        .HasForeignKey("PgrId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Obra");
+
+                    b.Navigation("Pgr");
                 });
 
             modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.Inspecao", b =>

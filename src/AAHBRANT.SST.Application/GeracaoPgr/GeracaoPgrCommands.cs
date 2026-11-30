@@ -783,12 +783,15 @@ public class AprovarGeracaoPgrCommandHandler : IRequestHandler<AprovarGeracaoPgr
     private readonly IAppDbContext _db;
     private readonly IRegistradorAssinaturaService? _registrador;
     private readonly IMediator? _mediator;
+    private readonly EscopoPcmso.IFilaParecerImpactoPcmso? _filaParecer;
 
-    public AprovarGeracaoPgrCommandHandler(IAppDbContext db, IRegistradorAssinaturaService? registrador = null, IMediator? mediator = null)
+    public AprovarGeracaoPgrCommandHandler(IAppDbContext db, IRegistradorAssinaturaService? registrador = null, IMediator? mediator = null,
+        EscopoPcmso.IFilaParecerImpactoPcmso? filaParecer = null)
     {
         _db = db;
         _registrador = registrador;
         _mediator = mediator;
+        _filaParecer = filaParecer;
     }
 
     public async Task<Guid> Handle(AprovarGeracaoPgrCommand request, CancellationToken ct)
@@ -827,6 +830,9 @@ public class AprovarGeracaoPgrCommandHandler : IRequestHandler<AprovarGeracaoPgr
                 _db, engenheiro, AssinaturaGeracaoPgr.RotuloEngenheiro, request.UsuarioId, ct);
             await AssinaturaGeracaoPgr.AssinarAsync(_db, _registrador, g.Id, trabalhadorEngenheiro, PapelAssinatura.EngenheiroSegurancaPgr, ct);
         }
+
+        // Foto do que entra no PCMSO antes de a estrutura nova substituir a anterior (revisão do PGR x PCMSO, 30/11/2026).
+        var retratoPcmsoAntes = await EscopoPcmso.ImpactoRevisaoPgr.CapturarAsync(_db, g.ObraId, ct);
 
         var agora = DateTime.UtcNow;
         var aprovador = await SerializacaoGeracao.NomeUsuarioAsync(_db, request.UsuarioId, request.NomeUsuario, ct);
@@ -1011,6 +1017,11 @@ public class AprovarGeracaoPgrCommandHandler : IRequestHandler<AprovarGeracaoPgr
         // Cursos obrigatórios por função saem do PGR recém-aprovado, como sugestão para o engenheiro
         // revisar na obra (21/10). Só acrescenta: nada aprovado ou recusado antes é tocado.
         await CursosObrigatorios.GeradorCursosObrigatorios.GerarAsync(_db, g.ObraId, ct);
+
+        // Revisão do PGR: compara com a foto de antes e, se mudou algo que entra no PCMSO, deixa a revisão do PCMSO pendente.
+        var impacto = await EscopoPcmso.ImpactoRevisaoPgr.RegistrarAsync(_db, g.ObraId, pgr.Id, retratoPcmsoAntes, aprovador, ct);
+        if (impacto is { Situacao: SituacaoImpactoPcmso.Pendente } && _filaParecer is not null)
+            await _filaParecer.EnfileirarAsync(impacto.Id, ct);
 
         // Com assinatura eletrônica, o documento do motor é finalizado agora: o PDF assinado (carimbos, QR e código de verificação)
         // é gerado e guardado, e o download passa a entregar sempre esse arquivo.

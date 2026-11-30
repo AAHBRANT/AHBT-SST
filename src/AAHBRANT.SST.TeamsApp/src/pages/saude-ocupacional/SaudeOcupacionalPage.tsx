@@ -2,12 +2,13 @@ import { Abas, PageHeader, useAbaNaUrl } from '@ui';
 import { AsosTab } from './AsosTab';
 import { PcmsoTab } from './PcmsoTab';
 import { EscopoPcmsoTab } from './EscopoPcmsoTab';
-import { ComparativoPgrPcmsoTab } from './ComparativoPgrPcmsoTab';
 
 // Abas "Exames Complementares" e "Aptidões" removidas em 06/11/2026 (obsoletas, pedido do usuário).
-type AbaSaudeOcupacional = 'aso' | 'pcmso' | 'escopo-pcmso' | 'comparativo-pcmso';
+// Sub-aba "PGR × PCMSO" removida em 30/11/2026 (pedido do usuário, sem duplicidade): o comparativo virou a aba
+// "PGR × PCMSO" dentro de cada PCMSO, junto com as mudanças da última revisão do PGR.
+type AbaSaudeOcupacional = 'aso' | 'pcmso' | 'escopo-pcmso';
 
-const ABAS_VALIDAS: AbaSaudeOcupacional[] = ['aso', 'pcmso', 'escopo-pcmso', 'comparativo-pcmso'];
+const ABAS_VALIDAS: AbaSaudeOcupacional[] = ['aso', 'pcmso', 'escopo-pcmso'];
 
 // Módulo "Saúde Ocupacional" (PR-SST-003), item de 1º nível próprio na sidebar (saiu do pilar
 // Operação em 02/09 — cada item da sidebar deve abrir só o que é dele, ver AppShell.tsx). ASO/
@@ -39,15 +40,12 @@ export function SaudeOcupacionalPage({
           { valor: 'pcmso', rotulo: 'PCMSO' },
           // Escopo montado do PGR para o médico elaborar o PCMSO (21/10).
           { valor: 'escopo-pcmso', rotulo: 'Escopo para o médico' },
-          // Funções do PGR contra as do PCMSO e os trabalhadores ativos (apontamento da supervisão, 03/08).
-          { valor: 'comparativo-pcmso', rotulo: 'PGR × PCMSO' },
           { valor: 'aso', rotulo: 'ASO' },
         ]}
       />
 
       {aba === 'pcmso' && <PcmsoTab />}
       {aba === 'escopo-pcmso' && <EscopoPcmsoTab />}
-      {aba === 'comparativo-pcmso' && <ComparativoPgrPcmsoTab />}
       {aba === 'aso' && <AsosTab />}
     </div>
   );

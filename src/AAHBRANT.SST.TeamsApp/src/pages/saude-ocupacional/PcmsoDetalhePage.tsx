@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { dataBr } from '../../components/documentos-obra/CartoesVigentesPorObra';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   Abas,
   BotaoAcao,
@@ -50,6 +50,8 @@ import {
 } from '../../lib/api';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
 import { VisualizadorDocumentoPdf } from '../../components/VisualizadorDocumentoPdf';
+import { useUsuarioLogado } from '../../lib/UsuarioLogadoContext';
+import { AbaPgrPcmso, DialogoConfirmarSemImpacto, DialogoEnviarMudancas, FaixaRevisaoPendente, useImpactoPgr } from './PgrPcmsoAba';
 
 function novaAcaoInicial(): Omit<NovaAcaoPlano, 'origemTipo' | 'origemId'> {
   return { tipo: 1, descricao: '', responsavelUsuarioId: '', prioridade: 3, prazo: '' };
@@ -79,7 +81,8 @@ function chipVencimento(data?: string | null) {
 // o fluxo documental de Gestão Documental, "não editável diretamente aqui" (ver footer do form).
 export function PcmsoDetalhePage() {
   const { id } = useParams<{ id: string }>();
-  const [aba, setAba] = useState<'documento' | 'dados' | 'exames' | 'revisoes'>('documento');
+  const [parametros] = useSearchParams();
+  const [aba, setAba] = useState<'documento' | 'dados' | 'exames' | 'pgr' | 'revisoes'>(parametros.get('aba') === 'pgr' ? 'pgr' : 'documento');
   const [novaRevisaoAberta, setNovaRevisaoAberta] = useState(false);
   // Muda a cada revisão salva para o visualizador e o histórico recarregarem.
   const [versaoDocumento, setVersaoDocumento] = useState(0);
@@ -96,6 +99,11 @@ export function PcmsoDetalhePage() {
   const [salvando, setSalvando] = useState(false);
   const { confirmar, dialogElement } = useConfirmar();
   const sucessoToast = useSucessoToast();
+  // Revisão do PGR x PCMSO (30/11/2026): faixa no topo e aba "PGR × PCMSO".
+  const impactoPgr = useImpactoPgr(pcmso?.obraId);
+  const { usuario } = useUsuarioLogado();
+  const [envioMudancasAberto, setEnvioMudancasAberto] = useState(false);
+  const [confirmarSemImpactoAberto, setConfirmarSemImpactoAberto] = useState(false);
 
   async function carregar() {
     if (!id) return;
@@ -254,6 +262,40 @@ export function PcmsoDetalhePage() {
         </FeedbackInline>
       )}
 
+      {impactoPgr.dados?.impacto?.situacao === 2 && (pcmso.status === 2 || pcmso.status === 3) && (
+        <FaixaRevisaoPendente
+          impacto={impactoPgr.dados.impacto}
+          podeConfirmar={usuario?.ehEngenheiroSeguranca === true}
+          aoEnviar={() => setEnvioMudancasAberto(true)}
+          aoAnexar={() => setNovaRevisaoAberta(true)}
+          aoConfirmar={() => setConfirmarSemImpactoAberto(true)}
+        />
+      )}
+      {impactoPgr.dados?.impacto && (
+        <>
+          <DialogoEnviarMudancas
+            impactoId={impactoPgr.dados.impacto.id}
+            medicoNome={pcmso.medicoResponsavelNome}
+            aberto={envioMudancasAberto}
+            aoFechar={() => setEnvioMudancasAberto(false)}
+            aoEnviar={(email) => {
+              setEnvioMudancasAberto(false);
+              sucessoToast(`Mudanças enviadas para ${email}.`);
+            }}
+          />
+          <DialogoConfirmarSemImpacto
+            impacto={impactoPgr.dados.impacto}
+            aberto={confirmarSemImpactoAberto}
+            aoFechar={() => setConfirmarSemImpactoAberto(false)}
+            aoConfirmar={() => {
+              setConfirmarSemImpactoAberto(false);
+              sucessoToast('Revisão do PGR confirmada sem impacto no PCMSO.');
+              void impactoPgr.carregar();
+            }}
+          />
+        </>
+      )}
+
       <div style={{ marginBottom: 16 }}>
         <Abas
           nivel="modulo"
@@ -264,6 +306,13 @@ export function PcmsoDetalhePage() {
             { valor: 'documento', rotulo: 'PCMSO' },
             { valor: 'dados', rotulo: 'Dados' },
             ...(pcmso.obraId ? [{ valor: 'exames' as const, rotulo: 'Exames por função' }] : []),
+            ...(pcmso.obraId
+              ? [{
+                  valor: 'pgr' as const,
+                  rotulo: 'PGR × PCMSO',
+                  contador: impactoPgr.dados?.impacto?.situacao === 2 ? impactoPgr.dados.impacto.quantidadeMudancas : undefined,
+                }]
+              : []),
             { valor: 'revisoes', rotulo: 'Revisões' },
           ]}
         />
@@ -287,6 +336,12 @@ export function PcmsoDetalhePage() {
         />
       )}
 
+      {aba === 'pgr' && pcmso.obraId && (
+        impactoPgr.erro ? <FeedbackInline tom="erro">{impactoPgr.erro}</FeedbackInline>
+          : impactoPgr.dados ? <AbaPgrPcmso dados={impactoPgr.dados} recarregar={impactoPgr.carregar} />
+            : <Carregando variante="detalhe" linhas={5} />
+      )}
+
       {aba === 'revisoes' && <PcmsoRevisoesTab key={versaoDocumento} pcmsoId={id} />}
       <DialogoNovaRevisao
         aberto={novaRevisaoAberta}
@@ -297,6 +352,7 @@ export function PcmsoDetalhePage() {
           setNovaRevisaoAberta(false);
           setVersaoDocumento((v) => v + 1);
           carregar();
+          void impactoPgr.carregar();
         }}
         acaoExtra={
           pcmso.obraId

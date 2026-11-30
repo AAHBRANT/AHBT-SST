@@ -34,6 +34,7 @@ public interface IAppDbContext
     DbSet<PcmsoDetalhe> PcmsoDetalhes { get; }
     DbSet<ExameFuncaoObra> ExamesFuncaoObra { get; }
     DbSet<PcmsoRevisao> PcmsoRevisoes { get; }
+    DbSet<ImpactoPcmsoRevisaoPgr> ImpactosPcmsoRevisaoPgr { get; }
     DbSet<LeituraDocumentoIa> LeiturasDocumentoIa { get; }
     DbSet<CursoTreinamento> CursosTreinamento { get; }
     DbSet<Treinamento> Treinamentos { get; }

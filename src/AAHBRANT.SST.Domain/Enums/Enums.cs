@@ -161,7 +161,10 @@ public enum TipoAlerta
     OcorrenciaAguardandoLaudo = 39,
     // Troca de função sem ASO de mudança de risco (TrocaFuncaoSemAsoAlertaProvider), 12/11/2026. Só avisa
     // o SESMT; não bloqueia.
-    TrocaFuncaoSemAsoMudancaRisco = 40
+    TrocaFuncaoSemAsoMudancaRisco = 40,
+    // PGR revisado com mudança que entra no PCMSO (funções, riscos, atividades críticas) e PCMSO ainda não revisado
+    // nem confirmado "sem impacto" pelo engenheiro (PcmsoAlertaProvider, 30/11/2026).
+    PcmsoRevisaoPendente = 41
 }
 
 public enum SeveridadeAlerta
@@ -367,6 +370,26 @@ public enum StatusPcmso
 // compartilhado por todo o módulo de Gestão Documental removido em 2026-08-28; mesmos valores/rótulos,
 // porque o frontend (TeamsApp/src/lib/api.ts, StatusPcmsoDocumento) já foi escrito esperando este
 // vocabulário e não pode ser adivinhado de outra forma sem quebrar as telas de PCMSO existentes.
+// Impacto de uma revisão do PGR no PCMSO (ImpactoPcmsoRevisaoPgr, 30/11/2026).
+public enum SituacaoImpactoPcmso
+{
+    // A revisão não mudou nada que entra no PCMSO.
+    SemMudanca = 1,
+    Pendente = 2,
+    // O Engenheiro de Segurança confirmou que as mudanças não pedem revisão do PCMSO.
+    SemImpactoConfirmado = 3,
+    // Uma nova revisão do PCMSO foi anexada depois da revisão do PGR.
+    PcmsoRevisado = 4,
+    // Outra revisão do PGR chegou antes do PCMSO ser revisado: as mudanças desta entram na seguinte.
+    Substituida = 5
+}
+
+public enum ParecerIaImpactoPcmso
+{
+    PrecisaRevisar = 1,
+    SemImpactoProvavel = 2
+}
+
 public enum StatusPcmsoDocumento
 {
     Rascunho = 1,
