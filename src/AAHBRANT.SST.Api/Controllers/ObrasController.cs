@@ -63,7 +63,8 @@ public class ObrasController : ControllerBase
             body.Logo.ContentType,
             body.Cep,
             body.Cnae,
-            body.GrauRisco);
+            body.GrauRisco,
+            body.Cno);
 
         var id = await _mediator.Send(command, ct);
         return CreatedAtAction(nameof(ObterPorId), new { id }, new { id });
@@ -176,5 +177,6 @@ public class CriarObraRequestBody
     public string? Cnpj { get; set; }
     public string? Cnae { get; set; }
     public int? GrauRisco { get; set; }
+    public string? Cno { get; set; }
     public IFormFile Logo { get; set; } = null!;
 }

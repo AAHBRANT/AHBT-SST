@@ -140,20 +140,33 @@ public class PgrPdfService : IPgrPdfService
                 var registroResponsavel = !string.IsNullOrWhiteSpace(comp.Engenheiro?.Registro)
                     ? comp.Engenheiro!.Registro
                     : comp.ResponsavelTecnicoRegistro;
+                // Quadros separados (30/11/2026): a obra, a vigência e o responsável técnico não se misturam num bloco só.
+                Subtitulo(c, "Identificação da obra");
                 c.Item().Table(t =>
                 {
                     t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.RelativeColumn(); });
-                    Campo(t, "Empresa / unidade", d.ObraNome);
+                    Campo(t, "Obra", d.ObraNome);
                     Campo(t, "CNPJ", d.ObraCnpj);
+                    Campo(t, "CNO (Receita Federal)", d.ObraCno);
                     Campo(t, "Endereço", d.ObraEndereco);
                     Campo(t, "Cidade / UF", cidadeUf.Length > 0 ? cidadeUf : null);
                     Campo(t, "CEP", cep);
                     Campo(t, "CNAE", cnae);
                     Campo(t, "Grau de risco (NR-04)", grauRisco?.ToString());
+                });
+                Subtitulo(c, "Vigência");
+                c.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.RelativeColumn(); });
                     Campo(t, "Revisão atual", (d.Revisoes is { Count: > 0 } revisoes ? revisoes.Max(r => r.Numero) : 0).ToString("00"));
                     Campo(t, "Início da vigência", d.DataElaboracao.ToString("dd/MM/yyyy"));
                     Campo(t, "Revisão prevista", d.DataProximaRevisao?.ToString("dd/MM/yyyy"));
                     Campo(t, "Término da vigência", d.Estrutura.DataTermino?.ToString("dd/MM/yyyy"));
+                });
+                Subtitulo(c, "Responsável pela elaboração do PGR");
+                c.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.RelativeColumn(); });
                     Campo(t, "Responsável técnico", d.AprovadoPorNome ?? comp.Engenheiro?.Nome);
                     Campo(t, "Registro profissional (CREA)", registroResponsavel);
                     Campo(t, "Elaborado por", d.ElaboradoPorNome);

@@ -39,6 +39,7 @@ const obraVazia: NovaObra = {
   cnpj: '',
   cnae: '',
   grauRisco: null,
+  cno: '',
 };
 
 function resumirCnaeGrau(obra: Obra): string {
@@ -157,6 +158,7 @@ export function ObrasPage() {
         cnpj: obraEditando.cnpj,
         cnae: obraEditando.cnae,
         grauRisco: obraEditando.grauRisco ?? null,
+        cno: obraEditando.cno ?? '',
       });
       await api.obras.atualizarMetodosAssinatura(obraEditando.id, {
         biometria: (obraEditando.metodosAssinatura & MetodoAssinaturaObra.Biometria) !== 0,
@@ -304,6 +306,16 @@ export function ObrasPage() {
                     maxLength={200}
                     placeholder="Ex.: 4211-1/01 — Construção de rodovias"
                     onChange={(_, d) => setNovaObra({ ...novaObra, cnae: d.value })}
+                  />
+                </Field>
+              </Campo>
+              <Campo span={3}>
+                <Field label="CNO (Receita Federal)">
+                  <Input
+                    value={novaObra.cno ?? ''}
+                    maxLength={20}
+                    placeholder="00.000.00000/00"
+                    onChange={(_, d) => setNovaObra({ ...novaObra, cno: d.value })}
                   />
                 </Field>
               </Campo>
@@ -456,6 +468,16 @@ export function ObrasPage() {
                         maxLength={200}
                         placeholder="Ex.: 4211-1/01 — Construção de rodovias"
                         onChange={(_, d) => setObraEditando({ ...obraEditando, cnae: d.value })}
+                      />
+                    </Field>
+                  </Campo>
+                  <Campo span={3}>
+                    <Field label="CNO (Receita Federal)">
+                      <Input
+                        value={obraEditando.cno ?? ''}
+                        maxLength={20}
+                        placeholder="00.000.00000/00"
+                        onChange={(_, d) => setObraEditando({ ...obraEditando, cno: d.value })}
                       />
                     </Field>
                   </Campo>

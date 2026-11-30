@@ -3507,6 +3507,21 @@ public static class NovidadesSeeder
                     "A tela Início não tinha nenhuma decoração de fim de ano.",
                     "De 1º a 26 de dezembro, uma bola de Natal fica pendurada no card \"Aptos para o campo\" e cai neve na tela por alguns segundos ao abrir. Passe o mouse ou clique na bola para ela balançar."),
             }),
+        new(
+            Versao: "5.205.0",
+            Titulo: "CNO da obra e PGR com quadros separados",
+            DataPublicacao: new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Cadastro da obra com o CNO (Receita Federal)",
+                    "O número do CNO da obra não tinha onde ser registrado.",
+                    "Em Obras, o cadastro ganhou o campo \"CNO\", ao lado de CNAE e grau de risco. O número sai no PGR."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Identificação do PGR em quadros separados",
+                    "O PGR juntava obra, vigência e responsável técnico num só bloco.",
+                    "O PDF do PGR mostra três quadros: identificação da obra, vigência e responsável pela elaboração."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

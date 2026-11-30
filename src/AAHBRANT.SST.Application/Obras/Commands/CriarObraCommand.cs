@@ -23,7 +23,8 @@ public record CriarObraCommand(
     string LogoContentType,
     string? Cep = null,
     string? Cnae = null,
-    int? GrauRisco = null) : IRequest<Guid>;
+    int? GrauRisco = null,
+    string? Cno = null) : IRequest<Guid>;
 
 // Logomarca obrigatória no cadastro (decisão do usuário, 31/08): a obra só é considerada
 // finalizada com a logo anexada, pois ela é aplicada no layout padrão dos documentos gerados
@@ -40,6 +41,7 @@ public class CriarObraCommandValidator : AbstractValidator<CriarObraCommand>
         RuleFor(x => x.Cnpj).MaximumLength(18);
         RuleFor(x => x.Cnae).MaximumLength(200);
         RuleFor(x => x.GrauRisco).InclusiveBetween(1, 4).When(x => x.GrauRisco.HasValue);
+        RuleFor(x => x.Cno).MaximumLength(20);
         RuleFor(x => x.LogoConteudo)
             .NotEmpty().WithMessage("A logomarca da obra é obrigatória.")
             .Must(f => f.Length <= ValidacaoLogoObra.TamanhoMaximoBytes).WithMessage("A logomarca deve ter no máximo 5 MB.")
@@ -73,6 +75,7 @@ public class CriarObraCommandHandler : IRequestHandler<CriarObraCommand, Guid>
             Cnpj = string.IsNullOrWhiteSpace(request.Cnpj) ? null : request.Cnpj.Trim(),
             Cnae = string.IsNullOrWhiteSpace(request.Cnae) ? null : request.Cnae.Trim(),
             GrauRisco = request.GrauRisco,
+            Cno = string.IsNullOrWhiteSpace(request.Cno) ? null : request.Cno.Trim(),
             LogoConteudo = request.LogoConteudo,
             LogoContentType = request.LogoContentType
         };
