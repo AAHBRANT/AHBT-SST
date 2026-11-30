@@ -21,7 +21,8 @@ public record AtualizarObraCommand(
     string? Cnpj = null,
     string? Cep = null,
     string? Cnae = null,
-    int? GrauRisco = null) : IRequest;
+    int? GrauRisco = null,
+    string? Cno = null) : IRequest;
 
 public class AtualizarObraCommandValidator : AbstractValidator<AtualizarObraCommand>
 {
@@ -35,6 +36,7 @@ public class AtualizarObraCommandValidator : AbstractValidator<AtualizarObraComm
         RuleFor(x => x.Cnpj).MaximumLength(18);
         RuleFor(x => x.Cnae).MaximumLength(200);
         RuleFor(x => x.GrauRisco).InclusiveBetween(1, 4).When(x => x.GrauRisco.HasValue);
+        RuleFor(x => x.Cno).MaximumLength(20);
     }
 }
 
@@ -64,6 +66,9 @@ public class AtualizarObraCommandHandler : IRequestHandler<AtualizarObraCommand>
         obra.Cnpj = string.IsNullOrWhiteSpace(request.Cnpj) ? null : request.Cnpj.Trim();
         obra.Cnae = string.IsNullOrWhiteSpace(request.Cnae) ? null : request.Cnae.Trim();
         obra.GrauRisco = request.GrauRisco;
+        // Nulo = o chamador não enviou o CNO: mantém o que está salvo. Vazio = limpar.
+        if (request.Cno is not null)
+            obra.Cno = string.IsNullOrWhiteSpace(request.Cno) ? null : request.Cno.Trim();
 
         await _db.SaveChangesAsync(ct);
     }

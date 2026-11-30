@@ -33,6 +33,7 @@ public class ObterObraPorIdQueryHandler : IRequestHandler<ObterObraPorIdQuery, O
                 Cnpj = o.Cnpj,
                 Cnae = o.Cnae,
                 GrauRisco = o.GrauRisco,
+                Cno = o.Cno,
                 TemLogo = o.LogoConteudo != null,
                 MetodosAssinatura = o.MetodosAutenticacaoHabilitados
             })

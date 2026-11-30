@@ -37,6 +37,8 @@ export interface Obra {
   cnpj?: string | null;
   cnae?: string | null;
   grauRisco?: number | null;
+  // CNO (Cadastro Nacional de Obras, Receita Federal).
+  cno?: string | null;
   temLogo: boolean;
   // Flags de MetodoAutenticacaoObra (ver MetodoAssinaturaObra abaixo).
   metodosAssinatura: number;
@@ -6158,6 +6160,7 @@ export const api = {
       if (obra.cnpj) formData.append('Cnpj', obra.cnpj);
       if (obra.cnae) formData.append('Cnae', obra.cnae);
       if (obra.grauRisco != null) formData.append('GrauRisco', String(obra.grauRisco));
+      if (obra.cno) formData.append('Cno', obra.cno);
       formData.append('Logo', logo);
       const response = await fetch(`${API_BASE_URL}/api/obras`, {
         method: 'POST',
@@ -6192,6 +6195,7 @@ export const api = {
           cnpj: obra.cnpj || null,
           cnae: obra.cnae || null,
           grauRisco: obra.grauRisco ?? null,
+          cno: obra.cno ?? null,
         }),
       }),
     anexarLogo: async (id: string, arquivo: File) => {

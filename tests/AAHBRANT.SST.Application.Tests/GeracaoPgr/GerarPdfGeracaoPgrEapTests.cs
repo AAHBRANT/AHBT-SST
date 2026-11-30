@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using AAHBRANT.SST.Application.GeracaoPgr;
 using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
@@ -230,5 +231,18 @@ public class GerarPdfGeracaoPgrEapTests
         var linha = Assert.Single(r.Linhas);
         Assert.Equal("NR-35", linha.Norma);
         Assert.False(linha.Aprovado); // função achada pelo nome, curso ainda só sugerido
+    }
+
+    [Fact]
+    public async Task GeraPdf_LevaOCnoDaObra()
+    {
+        var (db, geracao) = await CriarAsync(StatusGeracaoPgrEap.Aprovado, "{}");
+        (await db.Obras.SingleAsync(o => o.Id == geracao.ObraId)).Cno = "90.021.96264/77";
+        await db.SaveChangesAsync();
+        var pdf = new PdfFalso();
+
+        await new GerarPdfGeracaoPgrEapQueryHandler(db, pdf).Handle(new GerarPdfGeracaoPgrEapQuery(geracao.Id), default);
+
+        Assert.Equal("90.021.96264/77", pdf.Dados!.ObraCno);
     }
 }

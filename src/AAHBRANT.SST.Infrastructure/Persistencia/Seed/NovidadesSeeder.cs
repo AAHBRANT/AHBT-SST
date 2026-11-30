@@ -3509,8 +3509,23 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.205.0",
+            Titulo: "CNO da obra e PGR com quadros separados",
+            DataPublicacao: new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Cadastro da obra com o CNO (Receita Federal)",
+                    "O número do CNO da obra não tinha onde ser registrado.",
+                    "Em Obras, o cadastro ganhou o campo \"CNO\", ao lado de CNAE e grau de risco. O número sai no PGR."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Identificação do PGR em quadros separados",
+                    "O PGR juntava obra, vigência e responsável técnico num só bloco.",
+                    "O PDF do PGR mostra três quadros: identificação da obra, vigência e responsável pela elaboração."),
+            }),
+        new(
+            Versao: "5.206.0",
             Titulo: "PCMSO avisa quando o PGR é revisado",
-            DataPublicacao: new DateTime(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc),
+            DataPublicacao: new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]
             {
                 new NovidadeSeedItem(CategoriaNovidade.Novidade,
