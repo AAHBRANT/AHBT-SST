@@ -107,6 +107,20 @@ public class AgentesCameraResultadoTesteTests
         Assert.Equal("PC", agente[nameof(AgenteCamera.Nome)]);
     }
 
+    // A ocorrência de EPI é atualizada a cada vista (conflito de versão é comum): o 409 não pode levar a foto da pessoa.
+    [Fact]
+    public void Conflito409_DeOcorrenciaEpiCamera_NaoDevolveAFoto()
+    {
+        var trabalhadorId = Guid.NewGuid();
+        var ocorrencia = ColunasDe(typeof(OcorrenciaEpiCamera),
+            (nameof(OcorrenciaEpiCamera.Foto), new byte[] { 0xFF, 0xD8, 1 }), (nameof(OcorrenciaEpiCamera.SemCapacete), 1),
+            (nameof(OcorrenciaEpiCamera.TrabalhadorId), trabalhadorId));
+
+        Assert.False(ocorrencia.ContainsKey(nameof(OcorrenciaEpiCamera.Foto)));
+        Assert.Equal(1, ocorrencia[nameof(OcorrenciaEpiCamera.SemCapacete)]);
+        Assert.Equal(trabalhadorId, ocorrencia[nameof(OcorrenciaEpiCamera.TrabalhadorId)]); // identificador segue o padrão do arquivo
+    }
+
     [Fact]
     public void Conflito409_DeOutraEntidade_ContinuaDevolvendoTodasAsColunas()
     {

@@ -42,14 +42,36 @@ public class ClaudeChatJsonCliente
         int maxTokens = 3000, int timeoutSegundos = 60, IReadOnlyList<string>? imagens = null, string? modelo = null)
         => (await ObterComUsoAsync<T>(instrucoesSistema, mensagemUsuario, nomeSchema, schema, ct, maxTokens, timeoutSegundos, imagens, modelo)).Valor;
 
+    // Política padrão de novas tentativas (PGR, PCMSO, Suporte IA, classificadores): não mudar sem rever esses usos.
+    public const int MaxTentativasPadrao = 3;
+
     // Igual a ObterAsync, devolvendo também os tokens cobrados (campo "usage" da resposta), para medir custo.
+    // Orçamento de tempo (30/11/2026, câmeras): os três últimos parâmetros são opcionais e, nos padrões, mantêm a política de sempre
+    // (3 tentativas para 429/5xx, espera do Retry-After sem teto, tempo esgotado sem nova tentativa).
+    //  - maxTentativas: total de tentativas para 429/5xx (e para tempo esgotado, se ligado abaixo).
+    //  - esperaMaximaEntreTentativas: teto da espera entre tentativas (Retry-After ou 5 s x tentativa); nulo = sem teto.
+    //  - novaTentativaAposTempoEsgotado: o tempo de uma tentativa (timeoutSegundos) esgotado também é tentado de novo.
     public async Task<(T Valor, int TokensEntrada, int TokensSaida)> ObterComUsoAsync<T>(string instrucoesSistema, string mensagemUsuario, string nomeSchema, object schema, CancellationToken ct,
-        int maxTokens = 3000, int timeoutSegundos = 60, IReadOnlyList<string>? imagens = null, string? modelo = null)
+        int maxTokens = 3000, int timeoutSegundos = 60, IReadOnlyList<string>? imagens = null, string? modelo = null,
+        int maxTentativas = MaxTentativasPadrao, TimeSpan? esperaMaximaEntreTentativas = null, bool novaTentativaAposTempoEsgotado = false)
     {
         // Regra (22/10/2026): IA só pelo Claude, chave já contratada. O caminho Azure abaixo fica desligado.
         if (string.IsNullOrWhiteSpace(_claude.Value.ApiKey))
             throw new InvalidOperationException("IA não configurada. Configure Claude:ApiKey.");
-        return await ObterViaClaudeAsync<T>(instrucoesSistema, mensagemUsuario, schema, ct, maxTokens, timeoutSegundos, imagens, modelo);
+        if (maxTentativas < 1) throw new ArgumentOutOfRangeException(nameof(maxTentativas), "Informe ao menos 1 tentativa.");
+        return await ObterViaClaudeAsync<T>(instrucoesSistema, mensagemUsuario, schema, ct, maxTokens, timeoutSegundos, imagens, modelo,
+            maxTentativas, esperaMaximaEntreTentativas, novaTentativaAposTempoEsgotado);
+    }
+
+    // Espera entre tentativas. Só os testes trocam (para medir a espera sem dormir).
+    internal Func<TimeSpan, CancellationToken, Task> Esperar { get; set; } = (espera, ct) => Task.Delay(espera, ct);
+
+    // Espera antes da próxima tentativa: Retry-After do serviço (ou 5 s x tentativa), limitada ao teto quando houver.
+    internal static TimeSpan CalcularEspera(TimeSpan? retryAfter, int tentativa, TimeSpan? teto)
+    {
+        var espera = retryAfter ?? TimeSpan.FromSeconds(5 * tentativa);
+        if (espera < TimeSpan.Zero) espera = TimeSpan.Zero;
+        return teto is { } maximo && espera > maximo ? maximo : espera;
     }
 
     // Desligado desde 22/10/2026 (troca para o Claude); mantido só como referência.
@@ -111,9 +133,10 @@ public class ClaudeChatJsonCliente
     }
 
     // Messages API do Claude com saída estruturada (output_config.format json_schema). Mesma política de
-    // novas tentativas (429/5xx, até 3 vezes) do caminho Azure.
+    // novas tentativas (429/5xx, até 3 vezes) do caminho Azure, salvo quando quem chama passa outra (ver ObterComUsoAsync).
     private async Task<(T Valor, int TokensEntrada, int TokensSaida)> ObterViaClaudeAsync<T>(string instrucoesSistema, string mensagemUsuario, object schema, CancellationToken ct,
-        int maxTokens, int timeoutSegundos, IReadOnlyList<string>? imagens, string? modelo = null)
+        int maxTokens, int timeoutSegundos, IReadOnlyList<string>? imagens, string? modelo,
+        int maxTentativas, TimeSpan? esperaMaximaEntreTentativas, bool novaTentativaAposTempoEsgotado)
     {
         var opcoes = _claude.Value;
         var (schemaEnviado, textosVaziosComoNulo) = ReduzirUnioes(schema);
@@ -140,13 +163,24 @@ public class ClaudeChatJsonCliente
             requisicao.Headers.Add("anthropic-version", "2023-06-01");
             if (!string.IsNullOrWhiteSpace(opcoes.WorkspaceId))
                 requisicao.Headers.Add("anthropic-workspace-id", opcoes.WorkspaceId);
-            resposta = await cliente.SendAsync(requisicao, ct);
+            try
+            {
+                resposta = await cliente.SendAsync(requisicao, ct);
+            }
+            catch (TaskCanceledException ex) when (novaTentativaAposTempoEsgotado && !ct.IsCancellationRequested && tentativa < maxTentativas)
+            {
+                // Tempo da tentativa (HttpClient.Timeout) esgotado, sem cancelamento de quem chamou: tenta de novo.
+                var esperaTempo = CalcularEspera(null, tentativa, esperaMaximaEntreTentativas);
+                _logger.LogWarning(ex, "Claude não respondeu em {Timeout}s; nova tentativa em {Espera}s", timeoutSegundos, esperaTempo.TotalSeconds);
+                await Esperar(esperaTempo, ct);
+                continue;
+            }
             var temporario = (int)resposta.StatusCode == 429 || (int)resposta.StatusCode >= 500;
-            if (!temporario || tentativa == 3) break;
-            var espera = resposta.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5 * tentativa);
+            if (!temporario || tentativa >= maxTentativas) break;
+            var espera = CalcularEspera(resposta.Headers.RetryAfter?.Delta, tentativa, esperaMaximaEntreTentativas);
             _logger.LogWarning("Claude respondeu {Status}; nova tentativa em {Espera}s", (int)resposta.StatusCode, espera.TotalSeconds);
             resposta.Dispose();
-            await Task.Delay(espera, ct);
+            await Esperar(espera, ct);
         }
         using var _ = resposta;
 

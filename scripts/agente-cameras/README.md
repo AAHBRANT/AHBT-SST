@@ -64,6 +64,9 @@ A cada `intervaloConsultaSegundos` (15 s, definido pelo servidor) o agente consu
 "Agente sem contato" se passar de 3 min sem ela. A resposta traz as câmeras do agente e os pedidos de
 "Testar conexão" feitos na tela.
 
+- **Intervalo de envio de quadros:** com `LerConfiguracaoDoServidor` ligada (padrão), o intervalo de cada câmera vem do
+  cadastro do servidor (`Camera.IntervaloEnvioSegundos`, definido no cadastro do servidor (padrão 10 s)); o valor do arquivo local não vale para
+  essas câmeras.
 - **Câmera nova** no cadastro (ou ativada) começa a ser lida em até 1 minuto. **Câmera removida ou desligada** para
   de ser lida. Mudou host, porta, usuário, senha, canal, stream ou intervalo: só aquela câmera é reiniciada. Câmera
   sem mudança não é reiniciada, e nenhuma delas interrompe as outras nem o envio da fila offline. Mudar só o nome não
@@ -79,7 +82,8 @@ A cada `intervaloConsultaSegundos` (15 s, definido pelo servidor) o agente consu
   mensagem de erro (passa pelo mascarador).
 - **Câmeras do arquivo local** (`AgenteCameras:Cameras`, formato antigo: `CameraId`, `Nome`, `Host`, `PortaRtsp`,
   `Usuario`, `Senha`, `Canal`, `Stream`, `ModeloUrl`, `IntervaloEnvioSegundos`, `Habilitada`) continuam valendo, juntas
-  com as do servidor. Se a mesma `CameraId` vier do servidor, **o servidor manda**; se ela sair do servidor, volta a
+  com as do servidor. O padrão de `IntervaloEnvioSegundos` no arquivo local é **10 s** (antes era 3 s; reduz o custo
+  da IA). O mínimo aceito é 1 s e valores abaixo de 5 s geram um aviso no log (custo maior de IA), sem bloquear. Se a mesma `CameraId` vier do servidor, **o servidor manda**; se ela sair do servidor, volta a
   valer a do arquivo.
 - **Desligar a leitura do servidor:** `AgenteCameras:LerConfiguracaoDoServidor` = `false` (padrão `true`). Com ela
   desligada o agente não consulta a configuração (e, portanto, não executa testes de conexão nem dá sinal de vida

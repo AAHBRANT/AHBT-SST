@@ -54,4 +54,32 @@ public class FotoBiometricaCriptografiaTests
             Assert.Equal(Jpeg, (await db.FotosCadastroFacial.IgnoreQueryFilters().SingleAsync(f => f.Id == id)).Conteudo);
         }
     }
+
+    // Foto da ocorrência de EPI e quadro ao vivo das câmeras (Fase 0): mapeados com o mesmo conversor das fotos biométricas
+    // (a coluna crua no SQLite é conferida em CamerasCriptografiaFotosTests, no projeto de testes da Application).
+    [Fact]
+    public async Task OcorrenciaEpiCamera_GravarELer_PeloEf_DevolveOJpegOriginal_ComOConversorDeFoto()
+    {
+        var opcoes = new DbContextOptionsBuilder<SstDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var id = Guid.NewGuid();
+        await using (var db = new SstDbContext(opcoes, new CurrentUserService()))
+        {
+            db.OcorrenciasEpiCamera.Add(new OcorrenciaEpiCamera
+            {
+                Id = id, CameraId = Guid.NewGuid(), ObraId = Guid.NewGuid(), Foto = Jpeg,
+                CapturadaEmUtc = DateTime.UtcNow, RecebidaEmUtc = DateTime.UtcNow, PessoasNaCena = 1, SemCapacete = 1,
+            });
+            await db.SaveChangesAsync();
+        }
+        await using (var db = new SstDbContext(opcoes, new CurrentUserService()))
+        {
+            var propriedade = db.Model.FindEntityType(typeof(OcorrenciaEpiCamera))!.FindProperty(nameof(OcorrenciaEpiCamera.Foto))!;
+            Assert.IsType<FotoBiometricaCriptografiaConversor>(propriedade.GetValueConverter());
+            var sessao = db.Model.FindEntityType(typeof(SessaoAoVivoCamera))!.FindProperty(nameof(SessaoAoVivoCamera.UltimoQuadro))!;
+            Assert.IsType<FotoBiometricaCriptografiaConversor>(sessao.GetValueConverter());
+
+            var lida = await db.OcorrenciasEpiCamera.IgnoreQueryFilters().AsNoTracking().SingleAsync(o => o.Id == id);
+            Assert.Equal(Jpeg, lida.Foto);
+        }
+    }
 }

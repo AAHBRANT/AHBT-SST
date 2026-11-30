@@ -311,6 +311,21 @@ export const useEstilosCameraIp = makeStyles({
   },
   // Selo "Sem aviso no Telegram" (ao lado do nome, só com o interruptor desligado) e linha do nome com selo.
   nomeComSelo: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', minWidth: 0 },
+  // Selo "Teto diário atingido": mesmo formato do selo neutro, em tom de atenção.
+  seloTeto: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokensUi.espaco.sm,
+    padding: `${tokensUi.espaco.xs} ${tokensUi.espaco.md}`,
+    borderRadius: tokensUi.raio.full,
+    border: `1px solid ${tokensUi.status.atencao.tinta}`,
+    backgroundColor: tokensUi.status.atencao.fundo,
+    color: tokensUi.status.atencao.tinta,
+    fontSize: '12px',
+    lineHeight: '16px',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+  },
   seloSemTelegram: {
     display: 'inline-flex',
     alignItems: 'center',

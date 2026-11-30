@@ -37,8 +37,8 @@ public class Camera : AuditableEntity
     public int? Canal { get; set; }
     public int? Stream { get; set; }
 
-    // Intervalo mínimo entre quadros enviados pelo agente (segundos).
-    public int IntervaloEnvioSegundos { get; set; } = 3;
+    // Intervalo mínimo entre quadros enviados pelo agente (segundos). Padrão 10 s (custo da IA): cada quadro enviado é analisado.
+    public int IntervaloEnvioSegundos { get; set; } = 10;
 
     // Câmera IP de duas lentes empilhadas: qual metade da imagem esta câmera analisa. Só vale para Fonte = Rtsp; as demais ficam Inteira.
     public ParteImagemCamera ParteImagem { get; set; } = ParteImagemCamera.Inteira;
@@ -60,6 +60,19 @@ public class Camera : AuditableEntity
     // valer ao desligar. Câmera nova nasce true (CriarCameraCommand); as já existentes ficam false (padrão da migration).
     public bool ModoSombra { get; set; }
 
+    // Reconhecimento facial por câmera (Fase 0, decisão do usuário): DESLIGADO por padrão. Desligado, a análise não chama o
+    // reconhecimento facial nem a identificação "só de cor" (o aviso de cor do capacete por função depende de saber quem é);
+    // a ocorrência fica sem trabalhador e o alerta sai sem nome. O vínculo manual pelo técnico continua igual.
+    // Sem default de modelo, como ModoSombra: o INSERT nunca omite o valor; o false das linhas antigas vem da migration.
+    public bool ReconhecimentoFacial { get; set; }
+
+    // Teto de análises por dia desta câmera (1 a 100.000). Nulo = usa o padrão global (Cameras:TetoDiario:AnalisesPorCamera).
+    public int? TetoAnalisesDia { get; set; }
+
+    // Primeira vez em que o teto do dia foi atingido (o aviso ao Telegram sai uma vez por câmera por dia). Vale para o dia em
+    // Brasília deste instante; em outro dia não conta. Gravado disputando a RowVersion: entre réplicas, quem grava primeiro avisa.
+    public DateTime? TetoDiarioAtingidoEmUtc { get; set; }
+
     // Atualizados quando o agente envia um quadro. A situação mostrada na tela é calculada na consulta.
     public SituacaoConexaoCamera SituacaoConexao { get; set; } = SituacaoConexaoCamera.Desconhecida;
     public DateTime? UltimoQuadroRecebidoEmUtc { get; set; }
@@ -77,7 +90,8 @@ public class Camera : AuditableEntity
     public long TotalTokensEntrada { get; set; }
     public long TotalTokensSaida { get; set; }
 
-    // Mesmo consumo, só do dia corrente (data em Brasília); zera na primeira análise do dia seguinte.
+    // Mesmo consumo, só do dia corrente (data em Brasília); zera na primeira análise do dia seguinte. AnalisesNoDia conta toda
+    // análise reservada (inclusive as que falharam na IA) e é a base do teto diário.
     public DateTime? DiaDoConsumo { get; set; }
     public int AnalisesNoDia { get; set; }
     public long TokensEntradaNoDia { get; set; }

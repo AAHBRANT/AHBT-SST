@@ -82,9 +82,12 @@ public class TratamentoDeExcecaoMiddleware
     }
 
     // Colunas que o 409 nunca devolve (o dadosAtuais traz a linha inteira): credencial cifrada da câmera, hash do segredo do
-    // agente e a miniatura (foto de pessoa possível) do teste de conexão. Só as das câmeras IP; o resto do sistema não muda.
+    // agente, a miniatura (foto de pessoa possível) do teste de conexão, o quadro ao vivo e a foto da ocorrência de EPI. Só as do
+    // módulo de câmeras; o resto do sistema não muda. Identificadores (TrabalhadorId etc.) continuam saindo, como em toda entidade:
+    // o padrão aqui omite segredo e imagem, e quem recebe o 409 já enxerga o vínculo da ocorrência pela listagem.
     public static readonly IReadOnlyDictionary<Type, string[]> ColunasSensiveisDoConflito = new Dictionary<Type, string[]>
     {
+        [typeof(OcorrenciaEpiCamera)] = new[] { nameof(OcorrenciaEpiCamera.Foto) },
         [typeof(EquipamentoCamera)] = new[] { nameof(EquipamentoCamera.SenhaCifrada) },
         [typeof(TesteConexaoCamera)] = new[] { nameof(TesteConexaoCamera.Miniatura) },
         [typeof(AgenteCamera)] = new[] { nameof(AgenteCamera.SegredoHash) },

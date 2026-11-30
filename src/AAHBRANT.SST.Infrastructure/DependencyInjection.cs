@@ -78,6 +78,8 @@ public static class DependencyInjection
         services.AddScoped<AAHBRANT.SST.Application.Cameras.ICredencialCameraCriptografia, CredencialCameraCriptografiaService>();
         services.Configure<AAHBRANT.SST.Application.Cameras.AoVivoCameraOpcoes>(
             configuration.GetSection(AAHBRANT.SST.Application.Cameras.AoVivoCameraOpcoes.Secao));
+        services.Configure<AAHBRANT.SST.Application.Cameras.TetoDiarioCameraOpcoes>(
+            configuration.GetSection(AAHBRANT.SST.Application.Cameras.TetoDiarioCameraOpcoes.Secao));
 
         services.AddHttpClient();
         services.Configure<AAHBRANT.SST.Application.Integracoes.OpcoesIntegracao>(

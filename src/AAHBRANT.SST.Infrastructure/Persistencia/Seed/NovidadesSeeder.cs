@@ -3522,6 +3522,33 @@ public static class NovidadesSeeder
                     "O PGR juntava obra, vigência e responsável técnico num só bloco.",
                     "O PDF do PGR mostra três quadros: identificação da obra, vigência e responsável pela elaboração."),
             }),
+        new(
+            Versao: "5.207.0",
+            Titulo: "Câmeras: reconhecimento facial opcional, teto diário e alertas em grupo próprio",
+            DataPublicacao: new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Reconhecimento facial opcional em cada câmera",
+                    "As câmeras sempre tentavam reconhecer o rosto do trabalhador nas análises.",
+                    "No cadastro da câmera, a opção \"Reconhecimento facial\" vem desligada, inclusive nas câmeras já cadastradas. Desligada, o alerta sai sem o nome do trabalhador e o técnico vincula a pessoa à ocorrência manualmente, como já fazia."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Teto diário de análises por câmera",
+                    "Não havia limite para a quantidade de análises de uma câmera no dia.",
+                    "Cada câmera tem um limite de análises por dia (o padrão vale para quem não definir um próprio). O mosaico mostra \"Hoje: X de Y\". Ao atingir o limite, a câmera para de analisar até a meia-noite e um aviso é enviado uma vez no dia."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Alertas das câmeras em grupo próprio do Telegram",
+                    "Os alertas das câmeras iam para o mesmo grupo do Telegram dos resumos.",
+                    "Os alertas das câmeras vão para um grupo do Telegram só das câmeras. Enquanto esse grupo não for configurado, os alertas das câmeras não são enviados."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Fotos das câmeras protegidas",
+                    "As fotos das ocorrências de EPI e as imagens ao vivo das câmeras eram gravadas sem criptografia.",
+                    "Essas fotos passam a ser gravadas criptografadas, como as fotos do cadastro dos trabalhadores. As fotos antigas são protegidas automaticamente."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Análise das câmeras a cada 10 segundos",
+                    "O padrão era analisar uma imagem a cada 3 segundos, e uma imagem reenviada pelo computador da obra podia ser analisada duas vezes.",
+                    "O padrão passa a ser 10 segundos, o que reduz o custo. As câmeras que estavam em 3 segundos foram ajustadas para 10. Uma imagem reenviada recebe o resultado já obtido, sem nova análise."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

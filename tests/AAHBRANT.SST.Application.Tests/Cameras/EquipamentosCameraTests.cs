@@ -329,7 +329,7 @@ public class EquipamentosCameraTests
         Assert.Equal(FonteCamera.Navegador, cam.Fonte);
         Assert.Null(cam.EquipamentoCameraId);
         Assert.Null(cam.Canal);
-        Assert.Equal(3, cam.IntervaloEnvioSegundos);
+        Assert.Equal(10, cam.IntervaloEnvioSegundos);
         Assert.Equal(SituacaoConexaoCamera.Desconhecida, cam.SituacaoConexao);
     }
 

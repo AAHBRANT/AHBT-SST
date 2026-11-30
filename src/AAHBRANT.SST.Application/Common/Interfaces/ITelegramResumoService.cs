@@ -11,8 +11,16 @@ public interface ITelegramResumoService
     // Telegram recusou), para o chamador cair para o texto.
     Task<bool> EnviarImagemAsync(byte[] imagemPng, string legenda, CancellationToken ct = default);
 
-    // Envia uma foto JPEG com legenda (alerta de EPI das câmeras). Devolve false quando não enviou.
+    // Envia uma foto JPEG com legenda (alerta de EPI das câmeras) SOMENTE para o grupo das câmeras (Telegram:CamerasChatId),
+    // com tempo limite de 15 s. Devolve false quando não enviou (grupo das câmeras não configurado, recusa, falha ou tempo).
     Task<bool> EnviarFotoAsync(byte[] imagemJpeg, string legenda, CancellationToken ct = default);
+
+    // true quando o bot e o grupo das câmeras (Telegram:CamerasChatId) estão configurados. Sem isso os alertas das câmeras
+    // não são enviados a lugar nenhum.
+    bool AlertasCameraConfigurados { get; }
+
+    // Texto simples para o grupo das câmeras. Mesmas regras de EnviarFotoAsync: sem grupo configurado não envia; 15 s de limite.
+    Task<bool> EnviarTextoCamerasAsync(string texto, CancellationToken ct);
 
     // Envia um arquivo (por exemplo, o PDF de detalhe do relatório). Devolve false quando não enviou.
     Task<bool> EnviarDocumentoAsync(byte[] arquivo, string nomeArquivo, string legenda, CancellationToken ct = default);

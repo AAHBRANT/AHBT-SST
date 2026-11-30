@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Dismiss16Regular } from '@fluentui/react-icons';
+import { Dismiss16Regular, Warning16Regular } from '@fluentui/react-icons';
 import { useTipografia, type Tom } from '@ui';
 import { ParteImagemCamera } from '../../lib/api';
 import { mergeClasses, useEstilosCameraIp } from './estilosCameraIp';
@@ -82,6 +82,17 @@ export function SeloSemTelegram() {
     <span className={e.seloSemTelegram}>
       <Dismiss16Regular aria-hidden="true" />
       Sem aviso no Telegram
+    </span>
+  );
+}
+
+// Selo da lista e do Mosaico: câmera que bateu o teto diário de análises e está parada até 00:00 (Brasília).
+export function SeloTetoAtingido() {
+  const e = useEstilosCameraIp();
+  return (
+    <span className={e.seloTeto}>
+      <Warning16Regular aria-hidden="true" />
+      Teto diário atingido
     </span>
   );
 }

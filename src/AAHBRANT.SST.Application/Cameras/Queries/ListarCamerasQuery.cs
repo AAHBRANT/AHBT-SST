@@ -2,6 +2,7 @@ using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AAHBRANT.SST.Application.Cameras.Queries;
 
@@ -48,17 +49,35 @@ public record CameraDto(
     int NaoRepetirSegundos = RegrasAlertaCamera.NaoRepetirPadraoSegundos,
     bool ModoSombra = false,
     // Análises do dia só com itens não conferidos (câmera possivelmente mal posicionada); vale para o dia corrente em Brasília.
-    int NaoAvaliaveisNoDia = 0);
+    int NaoAvaliaveisNoDia = 0,
+    // Fase 0: reconhecimento facial da câmera (padrão desligado) e teto diário. TetoAnalisesDia = valor próprio da câmera (nulo =
+    // usa o global); TetoAnalisesDiaEfetivo = o que vale (0 = sem teto). AnalisesHoje = análises do dia de hoje em Brasília (0 se a
+    // câmera ainda não analisou hoje). TetoAtingidoHoje = o teto (de análises ou de tokens) está atingido agora; a análise volta às
+    // 00:00 de Brasília.
+    bool ReconhecimentoFacial = false,
+    int? TetoAnalisesDia = null,
+    int TetoAnalisesDiaEfetivo = 0,
+    int AnalisesHoje = 0,
+    bool TetoAtingidoHoje = false);
 
 public class ListarCamerasQueryHandler : IRequestHandler<ListarCamerasQuery, List<CameraDto>>
 {
     private readonly IAppDbContext _db;
-    public ListarCamerasQueryHandler(IAppDbContext db) => _db = db;
+    private readonly TetoDiarioCameraOpcoes _teto;
+    private readonly TimeProvider _relogio;
+
+    public ListarCamerasQueryHandler(IAppDbContext db, IOptions<TetoDiarioCameraOpcoes>? teto = null, TimeProvider? relogio = null)
+    {
+        _db = db;
+        _teto = teto?.Value ?? new TetoDiarioCameraOpcoes();
+        _relogio = relogio ?? TimeProvider.System;
+    }
 
     public async Task<List<CameraDto>> Handle(ListarCamerasQuery request, CancellationToken ct)
     {
+        var agora = _relogio.GetUtcNow().UtcDateTime;
         // "Hoje" aproximado pelas últimas 24 h: evita depender de fuso na consulta.
-        var desde = DateTime.UtcNow.AddHours(-24);
+        var desde = agora.AddHours(-24);
 
         var query = _db.Cameras.AsNoTracking();
         if (request.ObraId is { } obraId) query = query.Where(c => c.ObraId == obraId);
@@ -101,6 +120,8 @@ public class ListarCamerasQueryHandler : IRequestHandler<ListarCamerasQuery, Lis
                 c.NaoRepetirSegundos,
                 c.ModoSombra,
                 c.NaoAvaliaveisNoDia,
+                c.ReconhecimentoFacial,
+                c.TetoAnalisesDia,
             })
             .ToListAsync(ct);
 
@@ -120,7 +141,6 @@ public class ListarCamerasQueryHandler : IRequestHandler<ListarCamerasQuery, Lis
                 .Where(a => agenteIds.Contains(a.Id))
                 .Select(a => new { a.Id, a.Ativo, a.UltimoContatoEmUtc })
                 .ToDictionaryAsync(a => a.Id, a => (Ativo: a.Ativo, UltimoContato: a.UltimoContatoEmUtc), ct);
-        var agora = DateTime.UtcNow;
 
         string? Situacao(FonteCamera fonte, bool habilitada, Guid? equipamentoId, DateTime? ultimoQuadro)
         {
@@ -167,6 +187,13 @@ public class ListarCamerasQueryHandler : IRequestHandler<ListarCamerasQuery, Lis
             c.NaoRepetirSegundos,
             c.ModoSombra,
             // O contador pertence ao dia de DiaDoConsumo; em outro dia a câmera ainda não analisou nada hoje.
-            c.DiaDoConsumo == agora.AddHours(-3).Date ? c.NaoAvaliaveisNoDia : 0)).ToList();
+            TetoDiarioCameraRegras.ContadoresSaoDeHoje(c.DiaDoConsumo, agora) ? c.NaoAvaliaveisNoDia : 0,
+            c.ReconhecimentoFacial,
+            c.TetoAnalisesDia,
+            TetoDiarioCameraRegras.AnalisesEfetivas(c.TetoAnalisesDia, _teto),
+            TetoDiarioCameraRegras.ContadoresSaoDeHoje(c.DiaDoConsumo, agora) ? c.AnalisesNoDia : 0,
+            TetoDiarioCameraRegras.ContadoresSaoDeHoje(c.DiaDoConsumo, agora)
+                && TetoDiarioCameraRegras.Atingido(c.AnalisesNoDia, c.TokensEntradaNoDia + c.TokensSaidaNoDia,
+                    TetoDiarioCameraRegras.AnalisesEfetivas(c.TetoAnalisesDia, _teto), _teto))).ToList();
     }
 }

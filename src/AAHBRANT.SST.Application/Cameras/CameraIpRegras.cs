@@ -10,7 +10,7 @@ public static class CameraIpRegras
 {
     public const int IntervaloEnvioMinimoSegundos = 1;
     public const int IntervaloEnvioMaximoSegundos = 600;
-    public const int IntervaloEnvioPadraoSegundos = 3;
+    public const int IntervaloEnvioPadraoSegundos = 10;
 
     public static IRuleBuilderOptions<T, int> IntervaloDeEnvio<T>(this IRuleBuilder<T, int> regra)
         => regra.InclusiveBetween(IntervaloEnvioMinimoSegundos, IntervaloEnvioMaximoSegundos)

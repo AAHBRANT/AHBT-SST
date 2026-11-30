@@ -2886,6 +2886,14 @@ export interface CameraResumo {
   persistenciaOculosSegundos?: number;
   naoRepetirSegundos?: number;
   modoSombra?: boolean;
+  // Fase 0 (proteção e custo). Respostas antigas não trazem: sem o campo vale reconhecimento desligado, teto padrão e 0 análises.
+  reconhecimentoFacial?: boolean;
+  // Valor próprio da câmera; null = usa o padrão do sistema.
+  tetoAnalisesDia?: number | null;
+  // Teto que vale hoje (0 = sem teto).
+  tetoAnalisesDiaEfetivo?: number;
+  analisesHoje?: number;
+  tetoAtingidoHoje?: boolean;
 }
 
 // De onde vem a imagem da câmera. A API serializa enums como número.
@@ -2917,6 +2925,11 @@ export interface DadosCamera {
   persistenciaOculosSegundos?: number;
   naoRepetirSegundos?: number;
   modoSombra?: boolean;
+  // Ausentes na edição = o servidor não muda. Na criação, reconhecimento desligado e teto padrão.
+  reconhecimentoFacial?: boolean;
+  tetoAnalisesDia?: number | null;
+  // Só na atualização: true volta ao teto padrão do sistema.
+  usarTetoPadrao?: boolean;
 }
 
 // Agente de câmeras: programa instalado no PC da obra que lê as câmeras pela rede local. Nunca traz o segredo.
@@ -3017,7 +3030,7 @@ async function lerCampoJson(response: Response, campo: 'codigo' | 'motivo'): Pro
   }
 }
 
-export type SituacaoQuadro = 'ignorado' | 'limpo' | 'ocorrencia' | 'falha';
+export type SituacaoQuadro = 'ignorado' | 'limpo' | 'ocorrencia' | 'falha' | 'limite_diario';
 
 export interface ResultadoQuadro {
   situacao: SituacaoQuadro;

@@ -2142,7 +2142,7 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<int>("IntervaloEnvioSegundos")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasDefaultValue(3);
+                        .HasDefaultValue(10);
 
                     b.Property<int>("IntervaloMinimoAlertasMinutos")
                         .HasColumnType("int");
@@ -2189,6 +2189,9 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(3);
 
+                    b.Property<bool>("ReconhecimentoFacial")
+                        .HasColumnType("bit");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -2201,6 +2204,12 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
 
                     b.Property<int?>("Stream")
                         .HasColumnType("int");
+
+                    b.Property<int?>("TetoAnalisesDia")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("TetoDiarioAtingidoEmUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("Tipo")
                         .HasColumnType("int");
@@ -9643,6 +9652,69 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.HasIndex("ObraId", "Tipo", "Status");
 
                     b.ToTable("PropostasAcaoAssinatura");
+                });
+
+            modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.QuadroAnalisadoCamera", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CameraId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CapturadaEmUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ConcluidoEmUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("IniciadoEmUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ObraId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Origem")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResultadoJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IniciadoEmUtc");
+
+                    b.HasIndex("CameraId", "CapturadaEmUtc")
+                        .IsUnique()
+                        .HasDatabaseName("IX_QuadrosAnalisadosCamera_CameraId_CapturadaEmUtc");
+
+                    b.ToTable("QuadrosAnalisadosCamera", (string)null);
                 });
 
             modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.RegistroHhtMensal", b =>

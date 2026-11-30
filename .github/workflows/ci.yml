@@ -141,3 +141,6 @@ jobs:
           echo "Arquivos analisados:"
           echo "$alterados"
           npx oxlint $alterados
+
+      - name: Testes unitários do front
+        run: npm run test:unit

@@ -3,6 +3,7 @@ using AAHBRANT.SST.Application.Cameras;
 using AAHBRANT.SST.Application.Cameras.Commands;
 using AAHBRANT.SST.Application.Cameras.Queries;
 using AAHBRANT.SST.Application.Common.Interfaces;
+using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Infrastructure.Persistencia;
@@ -35,6 +36,9 @@ public class AgentesCameraTests
 
     private sealed class TelegramFalso : ITelegramResumoService
     {
+        // Grupo das câmeras configurado por padrão: o comportamento dos testes existentes não muda.
+        public bool AlertasCameraConfigurados { get; set; } = true;
+        public Task<bool> EnviarTextoCamerasAsync(string texto, CancellationToken ct) => Task.FromResult(true);
         public int Fotos { get; private set; }
         public List<string> Legendas { get; } = new();
         public Task EnviarAsync(string mensagem, CancellationToken ct = default) => Task.CompletedTask;
@@ -92,6 +96,7 @@ public class AgentesCameraTests
 
     private static DbContextOptions<SstDbContext> Opcoes(string nomeBanco, IInterceptor? interceptor = null)
     {
+        ChavesCpfDeTeste.Configurar(); // a foto da ocorrência é cifrada com a chave das fotos
         var builder = new DbContextOptionsBuilder<SstDbContext>().UseInMemoryDatabase(nomeBanco);
         if (interceptor is not null) builder.AddInterceptors(interceptor);
         return builder.Options;
@@ -126,10 +131,12 @@ public class AgentesCameraTests
         var obraB = new Obra { Codigo = "OB", Nome = "Obra B" };
         // Tempo mínimo de confirmação 0: a primeira vista já confirma (só alcançável gravando direto no banco). Estes testes tratam de
         // autenticação, escopo e agrupamento de quadros do agente; a regra de confirmação é testada em AnalisarQuadroCameraTests.
+        // Reconhecimento facial ligado (o padrão é desligado): alguns cenários conferem a identificação do trabalhador pelo agente.
         var cameraA = new Camera
         {
             ObraId = obraA.Id, Nome = "Betoneira",
             PersistenciaCapaceteSegundos = 0, PersistenciaColeteSegundos = 0, PersistenciaOculosSegundos = 0,
+            ReconhecimentoFacial = true,
         };
         var cameraB = new Camera { ObraId = obraB.Id, Nome = "Portaria B" };
         var segredo = Hasher.GerarSegredo();
@@ -144,9 +151,9 @@ public class AgentesCameraTests
         var analisador = new AnalisadorFalso();
         var telegram = new TelegramFalso();
         var interno = new AnalisarQuadroCameraCommandHandler(anonimo, analisador, telegram,
-            new FacialFalso(trabalhadorReconhecido), NullLogger<AnalisarQuadroCameraCommandHandler>.Instance);
+            new FacialFalso(trabalhadorReconhecido), NullLogger<AnalisarQuadroCameraCommandHandler>.Instance, TimeProvider.System);
         var handler = new AnalisarQuadroAgenteCameraCommandHandler(anonimo, new AgenteCameraAutenticador(anonimo, Hasher),
-            escopo, new SenderParaHandler(interno), NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance);
+            escopo, new SenderParaHandler(interno), NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance, TimeProvider.System);
 
         return new Cenario(anonimo, escopo, obraA, obraB, cameraA, cameraB, agenteA, segredo, analisador, telegram, handler, global);
     }
@@ -829,7 +836,7 @@ public class AgentesCameraTests
     {
         var c = await Preparar(nameof(ComandoDoNavegador_QuadroAntigoContinuaComHorarioDeAgoraNaLegenda));
         var interno = new AnalisarQuadroCameraCommandHandler(c.Anonimo, c.Analisador, c.Telegram, new FacialFalso(null),
-            NullLogger<AnalisarQuadroCameraCommandHandler>.Instance);
+            NullLogger<AnalisarQuadroCameraCommandHandler>.Instance, TimeProvider.System);
         c.Escopo.DefinirEscopo(false, new[] { c.ObraA.Id });
 
         await interno.Handle(new AnalisarQuadroCameraCommand(c.CameraA.Id, Jpeg, DateTime.UtcNow.AddHours(-3)), default);

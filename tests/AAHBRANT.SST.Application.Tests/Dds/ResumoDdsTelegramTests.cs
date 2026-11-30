@@ -15,6 +15,9 @@ public class ResumoDdsTelegramTests
 {
     private sealed class TelegramFalso : ITelegramResumoService
     {
+        // Grupo das câmeras configurado por padrão: o comportamento dos testes existentes não muda.
+        public bool AlertasCameraConfigurados { get; set; } = true;
+        public Task<bool> EnviarTextoCamerasAsync(string texto, CancellationToken ct) => Task.FromResult(true);
         public List<string> Mensagens { get; } = new();
         public List<(byte[] Png, string Legenda)> Imagens { get; } = new();
         public bool ImagemFunciona { get; init; } = true;

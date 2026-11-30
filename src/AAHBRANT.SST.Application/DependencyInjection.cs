@@ -7,6 +7,7 @@ using AAHBRANT.SST.Application.SuporteIa;
 using AAHBRANT.SST.Domain.Interfaces;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AAHBRANT.SST.Application;
 
@@ -19,6 +20,9 @@ public static class DependencyInjection
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(assembly));
         services.AddValidatorsFromAssembly(assembly);
         services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
+        // Relógio do sistema (os handlers de câmera o recebem para os testes controlarem o tempo). TryAdd: quem já registrou outro vence.
+        services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<AAHBRANT.SST.Application.Relatorios.IPublicadorRelatorio, AAHBRANT.SST.Application.Relatorios.PublicadorRelatorioService>();
         services.AddScoped<IEligibilityRule, AsoValidoRule>();

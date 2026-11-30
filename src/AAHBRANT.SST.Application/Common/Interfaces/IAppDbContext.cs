@@ -129,6 +129,7 @@ public interface IAppDbContext
     DbSet<EquipamentoCamera> EquipamentosCamera { get; }
     DbSet<TesteConexaoCamera> TestesConexaoCamera { get; }
     DbSet<SessaoAoVivoCamera> SessoesAoVivoCamera { get; }
+    DbSet<QuadroAnalisadoCamera> QuadrosAnalisadosCamera { get; }
     DbSet<OrdemServico> OrdensServico { get; }
     DbSet<TemaInspecao> TemasInspecao { get; }
     DbSet<ItemInspecionavel> ItensInspecionaveis { get; }

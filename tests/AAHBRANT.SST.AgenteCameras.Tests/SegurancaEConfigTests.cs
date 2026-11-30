@@ -191,7 +191,8 @@ public class ValidadorConfiguracaoTests
         Assert.True(r.Valida, string.Join("; ", r.Erros));
         var c = r.Configuracao!.Cameras.Single();
         Assert.Equal(554, c.PortaRtsp);
-        Assert.Equal(TimeSpan.FromSeconds(3), c.IntervaloEnvio);
+        Assert.Equal(TimeSpan.FromSeconds(10), c.IntervaloEnvio);
+        Assert.DoesNotContain(r.Avisos, a => a.Contains("IntervaloEnvioSegundos"));
         Assert.Equal(TimeSpan.FromHours(24), r.Configuracao.FilaIdadeMaxima);
         Assert.Equal(500L * 1024 * 1024, r.Configuracao.FilaTamanhoMaximoBytes);
         Assert.EndsWith(Path.Combine("AAHBRANT", "AgenteCameras"), r.Configuracao.PastaDados);
@@ -269,6 +270,42 @@ public class ValidadorConfiguracaoTests
         Assert.True(r.Valida);
         Assert.Single(r.Configuracao!.Cameras);
         Assert.Contains(r.Avisos, a => a.Contains("Ruim") && a.Contains(campo));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void IntervaloMenorQue5sGeraAvisoDeCustoSemBloquear(int segundos)
+    {
+        var o = Base();
+        o.Cameras[0].IntervaloEnvioSegundos = segundos;
+        var r = Validar(o);
+        Assert.True(r.Valida, string.Join("; ", r.Erros));
+        Assert.Empty(r.Erros);
+        Assert.Equal(TimeSpan.FromSeconds(segundos), r.Configuracao!.Cameras.Single().IntervaloEnvio);
+        Assert.Single(r.Avisos, a => a.Contains("Portaria") && a.Contains("IntervaloEnvioSegundos") && a.Contains("custo"));
+    }
+
+    [Fact]
+    public void IntervaloDe5sOuMaisNaoGeraAviso()
+    {
+        var o = Base();
+        o.Cameras[0].IntervaloEnvioSegundos = 5;
+        var r = Validar(o);
+        Assert.True(r.Valida);
+        Assert.DoesNotContain(r.Avisos, a => a.Contains("IntervaloEnvioSegundos"));
+    }
+
+    [Fact]
+    public void IntervaloZeroContinuaSendoErroDaCameraSemAvisoDeCusto()
+    {
+        var o = Base();
+        o.Cameras[0].IntervaloEnvioSegundos = 0;
+        var r = Validar(o);
+        Assert.Empty(r.Configuracao!.Cameras);
+        var aviso = Assert.Single(r.Avisos, a => a.Contains("IntervaloEnvioSegundos"));
+        Assert.Contains("NÃO ativada", aviso);
+        Assert.DoesNotContain("custo", aviso);
     }
 
     [Fact]
