@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Button, Card, Carregando, Checkbox, FeedbackInline, Field, Input, PageHeader, Select, StatusChip, Text, Textarea, designTokens,
 } from '@ui';
 import {
-  api, type AcaoPlanoGerada, type AtividadeGerada, type CatalogoEpi, type CategoriaMedida, type EstruturaGeracaoPgr, type GeracaoPgrEap,
+  api, ErroApi, type AcaoPlanoGerada, type AtividadeGerada, type CatalogoEpi, type CategoriaMedida, type EstruturaGeracaoPgr, type GeracaoPgrEap,
   type GheGerado, type ItemEapGerado, type Obra, type ResumoPorFuncaoGeracaoPgr, type RiscoGerado,
 } from '../../lib/api';
 import { rotuloStatusGeracao } from './GeracoesPgrEapCard';
@@ -175,6 +175,12 @@ function Assistente({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // Fila "Gerar inventário" (30/11/2026): a geração com IA vai atividade por atividade e seguia rodando depois que a
+  // pessoa saía da tela. Se o rascunho fosse excluído nesse meio-tempo, cada chamada voltava 404 e o aviso de erro
+  // aparecia em outra tela. Sair da tela (ou trocar de geração) cancela a fila e a chamada em andamento.
+  const filaGeracao = useRef<AbortController | null>(null);
+  useEffect(() => () => filaGeracao.current?.abort(), [id]);
+
   if (!g || !e) return erro ? <FeedbackInline tom="erro">{erro}</FeedbackInline> : <Carregando variante="detalhe" linhas={6} />;
 
   const editavel = g.status === 1 || g.status === 4;
@@ -212,25 +218,37 @@ function Assistente({ id }: { id: string }) {
   });
 
   async function gerarInventario() {
+    filaGeracao.current?.abort();
+    const controle = new AbortController();
+    filaGeracao.current = controle;
+    const { signal } = controle;
+    // Rascunho excluído (ou sem acesso) no meio da fila: não adianta tentar as outras atividades.
+    const naoExisteMais = (x: unknown) => x instanceof ErroApi && x.status === 404;
+
     await salvar(4);
     const fila = e!.ghes.flatMap((gh) => gh.atividades.filter((a) => !a.riscosGerados).map((a) => ({ gh, a })));
     const falhas: string[] = [];
     for (let i = 0; i < fila.length; i++) {
+      if (signal.aborted) return;
       setOcupado(`Gerando riscos com IA: ${i + 1} de ${fila.length} (${fila[i].a.nome})…`);
       try {
-        await api.geracoesPgrEap.gerarRiscos(id, fila[i].gh.numero, fila[i].a.codigoEap);
-      } catch {
+        await api.geracoesPgrEap.gerarRiscos(id, fila[i].gh.numero, fila[i].a.codigoEap, signal);
+      } catch (x) {
+        if (signal.aborted) return;
+        if (naoExisteMais(x)) throw new Error('Este rascunho de PGR não existe mais (foi excluído). A geração de riscos foi interrompida.');
         falhas.push(fila[i].a.nome);
       }
     }
+    if (signal.aborted) return;
     if (falhas.length) setErro(`Não foi possível gerar os riscos de: ${falhas.join(', ')}. Use "Gerar riscos" na atividade para tentar de novo.`);
     // O plano de ação já sai com as ações de melhoria dos riscos altos; o engenheiro só completa responsável e prazo.
     try {
-      const m = await api.geracoesPgrEap.sugerirAcoesMelhoria(id);
+      const m = await api.geracoesPgrEap.sugerirAcoesMelhoria(id, signal);
       if (m.acoes > 0) setAviso(`${m.acoes} ação(ões) de melhoria entraram no plano de ação. Defina responsável e prazo.`);
     } catch {
       // Não trava a geração: o botão "Sugerir ações de melhoria" tenta de novo.
     }
+    if (signal.aborted) return;
     await carregar(4);
   }
 
