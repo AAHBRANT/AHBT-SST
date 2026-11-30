@@ -5068,6 +5068,17 @@ function ehLeituraDeApoioOffline(path: string): boolean {
   return /^\/api\/(obras|atividades|usuarios|catalogotemasdds)(\?|$)/.test(path);
 }
 
+// Erro de resposta da API com o código HTTP, para a tela distinguir "registro não existe mais" (404) de uma falha comum.
+export class ErroApi extends Error {
+  readonly status: number;
+
+  constructor(mensagem: string, status: number) {
+    super(mensagem);
+    this.name = 'ErroApi';
+    this.status = status;
+  }
+}
+
 // O backend só deveria responder JSON, mas em falhas de infraestrutura (proxy/ingress
 // devolvendo a página estática do próprio front em vez da API, por exemplo) um 200 pode chegar
 // com corpo HTML. `JSON.parse`/`response.json()` cru nesse caso lança um SyntaxError críptico
@@ -5173,7 +5184,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const corpo = await response.text().catch(() => '');
-    throw new Error(extrairMensagemErro(corpo, response.status, response.statusText));
+    throw new ErroApi(extrairMensagemErro(corpo, response.status, response.statusText), response.status);
   }
 
   if (response.status === 204) {
@@ -7057,12 +7068,14 @@ export const api = {
     removerGhe: (id: string, gheNumero: number, destinoGheNumero: number | null) =>
       request<{ funcoes: number; riscos: number; acoesRemovidas: number }>(`/api/geracoes-pgr-eap/${id}/remover-ghe`, { method: 'POST', body: JSON.stringify({ gheNumero, destinoGheNumero }) }),
     // Só preenche campo vazio das ações já salvas; devolve quantas ações receberam sugestão.
-    sugerirAcoesMelhoria: (id: string) => request<{ acoes: number }>(`/api/geracoes-pgr-eap/${id}/sugerir-acoes-melhoria`, { method: 'POST' }),
+    sugerirAcoesMelhoria: (id: string, signal?: AbortSignal) =>
+      request<{ acoes: number }>(`/api/geracoes-pgr-eap/${id}/sugerir-acoes-melhoria`, { method: 'POST', signal }),
     sugerirAcompanhamento: (id: string) => request<{ acoes: number }>(`/api/geracoes-pgr-eap/${id}/sugerir-acompanhamento`, { method: 'POST' }),
     // Locais, rotas e recomendação da IA a partir do endereço da obra; não grava nada.
     sugerirEmergencia: (id: string) => request<SugestaoEmergencia>(`/api/geracoes-pgr-eap/${id}/sugerir-emergencia`, { method: 'POST' }),
-    gerarRiscos: (id: string, gheNumero: number, codigoEap: string) =>
-      request<{ riscos: number }>(`/api/geracoes-pgr-eap/${id}/gerar-riscos`, { method: 'POST', body: JSON.stringify({ gheNumero, codigoEap }) }),
+    // signal: a tela cancela a fila de geração quando a pessoa sai dela (30/11/2026).
+    gerarRiscos: (id: string, gheNumero: number, codigoEap: string, signal?: AbortSignal) =>
+      request<{ riscos: number }>(`/api/geracoes-pgr-eap/${id}/gerar-riscos`, { method: 'POST', body: JSON.stringify({ gheNumero, codigoEap }), signal }),
     cronogramaTreinamentos: (id: string) => request<CronogramaTreinamentosGeracao>(`/api/geracoes-pgr-eap/${id}/cronograma-treinamentos`),
     enviarAprovacao: (id: string) => request<void>(`/api/geracoes-pgr-eap/${id}/enviar-aprovacao`, { method: 'POST' }),
     devolver: (id: string, motivo: string) =>
