@@ -26,13 +26,13 @@ const PIVO_Y = 4;
 const RAIO_PENDULO = 100; // distância do alfinete ao centro da esfera (viewBox)
 
 /**
- * Período de Natal: de 1º/12 até 6/1 (Dia de Reis), pelo relógio do usuário. Assim o código pode
+ * Período de Natal: de 1º/12 até 26/12 (decisão do usuário, 30/11/2026), pelo relógio do usuário. Assim o código pode
  * ir para o ar antes e a decoração aparece e some sozinha. `?natal=1` força ligar (teste local).
  */
 export function epocaDeNatal(agora = new Date()) {
   if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('natal') === '1') return true;
   const mes = agora.getMonth(); // 0 = janeiro, 11 = dezembro
-  return mes === 11 || (mes === 0 && agora.getDate() <= 6);
+  return mes === 11 && agora.getDate() <= 26;
 }
 
 function reduzirMovimento() {

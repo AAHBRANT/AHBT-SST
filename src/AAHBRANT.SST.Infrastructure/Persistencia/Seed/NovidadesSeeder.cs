@@ -3505,7 +3505,7 @@ public static class NovidadesSeeder
                 new NovidadeSeedItem(CategoriaNovidade.Novidade,
                     "Decoração de Natal na tela Início",
                     "A tela Início não tinha nenhuma decoração de fim de ano.",
-                    "De 1º de dezembro a 6 de janeiro, uma bola de Natal fica pendurada no card \"Aptos para o campo\" e cai neve na tela por alguns segundos ao abrir. Passe o mouse ou clique na bola para ela balançar."),
+                    "De 1º a 26 de dezembro, uma bola de Natal fica pendurada no card \"Aptos para o campo\" e cai neve na tela por alguns segundos ao abrir. Passe o mouse ou clique na bola para ela balançar."),
             }),
     };
 

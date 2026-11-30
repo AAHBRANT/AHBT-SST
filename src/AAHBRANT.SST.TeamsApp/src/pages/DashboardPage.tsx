@@ -756,7 +756,7 @@ export function DashboardPage() {
           </div>
         ))}
       </div>
-      {/* decoração de Natal: o próprio componente só liga de 1º/12 a 6/1 */}
+      {/* decoração de Natal: o próprio componente só liga de 1º/12 a 26/12 */}
       <NeveNatal />
       <BloqueadosDialog
         aberto={bloqueadosAberto}
