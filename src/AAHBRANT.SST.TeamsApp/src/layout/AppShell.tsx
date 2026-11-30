@@ -2,7 +2,7 @@ import { TrilhaNavegacao } from './TrilhaNavegacao';
 import { localizarNaNavegacao, rotaDaSecao } from './mapaNavegacao';
 import type { ComponentType, ReactElement, ReactNode, SVGProps } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   makeStyles,
   mergeClasses,
@@ -78,6 +78,7 @@ import {
   IconeOcorrencia,
   IconePessoas,
 } from './IconesRail';
+import { SubitensRail } from './SubitensRail';
 import { CLASSE_ITEM_ATIVO, CLASSE_ITEM_DESTAQUE, usePilulaRail } from './usePilulaRail';
 
 // Rail de navegação (Hub Gênesis SST — design decidido em sessão anterior): faixa fina só com
@@ -347,29 +348,6 @@ const useStyles = makeStyles({
     fontSize: '15px',
     fontWeight: 500,
     flex: 1,
-  },
-  subitens: {
-    display: 'flex',
-    flexDirection: 'column',
-    margin: '2px 8px 6px 30px',
-    borderLeft: `1px solid ${designTokens.colorRailBorder}`,
-    flexShrink: 0,
-  },
-  subitem: {
-    padding: '6px 12px',
-    fontSize: '13px',
-    color: designTokens.colorRailInkMuted,
-    textDecoration: 'none',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    ':hover': { color: designTokens.colorRailInk },
-    ':focus-visible': { outline: '2px solid var(--sst-color-primary)', outlineOffset: '-2px' },
-  },
-  subitemAtivo: {
-    color: designTokens.colorRailInk,
-    fontWeight: 600,
-    boxShadow: 'inset 2px 0 0 var(--sst-color-primary)',
   },
   navSeparador: {
     width: '28px',
@@ -879,22 +857,12 @@ function ItemRail({
     return (
       <>
         {link}
-        <div className={estilos.subitens} role="group" aria-label={`Seções de ${rotulo}`}>
-          {secoes.map((secao) => {
-            const ativa = moduloAtual.secao?.valor === secao.valor;
-            return (
-              <Link
-                key={secao.valor}
-                to={rotaDaSecao(moduloAtual.modulo, secao)}
-                aria-current={ativa ? 'page' : undefined}
-                onClick={fecharGavetaMobile}
-                className={mergeClasses(estilos.subitem, ativa && estilos.subitemAtivo)}
-              >
-                {secao.rotulo}
-              </Link>
-            );
-          })}
-        </div>
+        <SubitensRail
+          secoes={secoes.map((secao) => ({ ...secao, rota: rotaDaSecao(moduloAtual.modulo, secao) }))}
+          valorAtivo={moduloAtual.secao?.valor}
+          rotuloModulo={rotulo}
+          aoClicar={fecharGavetaMobile}
+        />
       </>
     );
   }
