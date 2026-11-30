@@ -19,6 +19,7 @@ public class ObraDto
     public string? Cnpj { get; set; }
     public string? Cnae { get; set; }
     public int? GrauRisco { get; set; }
+    public string? Cno { get; set; }
     public bool TemLogo { get; set; }
 
     // Flags de MetodoAutenticacaoObra: quais métodos de assinatura eletrônica a obra aceita.

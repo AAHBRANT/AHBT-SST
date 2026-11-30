@@ -27,6 +27,8 @@ public class Obra : AuditableEntity
     // Escopo do PCMSO e pré-preenchimento do dimensionamento da CIPA sem redigitar em cada documento.
     public string? Cnae { get; set; }
     public int? GrauRisco { get; set; }
+    // CNO (Cadastro Nacional de Obras, Receita Federal), só dígitos ou com máscara 00.000.00000/00. Aparece no PGR.
+    public string? Cno { get; set; }
 
     // Ficha de EPI reformulada (docs/superpowers/specs/2026-08-27-ficha-epi-reformulada-design.md) —
     // CNPJ e logo da obra aparecem no cabeçalho da ficha consolidada; logo é opcional, com fallback

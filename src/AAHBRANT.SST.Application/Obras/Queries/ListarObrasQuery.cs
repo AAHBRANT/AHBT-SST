@@ -34,6 +34,7 @@ public class ListarObrasQueryHandler : IRequestHandler<ListarObrasQuery, List<Ob
                 Cnpj = o.Cnpj,
                 Cnae = o.Cnae,
                 GrauRisco = o.GrauRisco,
+                Cno = o.Cno,
                 TemLogo = o.LogoConteudo != null,
                 MetodosAssinatura = o.MetodosAutenticacaoHabilitados
             })

@@ -57,7 +57,9 @@ public record DadosPgrPdf(
     IReadOnlyList<LinhaEpiFuncaoPdf>? EpisPorFuncao = null,
     string? ObraCep = null,
     string? ObraCnae = null,
-    int? ObraGrauRisco = null);
+    int? ObraGrauRisco = null,
+    // CNO da obra (Receita Federal), mostrado no quadro de identificação da obra.
+    string? ObraCno = null);
 
 // Um EPI de uma função: em quais GHEs ela está, o EPI, a especificação técnica e os perigos que o exigem.
 public record LinhaEpiFuncaoPdf(string Funcao, string Ghes, string Epi, string Especificacao, string Riscos);
@@ -107,7 +109,7 @@ public class GerarPdfGeracaoPgrEapQueryHandler : IRequestHandler<GerarPdfGeracao
             throw new InvalidOperationException("O PDF do PGR só é gerado depois da aprovação do Engenheiro de Segurança.");
 
         var obra = await _db.Obras.Where(o => o.Id == g.ObraId)
-            .Select(o => new { o.Nome, o.Cnpj, o.Endereco, o.Cidade, o.Uf, o.Cep, o.Cnae, o.GrauRisco, o.LogoConteudo })
+            .Select(o => new { o.Nome, o.Cnpj, o.Endereco, o.Cidade, o.Uf, o.Cep, o.Cnae, o.GrauRisco, o.Cno, o.LogoConteudo })
             .FirstOrDefaultAsync(ct) ?? throw new KeyNotFoundException("Obra não encontrada.");
         var estrutura = SerializacaoGeracao.Ler(g.EstruturaJson);
         var rascunho = request.Minuta && g.Status is StatusGeracaoPgrEap.Rascunho or StatusGeracaoPgrEap.Devolvido;
@@ -213,7 +215,8 @@ public class GerarPdfGeracaoPgrEapQueryHandler : IRequestHandler<GerarPdfGeracao
             episPorFuncao,
             obra.Cep,
             obra.Cnae,
-            obra.GrauRisco);
+            obra.GrauRisco,
+            obra.Cno);
 
         return new ArquivoPgrPdf(_pdf.Gerar(dados, obra.LogoConteudo), nomeArquivo);
     }
