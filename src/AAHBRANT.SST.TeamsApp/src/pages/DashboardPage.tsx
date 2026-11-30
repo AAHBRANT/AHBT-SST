@@ -51,6 +51,7 @@ import { LinhaClicavel, RodapeLista, TituloGrupo, type VarianteIcone } from '../
 import { useDashboardStyles } from '../components/dashboard/dashboardStyles';
 import { TaxaGravidadeCard } from '../components/dashboard/TaxaGravidadeCard';
 import { BloqueadosDialog } from '../components/dashboard/BloqueadosDialog';
+import { BolaNatal, NeveNatal } from '../components/dashboard/EnfeiteNatal';
 import { useFiltroObra } from '../lib/ObraAtivaContext';
 
 interface KpiDelta {
@@ -716,7 +717,11 @@ export function DashboardPage() {
           em 4 colunas e os outros 4 indicadores em 2 cada. */}
       <div className={dashEstilos.gradeInicio}>
         {kpis.map((kpi, indice) => (
-          <div key={kpi.rotulo} className={`${dashEstilos.celula} ${kpi.destaque ? dashEstilos.coluna4Larga : dashEstilos.coluna2}`}>
+          <div
+            key={kpi.rotulo}
+            className={`${dashEstilos.celula} ${kpi.destaque ? dashEstilos.coluna4Larga : dashEstilos.coluna2}`}
+            style={kpi.destaque ? { position: 'relative' } : undefined}
+          >
             <KpiCard
               rotulo={kpi.rotulo}
               valor={
@@ -747,9 +752,12 @@ export function DashboardPage() {
               onClick={kpi.aoClicar ?? (() => navigate(kpi.destino))}
               ariaLabel={`Abrir ${kpi.rotulo}`}
             />
+            {kpi.destaque && <BolaNatal />}
           </div>
         ))}
       </div>
+      {/* decoração de Natal: o próprio componente só liga de 1º/12 a 26/12 */}
+      <NeveNatal />
       <BloqueadosDialog
         aberto={bloqueadosAberto}
         liberacao={liberacao}

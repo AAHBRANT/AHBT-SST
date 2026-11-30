@@ -3497,6 +3497,17 @@ public static class NovidadesSeeder
                     "Aparece a foto do cadastro do funcionário, como nas Entregas de EPI. Sem foto, ficam as iniciais."),
             }),
         new(
+            Versao: "5.204.0",
+            Titulo: "Boas festas! Decoração de Natal na Início",
+            DataPublicacao: new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Decoração de Natal na tela Início",
+                    "A tela Início não tinha nenhuma decoração de fim de ano.",
+                    "De 1º a 26 de dezembro, uma bola de Natal fica pendurada no card \"Aptos para o campo\" e cai neve na tela por alguns segundos ao abrir. Passe o mouse ou clique na bola para ela balançar."),
+            }),
+        new(
             Versao: "5.205.0",
             Titulo: "PCMSO avisa quando o PGR é revisado",
             DataPublicacao: new DateTime(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc),
