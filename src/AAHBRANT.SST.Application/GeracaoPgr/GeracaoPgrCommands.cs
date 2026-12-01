@@ -913,10 +913,12 @@ public class AprovarGeracaoPgrCommandHandler : IRequestHandler<AprovarGeracaoPgr
                 ObraId = g.ObraId,
                 Numero = gg.Numero,
                 Setor = Limitar(gg.Nome, 200),
-                JornadaTrabalho = gg.Jornada,
+                // Colunas de 200 e 500 caracteres: a lista de atividades críticas junta vários nomes da EAP e estourava a
+                // coluna na aprovação (PGR do Cuiá, 01/12/2026: "String or binary data would be truncated").
+                JornadaTrabalho = gg.Jornada is null ? null : Limitar(gg.Jornada, 200),
                 DescricaoAmbiente = gg.Ambiente,
-                AtividadesCriticas = string.Join("; ", gg.Atividades
-                    .Where(a => a.Riscos.Any(r => !r.Excluido && Nivel(matriz, r) >= NivelRisco.Alto)).Select(a => a.Nome)),
+                AtividadesCriticas = Limitar(string.Join("; ", gg.Atividades
+                    .Where(a => a.Riscos.Any(r => !r.Excluido && Nivel(matriz, r) >= NivelRisco.Alto)).Select(a => a.Nome)), 500),
             };
             _db.Ghes.Add(ghe);
             novosGhes.Add(ghe);

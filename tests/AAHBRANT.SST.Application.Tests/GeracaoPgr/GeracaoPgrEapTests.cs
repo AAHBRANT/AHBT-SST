@@ -1101,6 +1101,30 @@ public class GeracaoPgrEapTests
         Assert.Equal("7152-05", (await db.Funcoes.SingleAsync(f => f.Nome == "Rasteleiro")).CboCodigo);
     }
 
+    // Cuiá (01/12/2026): a aprovação juntava os nomes das atividades críticas do GHE numa coluna de 500 caracteres e estourava
+    // ("String or binary data would be truncated"). O texto longo precisa caber na coluna.
+    [Fact]
+    public async Task Aprovar_GheComMuitasAtividadesCriticasDeNomeLongo_AtividadesCriticasCabeNaColuna()
+    {
+        var (db, obra, _) = await CriarAsync();
+        var estrutura = EstruturaSimplesAprovavel("Instalar linha de vida");
+        var modelo = estrutura.Ghes[0].Atividades[0];
+        estrutura.Ghes[0].Atividades.Clear();
+        for (var i = 1; i <= 8; i++)
+        {
+            var a = new AtividadeGerada { CodigoEap = $"1.{i}", Nome = $"EXECUÇÃO E COMPACTAÇÃO DE BASE E OU SUB BASE PARA PAVIMENTAÇÃO DE MACADAME SECO COM BRITA N. 4 (50 A 70 MM) TRECHO {i}", RiscosGerados = true, Riscos = modelo.Riscos };
+            estrutura.Ghes[0].Atividades.Add(a);
+        }
+        estrutura.Ghes[0].Jornada = new string('J', 350);
+
+        await AprovarAsync(db, obra, new IaFalsa(), estrutura);
+
+        var ghe = await db.Ghes.SingleAsync(g => g.Ativo);
+        Assert.False(string.IsNullOrEmpty(ghe.AtividadesCriticas));
+        Assert.True(ghe.AtividadesCriticas!.Length <= 500);
+        Assert.True(ghe.JornadaTrabalho!.Length <= 200);
+    }
+
     private static async Task<Guid> AprovarAsync(Infrastructure.Persistencia.SstDbContext db, Obra obra, IaFalsa ia, EstruturaGeracaoPgr estrutura)
     {
         var id = await CriarGeracaoAsync(db, obra, ia);
