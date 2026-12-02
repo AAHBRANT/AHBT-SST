@@ -165,4 +165,46 @@ public class PublicadorRelatorioTests
         Assert.False(falha.Sucesso);
         Assert.Contains("AzureAdObjectId", falha.Erro);
     }
+
+    // Corrida com outra instância: o INSERT do relatório falha por ChaveUnica. A entidade sai do rastreamento, para
+    // o SaveChanges do próximo DDS da mesma rodada (mesmo contexto) não tentar gravá-la de novo.
+    [Fact]
+    public async Task FalhaNaGravacao_DesanexaORelatorio_EOProximoDaRodadaSaiNormal()
+    {
+        var db = new DbComFalhaNaPrimeiraGravacao();
+        var telegram = new TelegramSimulado();
+        var servico = Criar(db, telegram, new SininhoSimulado());
+
+        var perdido = await servico.PublicarAsync(Novo(null, chave: "dds:corrida"));
+
+        Assert.Null(perdido);
+        Assert.Empty(db.ChangeTracker.Entries<RelatorioGerado>());
+
+        var proximo = await servico.PublicarAsync(Novo(null, chave: "dds:proximo"));
+
+        Assert.NotNull(proximo);
+        Assert.Equal(new[] { "dds:proximo" }, await db.RelatoriosGerados.Select(r => r.ChaveUnica).ToListAsync());
+        Assert.Single(telegram.Imagens);
+    }
+
+    private sealed class DbComFalhaNaPrimeiraGravacao : SstDbContext
+    {
+        private bool _falhou;
+
+        public DbComFalhaNaPrimeiraGravacao() : base(
+            new DbContextOptionsBuilder<SstDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options,
+            new AAHBRANT.SST.Infrastructure.Seguranca.CurrentUserService())
+        {
+        }
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            if (!_falhou && ChangeTracker.Entries<RelatorioGerado>().Any(e => e.State == EntityState.Added))
+            {
+                _falhou = true;
+                throw new DbUpdateException("Violação do índice único de ChaveUnica (simulada).");
+            }
+            return base.SaveChangesAsync(cancellationToken);
+        }
+    }
 }

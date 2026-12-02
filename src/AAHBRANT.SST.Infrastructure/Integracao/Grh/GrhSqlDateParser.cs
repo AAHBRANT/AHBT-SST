@@ -34,6 +34,27 @@ internal static class GrhSqlDateParser
         return null;
     }
 
+    // Dia CIVIL (sem hora e sem fuso): 'yyyy-MM-dd' no início do texto (aceita sufixo de hora, como
+    // '2026-12-01T00:00:00.000Z', sem converter de fuso: o dia é o que está escrito) ou, se não, os formatos
+    // de Analisar ('dd/MM/yyyy'...). Usado nas colunas de dia do G-RH (férias, afastamentos, ponto). Nulo, sem
+    // lançar, se ilegível.
+    public static DateOnly? AnalisarDia(string? valorBruto)
+    {
+        if (string.IsNullOrWhiteSpace(valorBruto))
+            return null;
+
+        var texto = valorBruto.Trim();
+        if (texto.Length >= 10 && DateOnly.TryParseExact(texto[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var iso))
+            return iso;
+
+        // Formato brasileiro antes do Analisar: o TryParse invariante dele leria "01/12/2026" como 12 de janeiro.
+        if (DateOnly.TryParseExact(texto, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var br))
+            return br;
+
+        return Analisar(texto) is { } data ? DateOnly.FromDateTime(data) : null;
+    }
+
     // Lê uma coluna de data sem assumir o tipo físico da coluna — no banco do G-RH essas colunas
     // vêm como nvarchar hoje, mas se algum dia migrarem pra date/datetime2 de verdade, GetString()
     // lançaria InvalidCastException; GetValue() aceita os dois casos sem quebrar.

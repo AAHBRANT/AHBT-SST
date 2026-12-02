@@ -69,6 +69,10 @@ public class ObterDdsDetalheQueryHandler : IRequestHandler<ObterDdsDetalheQuery,
             }));
             participantes = participantes.OrderBy(p => p.Trabalhador?.Nome).ToList();
         }
+        // ATENÇÃO: quem conta como "alguém na lista" aqui (participante ativo, selecionado, assinatura em documento não
+        // cancelado, sem o trabalhador do responsável) é espelhado no pré-filtro de "DDS vazio" do gatilho após o
+        // fechamento (GerarListasDePresencaCommandHandler.FiltrarPendentesDoGatilhoNovo). As duas regras devem evoluir
+        // juntas; senão um DDS pode ser publicado vazio ou nunca ser publicado.
         var selecionadosSemPresenca = selecionados.Where(s => participantes.All(p => p.TrabalhadorId != s.TrabalhadorId)
             && s.TrabalhadorId != trabalhadorResponsavelId).ToList();
         // 06/11: o técnico responsável assina na mesma fila, mas a assinatura dele é a do responsável — não

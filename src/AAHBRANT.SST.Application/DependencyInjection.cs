@@ -21,6 +21,9 @@ public static class DependencyInjection
         services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
         services.AddScoped<AAHBRANT.SST.Application.Relatorios.IPublicadorRelatorio, AAHBRANT.SST.Application.Relatorios.PublicadorRelatorioService>();
+        // Em memória e por processo (zera ao reiniciar): limita a releitura do G-RH em falha persistente da lista
+        // de presença com o confronto do ponto.
+        services.AddSingleton<AAHBRANT.SST.Application.Relatorios.ControleFalhasListaPresenca>();
         services.AddScoped<IEligibilityRule, AsoValidoRule>();
         services.AddScoped<IEligibilityRule, TreinamentoValidoRule>();
         services.AddScoped<IEligibilityRule, AprValidaRule>();

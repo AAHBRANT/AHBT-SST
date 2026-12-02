@@ -16,4 +16,9 @@ public interface ITelegramResumoService
 
     // Envia um arquivo (por exemplo, o PDF de detalhe do relatório). Devolve false quando não enviou.
     Task<bool> EnviarDocumentoAsync(byte[] arquivo, string nomeArquivo, string legenda, CancellationToken ct = default);
+
+    // true só quando os resumos vão para um grupo PRÓPRIO (Telegram:ResumoChatId preenchido e diferente dos
+    // grupos do Suporte IA e de alertas técnicos). Conteúdo com listas nominais (confronto do ponto na Lista de Presença) só é gerado
+    // quando o destino é dedicado. Padrão false: implementação que não sabe dizer é tratada como não dedicada.
+    bool DestinoDedicadoParaResumo => false;
 }
