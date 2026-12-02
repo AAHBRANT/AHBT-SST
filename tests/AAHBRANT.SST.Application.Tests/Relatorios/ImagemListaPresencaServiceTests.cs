@@ -40,8 +40,52 @@ public class ImagemListaPresencaServiceTests
         var poucos = Gerar(Dados(presentes: 16, ausentes: 12));
         var muitos = Gerar(Dados(presentes: 200, ausentes: 150));
 
-        // 200 presentes e 150 ausentes: a imagem corta em 16 e 12 ("e mais N no PDF"), então só cresce uma linha por lista.
-        Assert.InRange(muitos.Altura - poucos.Altura, 0, 80);
+        // 200 presentes e 150 ausentes: a imagem corta em 16 e 12 ("e mais N no PDF"), então só cresce a linha mesclada
+        // do "e mais" em cada tabela (cerca de 47 px cada).
+        Assert.InRange(muitos.Altura - poucos.Altura, 0, 120);
+    }
+
+    // Nomes longos quebram linha dentro da célula (nunca cortam): a linha da tabela cresce.
+    [Fact]
+    public void NomeMuitoLongo_QuebraLinhaNaTabela_SemCortar()
+    {
+        var longo = string.Join(" ", Enumerable.Repeat("Albuquerque Cavalcanti", 8));
+        var baseCurta = Dados(presentes: 1, ausentes: 1) with
+        {
+            Presentes = new[] { new PresencaLinha("Ana Lima", "1", T0) },
+            Ausentes = new[] { new AusenteLinha("Rui Dias", "2", 1) },
+        };
+
+        var curto = Gerar(baseCurta);
+        var ausenteLongo = Gerar(baseCurta with { Ausentes = new[] { new AusenteLinha(longo, "2", 1) } });
+        var presenteLongo = Gerar(baseCurta with { Presentes = new[] { new PresencaLinha(longo, "1", T0) } });
+
+        Assert.True(ausenteLongo.Altura > curto.Altura + 20, $"ausente longo {ausenteLongo.Altura} x curto {curto.Altura}");
+        Assert.True(presenteLongo.Altura > curto.Altura + 20, $"presente longo {presenteLongo.Altura} x curto {curto.Altura}");
+    }
+
+    [Fact]
+    public void Presentes_DuasMetadesSoComNomesCurtos()
+    {
+        Assert.True(ImagemListaPresencaService.PresentesEmDuasMetades(new[] { "Joana Prado", "Otávio Brandão" }));
+        Assert.True(ImagemListaPresencaService.PresentesEmDuasMetades(Array.Empty<string>()));
+        Assert.False(ImagemListaPresencaService.PresentesEmDuasMetades(new[] { "Joana Prado", "Júlia Fonseca de Albuquerque" }));
+    }
+
+    // Nomes longos: uma tabela só (cada linha é uma pessoa), então 16 presentes ocupam o dobro de linhas de 8;
+    // nomes curtos: duas metades, 16 presentes ocupam só 8 linhas.
+    [Fact]
+    public void Presentes_LayoutConformeOTamanhoDosNomes()
+    {
+        static ListaPresencaDados Com(int n, string sufixo) => Dados(presentes: n, ausentes: 0) with
+        {
+            Presentes = Enumerable.Range(0, n).Select(i => new PresencaLinha($"Ana {i}{sufixo}", $"{i}", T0)).ToList(),
+        };
+
+        var curtos = Gerar(Com(16, "")).Altura - Gerar(Com(8, "")).Altura;
+        var longos = Gerar(Com(16, " de Albuquerque Cavalcanti")).Altura - Gerar(Com(8, " de Albuquerque Cavalcanti")).Altura;
+
+        Assert.True(longos > curtos + 120, $"longos +{longos} x curtos +{curtos}");
     }
 
     [Theory]
@@ -217,6 +261,26 @@ public class ImagemListaPresencaServiceTests
         File.WriteAllBytes(Path.Combine(pasta, "lista-presenca-confronto-exemplo.png"), new ImagemListaPresencaService().Gerar(exemplo));
         File.WriteAllBytes(Path.Combine(pasta, "lista-presenca-confronto-exemplo-indisponivel.png"), new ImagemListaPresencaService().Gerar(
             exemplo with { Confronto = ConfrontoPontoDds.Indisponivel(ConfrontoPontoDds.MotivoPontoForaDoAr), NumerosConfronto = null }));
+
+        // Lista grande: 30 presentes e 12 ausentes com nomes longos, confronto com listas acima do limite.
+        string Longo(int i) => $"{Nomes[i % Nomes.Length]} de Albuquerque{(i % 3 == 0 ? " Cavalcanti Figueiredo Vasconcelos" : "")}";
+        var grande = exemplo with
+        {
+            Total = 42,
+            Presentes = Enumerable.Range(0, 30).Select(i => new PresencaLinha(Longo(i), $"{1000 + i}", T0.AddMinutes(i))).ToList(),
+            Ausentes = Enumerable.Range(0, 12).Select(i => new AusenteLinha(Longo(i + 5), i == 4 ? null : $"{2000 + i}", i % 4 + 1)).ToList(),
+            Confronto = new ConfrontoPontoResultado
+            {
+                BateuPontoSemDds = Enumerable.Range(0, 11).Select(i => new LinhaPontoSemDds(Longo(i + 5), $"{2000 + i}", i % 4 == 3)).ToList(),
+                ChegouAposDds = Enumerable.Range(0, 2).Select(i => new LinhaConfrontoPonto(Longo(i + 1), $"{2100 + i}")).ToList(),
+                DdsSemPonto = new[] { new LinhaConfrontoPonto(Longo(3), "1003") },
+                DdsAntesDoPonto = new[] { new LinhaConfrontoPonto(Longo(6), "1006") },
+                TerceirosSemConfronto = 5, PontosSemCadastro = 1, SemCpfNoCadastro = 1, EntradasEditadas = 2,
+                PosicaoEmBrasilia = new DateTime(2026, 10, 7, 12, 15, 0),
+            },
+            NumerosConfronto = new NumerosConfrontoPonto(36, 9, 2),
+        };
+        File.WriteAllBytes(Path.Combine(pasta, "lista-presenca-confronto-exemplo-grande.png"), new ImagemListaPresencaService().Gerar(grande));
     }
 }
 

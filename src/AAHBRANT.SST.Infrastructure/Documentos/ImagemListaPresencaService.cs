@@ -8,12 +8,13 @@ using static AAHBRANT.SST.Infrastructure.Documentos.RelatorioImagemEstilo;
 namespace AAHBRANT.SST.Infrastructure.Documentos;
 
 // Imagem da lista de presença do DDS (Telegram e página Relatórios): cards de presentes/ausentes/duração,
-// ausentes com falta repetida, presentes com a hora da assinatura em duas colunas (os primeiros; o resto
-// vai no PDF) e o horário de fechamento. Nomes completos, por decisão do usuário (07/10).
-// Com o confronto do ponto (G-RH): painel com rosquinha da presença e barras ponto x DDS, listas de quem bateu
+// tabela de ausentes com os DDS seguidos, tabela de presentes com a hora da assinatura em duas metades (os
+// primeiros; o resto vai no PDF) e o horário de fechamento. Nomes completos, por decisão do usuário (07/10).
+// Com o confronto do ponto (G-RH): painel com rosquinha da presença e barras ponto x DDS, tabelas de quem bateu
 // ponto sem DDS, chegou depois, fez o DDS sem ponto (e, se ligado, antes do ponto) e uma nota discreta com a
 // posição do ponto. Só nome e matrícula: nunca horário de batida nem motivo de ausência. Sem confronto
-// (flag desligada), a imagem é a mesma de antes. A altura é contínua: cresce com o conteúdo, sem cortar.
+// (flag desligada), nada do ponto aparece. Todas as listas de nomes são tabelas no estilo planilha (helper
+// Tabela). A altura é contínua: cresce com o conteúdo, sem cortar.
 public class ImagemListaPresencaService : IImagemListaPresencaService
 {
     private const int MaximoDePresentesNaImagem = 16;
@@ -23,7 +24,6 @@ public class ImagemListaPresencaService : IImagemListaPresencaService
     // Paleta do confronto: vinho, bege, preto e cinzas da marca (fatias e barras sempre com o número ao lado).
     private const string CinzaMedio = "#8a837c";
     private const string BegeBorda = "#cfca86";
-    private const string BegeFundo = "#f7f6de";
     private const string NeutroFundo = "#f4f2ef";
     private const string Trilho = "#efebe6";
 
@@ -182,54 +182,137 @@ public class ImagemListaPresencaService : IImagemListaPresencaService
     private static void ListasDoPonto(ColumnDescriptor coluna, ConfrontoPontoResultado c)
     {
         if (c.BateuPontoSemDds.Count > 0)
-            coluna.Item().Element(x => ListaDoPonto(x, "BATEU PONTO E NÃO FEZ O DDS", null,
-                c.BateuPontoSemDds.Select(l => (l.Nome, l.Matricula, l.ForaDaLista ? "fora da lista" : null)).ToList(),
-                AlertaFundo, AlertaBorda, Vinho));
+            coluna.Item().Element(x => SecaoEmTabela(x, "BATEU PONTO E NÃO FEZ O DDS", c.BateuPontoSemDds.Count, null,
+                ColunasComExtra("Situação", 84),
+                c.BateuPontoSemDds.Take(MaximoPorListaDoPonto).Select((l, i) => LinhaDePessoa(i, l.Nome, l.Matricula,
+                    l.ForaDaLista ? new CelulaTabela("Fora da lista", Vinho, Negrito: true) : new CelulaTabela("Convocado", Cinza))).ToList(),
+                MaisN(c.BateuPontoSemDds.Count, MaximoPorListaDoPonto, "")));
         if (c.ChegouAposDds.Count > 0)
-            coluna.Item().Element(x => ListaDoPonto(x, "CHEGOU DEPOIS DO DDS", "Entrada registrada depois do fim do DDS.",
-                c.ChegouAposDds.Select(l => (l.Nome, l.Matricula, (string?)null)).ToList(),
-                BegeFundo, BegeBorda, BegeTexto));
+            coluna.Item().Element(x => SecaoDeNomes(x, "CHEGOU DEPOIS DO DDS", "Entrada registrada depois do fim do DDS.", c.ChegouAposDds));
         if (c.DdsSemPonto.Count > 0)
-            coluna.Item().Element(x => ListaDoPonto(x, "FEZ O DDS SEM PONTO REGISTRADO (INCONSISTÊNCIA)",
-                "Presença registrada no DDS, sem batida de entrada no ponto do dia.",
-                c.DdsSemPonto.Select(l => (l.Nome, l.Matricula, (string?)null)).ToList(),
-                NeutroFundo, Linha, Tinta));
+            coluna.Item().Element(x => SecaoDeNomes(x, "FEZ O DDS SEM PONTO REGISTRADO (INCONSISTÊNCIA)",
+                "Presença registrada no DDS, sem batida de entrada no ponto do dia.", c.DdsSemPonto));
         if (c.DdsAntesDoPonto.Count > 0)
-            coluna.Item().Element(x => ListaDoPonto(x, "FEZ O DDS ANTES DE BATER O PONTO", null,
-                c.DdsAntesDoPonto.Select(l => (l.Nome, l.Matricula, (string?)null)).ToList(),
-                NeutroFundo, Linha, Tinta));
+            coluna.Item().Element(x => SecaoDeNomes(x, "FEZ O DDS ANTES DE BATER O PONTO", null, c.DdsAntesDoPonto));
     }
 
-    // Mesmo desenho da lista de Ausentes: nome à esquerda (quebra linha se for longo, nunca corta) e matrícula à
-    // direita; mostra os primeiros e "e mais N".
-    private static void ListaDoPonto(IContainer container, string titulo, string? subtitulo,
-        IReadOnlyList<(string Nome, string? Matricula, string? Marca)> itens, string fundo, string borda, string corTexto)
+    private static void SecaoDeNomes(IContainer container, string titulo, string? nota, IReadOnlyList<LinhaConfrontoPonto> itens) =>
+        SecaoEmTabela(container, titulo, itens.Count, nota, ColunasBasicas(),
+            itens.Take(MaximoPorListaDoPonto).Select((l, i) => LinhaDePessoa(i, l.Nome, l.Matricula)).ToList(),
+            MaisN(itens.Count, MaximoPorListaDoPonto, ""));
+
+    // ---- tabelas no estilo planilha (todas as listas de nomes da imagem) ----
+
+    // Grade: cabeçalho vinho com texto branco, linhas zebradas, linhas finas de grade entre todas as células e
+    // borda externa arredondada. O nome quebra linha dentro da célula (nunca corta); as células da mesma linha
+    // ficam com a mesma altura. "e mais N" é a última linha, mesclada e em itálico.
+    private const string Grade = "#e4dfd9";
+    private const string GradeExterna = "#d3ccc4";
+    private const string GradeNoCabecalho = "#8a2f2f";
+    private const string Zebra = "#f7f5f1";
+    private const float FonteDaTabela = 10.5f;
+
+    private enum Alinhar { Esquerda, Centro }
+
+    // Largura fixa em pontos ou, se nula, proporcional (o nome). Divisoria = linha mais forte à esquerda da coluna
+    // (separa as duas metades da tabela de presentes).
+    private sealed record ColunaTabela(string Titulo, float? Largura, Alinhar Alinhamento, bool Divisoria = false);
+
+    private sealed record CelulaTabela(string Texto, string? Cor = null, bool Negrito = false);
+
+    private static readonly ColunaTabela ColunaNumero = new("#", 24, Alinhar.Centro);
+    private static readonly ColunaTabela ColunaNome = new("Nome", null, Alinhar.Esquerda);
+    private static readonly ColunaTabela ColunaMatricula = new("Matrícula", 66, Alinhar.Centro);
+
+    private static List<ColunaTabela> ColunasBasicas() => new() { ColunaNumero, ColunaNome, ColunaMatricula };
+
+    private static List<ColunaTabela> ColunasComExtra(string titulo, float largura) =>
+        new() { ColunaNumero, ColunaNome, ColunaMatricula, new(titulo, largura, Alinhar.Centro) };
+
+    private static CelulaTabela[] LinhaDePessoa(int indice, string nome, string? matricula, params CelulaTabela[] extras) =>
+        new[]
+        {
+            new CelulaTabela((indice + 1).ToString(CultureInfo.InvariantCulture), Cinza),
+            new CelulaTabela(nome),
+            new CelulaTabela(string.IsNullOrWhiteSpace(matricula) ? "—" : matricula, string.IsNullOrWhiteSpace(matricula) ? Cinza : null),
+        }.Concat(extras).ToArray();
+
+    private static string? MaisN(int total, int exibidos, string complemento) =>
+        total > exibidos ? $"e mais {total - exibidos}{complemento}" : null;
+
+    private static void SecaoEmTabela(IContainer container, string titulo, int quantidade, string? nota,
+        IReadOnlyList<ColunaTabela> colunas, IReadOnlyList<CelulaTabela[]> linhas, string? linhaDoMais)
     {
-        var exibidos = itens.Take(MaximoPorListaDoPonto).ToList();
         container.Column(c =>
         {
-            c.Item().Element(x => Titulo(x, $"{titulo}  ·  {itens.Count}"));
-            c.Item().Border(1).BorderColor(borda).Background(fundo).CornerRadius(8).Padding(14).Column(lista =>
-            {
-                lista.Spacing(6);
-                if (subtitulo is not null)
-                    lista.Item().PaddingBottom(2).Text(subtitulo).FontSize(9.5f).Italic().FontColor(Cinza);
-                foreach (var (nome, matricula, marca) in exibidos)
-                {
-                    lista.Item().Row(linha =>
-                    {
-                        linha.RelativeItem().Text(nome).FontSize(12).FontColor(corTexto);
-                        var detalhe = string.Join("  ·  ", new[] { string.IsNullOrWhiteSpace(matricula) ? null : $"Mat. {matricula}", marca }
-                            .Where(p => p is not null));
-                        if (detalhe.Length > 0)
-                            linha.AutoItem().PaddingLeft(12).Text(detalhe).FontSize(11).FontColor(corTexto);
-                    });
-                }
-                if (itens.Count > exibidos.Count)
-                    lista.Item().Text($"e mais {itens.Count - exibidos.Count}").FontSize(10).FontColor(corTexto);
-            });
+            c.Item().Element(x => Titulo(x, string.Create(CultureInfo.InvariantCulture, $"{titulo}  ·  {quantidade}")));
+            if (nota is not null)
+                c.Item().PaddingBottom(6).Text(nota).FontSize(9.5f).Italic().FontColor(Cinza);
+            c.Item().Element(x => Tabela(x, colunas, linhas, linhaDoMais));
         });
     }
+
+    private static void Tabela(IContainer container, IReadOnlyList<ColunaTabela> colunas, IReadOnlyList<CelulaTabela[]> linhas, string? linhaDoMais)
+    {
+        var ultimaLinha = linhaDoMais is null ? linhas.Count - 1 : linhas.Count;
+        container.Border(1).BorderColor(GradeExterna).Background("#ffffff").CornerRadius(6).Table(tabela =>
+        {
+            tabela.ColumnsDefinition(definicao =>
+            {
+                foreach (var coluna in colunas)
+                    if (coluna.Largura is { } largura) definicao.ConstantColumn(largura);
+                    else definicao.RelativeColumn();
+            });
+
+            tabela.Header(cabecalho =>
+            {
+                for (var i = 0; i < colunas.Count; i++)
+                {
+                    var coluna = colunas[i];
+                    var celula = Celula(cabecalho.Cell(), colunas, i, Vinho, GradeNoCabecalho, ultima: false, "#ffffff")
+                        .PaddingVertical(7);
+                    Alinhado(celula, coluna.Alinhamento).Text(coluna.Titulo).FontSize(9).Bold().FontColor("#ffffff").LetterSpacing(0.03f);
+                }
+            });
+
+            for (var l = 0; l < linhas.Count; l++)
+            {
+                var fundo = l % 2 == 0 ? "#ffffff" : Zebra;
+                for (var i = 0; i < colunas.Count; i++)
+                {
+                    var dado = i < linhas[l].Length ? linhas[l][i] : new CelulaTabela("");
+                    var celula = Celula(tabela.Cell(), colunas, i, fundo, Grade, ultima: l == ultimaLinha, GradeExterna).PaddingVertical(6);
+                    var texto = Alinhado(celula, colunas[i].Alinhamento).Text(dado.Texto).FontSize(FonteDaTabela)
+                        .FontColor(dado.Cor ?? Tinta).LineHeight(1.15f);
+                    if (dado.Negrito) texto.SemiBold();
+                }
+            }
+
+            if (linhaDoMais is not null)
+                tabela.Cell().ColumnSpan((uint)colunas.Count).Background(linhas.Count % 2 == 0 ? "#ffffff" : Zebra)
+                    .PaddingVertical(6).PaddingHorizontal(10).Text(linhaDoMais).FontSize(9.5f).Italic().FontColor(Cinza);
+        });
+    }
+
+    // Fundo, grade (direita e abaixo, exceto na borda externa) e padding horizontal de uma célula.
+    private static IContainer Celula(IContainer celula, IReadOnlyList<ColunaTabela> colunas, int indice, string fundo, string grade,
+        bool ultima, string corDaDivisoria)
+    {
+        var temDireita = indice < colunas.Count - 1 && !colunas[indice + 1].Divisoria;
+        var c = celula;
+        // A divisória tem cor própria: fica num estilo separado (o PaddingLeft(0) impede que a cor da grade, aplicada
+        // logo abaixo, se funda a ela no mesmo elemento).
+        if (colunas[indice].Divisoria) c = c.BorderLeft(1.5f).BorderColor(corDaDivisoria).PaddingLeft(0);
+        c = c.Background(fundo);
+        if (temDireita) c = c.BorderRight(0.75f);
+        if (!ultima) c = c.BorderBottom(0.75f);
+        // Nome (à esquerda) com mais respiro; colunas centralizadas e estreitas com menos, para o cabeçalho e os
+        // números caberem sem quebrar.
+        return c.BorderColor(grade).PaddingHorizontal(colunas[indice].Alinhamento == Alinhar.Esquerda ? 8 : 3);
+    }
+
+    private static IContainer Alinhado(IContainer celula, Alinhar alinhamento) =>
+        alinhamento == Alinhar.Centro ? celula.AlignMiddle().AlignCenter() : celula.AlignMiddle().AlignLeft();
 
     // "Ponto do G-RH na posição de HH:mm" e as contagens da OBRA que não viram lista. Nulo quando não há o que dizer.
     // As batidas sem cadastro no SST (PontosSemCadastro) são da empresa toda e não entram na imagem de uma obra.
@@ -306,64 +389,57 @@ public class ImagemListaPresencaService : IImagemListaPresencaService
 
     private static string FormatarMinutos(int m) => m < 60 ? $"{m} min" : $"{m / 60}h{m % 60:00}";
 
-    private static void Ausentes(IContainer container, ListaPresencaDados d)
-    {
-        var exibidos = d.Ausentes.Take(MaximoDeAusentesNaImagem).ToList();
-        container.Column(c =>
-        {
-            c.Item().PaddingBottom(6).Text("AUSENTES").FontSize(10).Bold().FontColor(Vinho).LetterSpacing(0.08f);
-            c.Item().Border(1).BorderColor(AlertaBorda).Background(AlertaFundo).CornerRadius(8).Padding(14).Column(lista =>
-            {
-                lista.Spacing(6);
-                foreach (var a in exibidos)
-                {
-                    lista.Item().Row(linha =>
-                    {
-                        linha.RelativeItem().Text(a.Nome).FontSize(12).FontColor(Vinho);
-                        var detalhe = (string.IsNullOrWhiteSpace(a.Matricula) ? "" : $"Mat. {a.Matricula}")
-                            + (a.FaltasSeguidas >= 2 ? $"{(string.IsNullOrWhiteSpace(a.Matricula) ? "" : " · ")}{a.FaltasSeguidas}º DDS seguido" : "");
-                        linha.AutoItem().Text(detalhe).FontSize(11).FontColor(Vinho);
-                    });
-                }
-                if (d.Ausentes.Count > exibidos.Count)
-                    lista.Item().Text($"e mais {d.Ausentes.Count - exibidos.Count} no PDF").FontSize(10).FontColor(Vinho);
-            });
-        });
-    }
+    // "DDS seguidos": quantos DDS seguidos a pessoa faltou contando este (a partir do 2º fica em vinho, negrito).
+    private static void Ausentes(IContainer container, ListaPresencaDados d) =>
+        SecaoEmTabela(container, "AUSENTES", d.Ausentes.Count, null, ColunasComExtra("DDS seguidos", 84),
+            d.Ausentes.Take(MaximoDeAusentesNaImagem).Select((a, i) => LinhaDePessoa(i, a.Nome, a.Matricula,
+                a.FaltasSeguidas < 1 ? new CelulaTabela("—", Cinza)
+                : new CelulaTabela(a.FaltasSeguidas.ToString(CultureInfo.InvariantCulture), a.FaltasSeguidas >= 2 ? Vinho : null,
+                    Negrito: a.FaltasSeguidas >= 2))).ToList(),
+            MaisN(d.Ausentes.Count, MaximoDeAusentesNaImagem, " no PDF"));
+
+    // Nomes curtos: uma grade só em duas metades (# | Nome | Matrícula | Assinatura, duas vezes), para não dobrar a
+    // altura da imagem (o Telegram reduz fotos muito altas). Leitura por coluna: a metade esquerda tem os primeiros
+    // e a direita continua a numeração; as linhas das duas metades ficam sempre alinhadas. Se algum nome não cabe
+    // numa linha da meia largura, uma tabela só, de largura total (quebrar nomes em várias linhas ficaria mais alto).
+    private const int MaximoDeLetrasNaMetade = 18;
+
+    public static bool PresentesEmDuasMetades(IEnumerable<string> nomesExibidos) =>
+        nomesExibidos.All(n => n.Length <= MaximoDeLetrasNaMetade);
 
     private static void Presentes(IContainer container, ListaPresencaDados d)
     {
         var exibidos = d.Presentes.Take(MaximoDePresentesNaImagem).ToList();
-        container.Column(c =>
+        var maisN = MaisN(d.Presentes.Count, exibidos.Count, " no PDF");
+        if (!PresentesEmDuasMetades(exibidos.Select(p => p.Nome)))
         {
-            c.Item().PaddingBottom(6).Text("PRESENTES E HORA DA ASSINATURA").FontSize(10).Bold().FontColor(Vinho).LetterSpacing(0.08f);
-            c.Item().Border(1).BorderColor(Linha).Background("#ffffff").CornerRadius(8).Padding(14).Column(lista =>
+            SecaoEmTabela(container, "PRESENTES E HORA DA ASSINATURA", d.Presentes.Count, null, ColunasComExtra("Assinatura", 84),
+                exibidos.Select((_, i) => Presente(exibidos, i)).ToList(), maisN);
+            return;
+        }
+
+        var porMetade = (exibidos.Count + 1) / 2;
+        var colunas = new List<ColunaTabela>();
+        foreach (var divisoria in new[] { false, true })
+            colunas.AddRange(new[]
             {
-                lista.Spacing(5);
-                for (var i = 0; i < exibidos.Count; i += 2)
-                {
-                    var esquerda = exibidos[i];
-                    var direita = i + 1 < exibidos.Count ? exibidos[i + 1] : null;
-                    lista.Item().Row(linha =>
-                    {
-                        linha.Spacing(16);
-                        linha.RelativeItem().Element(x => Pessoa(x, esquerda));
-                        if (direita is not null) linha.RelativeItem().Element(x => Pessoa(x, direita));
-                        else linha.RelativeItem();
-                    });
-                }
-                if (d.Presentes.Count > exibidos.Count)
-                    lista.Item().Text($"e mais {d.Presentes.Count - exibidos.Count} no PDF").FontSize(10).FontColor(Cinza);
+                ColunaNumero with { Divisoria = divisoria },
+                ColunaNome,
+                new ColunaTabela("Matrícula", 52, Alinhar.Centro),
+                new ColunaTabela("Assinatura", 56, Alinhar.Centro),
             });
-        });
+        var vazia = new[] { new CelulaTabela(""), new CelulaTabela(""), new CelulaTabela(""), new CelulaTabela("") };
+        var linhas = Enumerable.Range(0, porMetade)
+            .Select(l => Presente(exibidos, l).Concat(l + porMetade < exibidos.Count ? Presente(exibidos, l + porMetade) : vazia).ToArray())
+            .ToList();
+        SecaoEmTabela(container, "PRESENTES E HORA DA ASSINATURA", d.Presentes.Count, null, colunas, linhas, maisN);
     }
 
-    private static void Pessoa(IContainer container, PresencaLinha p)
+    private static CelulaTabela[] Presente(IReadOnlyList<PresencaLinha> presentes, int indice)
     {
-        container.Row(linha =>
-        {
-            linha.RelativeItem().Text(p.Nome).FontSize(10.5f).ClampLines(1);
-            linha.AutoItem().PaddingLeft(6).Text(p.AssinadoEm is { } quando ? quando.ToString("HH:mm", CultureInfo.InvariantCulture) : "—").FontSize(10.5f).Bold().FontColor(Vinho);
-        });
+        var p = presentes[indice];
+        return LinhaDePessoa(indice, p.Nome, p.Matricula, p.AssinadoEm is { } quando
+            ? new CelulaTabela(quando.ToString("HH:mm", CultureInfo.InvariantCulture), Vinho, Negrito: true)
+            : new CelulaTabela("—", Cinza));
     }
 }
