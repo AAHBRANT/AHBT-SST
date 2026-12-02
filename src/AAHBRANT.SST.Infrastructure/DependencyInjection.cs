@@ -219,6 +219,11 @@ public static class DependencyInjection
         services.Configure<GrhDbOptions>(configuration.GetSection("GrhDb"));
         services.AddScoped<IAlojamentoGrhClient, AlojamentoGrhDbClient>();
         services.AddScoped<IAsoGrhClient, AsoGrhDbClient>();
+        // Ponto (entrada) do G-RH para o confronto com o DDS na Lista de Presença: leitura na hora, por dia,
+        // fora do GrhDbPollingService. Só é usado com RelatorioPresenca:ConfrontoPonto:Habilitado=true.
+        services.AddScoped<IPontoGrhClient, PontoGrhDbClient>();
+        services.Configure<AAHBRANT.SST.Application.Relatorios.ConfrontoPontoOpcoes>(
+            configuration.GetSection(AAHBRANT.SST.Application.Relatorios.ConfrontoPontoOpcoes.Secao));
         var grhDbConnectionString = configuration["GrhDb:ConnectionString"];
         var grhClientSecret = configuration["Grh:ClientSecret"];
         // Correção de emergência (22/09): Colaborador entrou nesta mesma rodada de polling (ver

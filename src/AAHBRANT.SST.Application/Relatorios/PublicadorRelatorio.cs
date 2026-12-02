@@ -76,7 +76,9 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
         }
         catch (DbUpdateException)
         {
-            // Outra instância publicou o mesmo relatório entre a checagem e a gravação.
+            // Outra instância publicou o mesmo relatório entre a checagem e a gravação. Tira a entidade do rastreamento:
+            // senão o próximo SaveChanges da rodada (o próximo DDS, no mesmo contexto) tentaria gravá-la de novo.
+            _db.RelatoriosGerados.Entry(relatorio).State = EntityState.Detached;
             return null;
         }
 

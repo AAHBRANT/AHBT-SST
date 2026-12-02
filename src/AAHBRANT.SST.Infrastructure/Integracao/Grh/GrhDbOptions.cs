@@ -9,5 +9,8 @@ namespace AAHBRANT.SST.Infrastructure.Integracao.Grh;
 public class GrhDbOptions
 {
     public string ConnectionString { get; set; } = string.Empty;
+    // Opcional (privilégio mínimo): conexão só do confronto do ponto (PontoGrhDbClient), com um usuário SQL somente
+    // leitura que tem GRANT SELECT apenas nas colunas usadas (ver ONBOARDING). Vazia = usa ConnectionString.
+    public string PontoConnectionString { get; set; } = string.Empty;
     public int IntervaloPollingMinutos { get; set; } = 5;
 }

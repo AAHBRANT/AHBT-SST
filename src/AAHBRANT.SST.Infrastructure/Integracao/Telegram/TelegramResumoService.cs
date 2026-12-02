@@ -86,6 +86,23 @@ public class TelegramResumoService : ITelegramResumoService
         return true;
     }
 
+    // Grupo próprio de resumos: ResumoChatId preenchido e diferente do SuporteChatId e do AlertasChatId (os grupos do
+    // Suporte IA e dos alertas técnicos não têm escopo por obra e não podem receber listas nominais). Comparação sem
+    // espaços nas pontas e sem diferenciar caixa.
+    public bool DestinoDedicadoParaResumo
+    {
+        get
+        {
+            var resumo = _options.Value.ResumoChatId?.Trim();
+            return !string.IsNullOrEmpty(resumo)
+                && !MesmoChat(resumo, _options.Value.SuporteChatId)
+                && !MesmoChat(resumo, _options.Value.AlertasChatId);
+        }
+    }
+
+    private static bool MesmoChat(string resumo, string? outro) =>
+        string.Equals(resumo, outro?.Trim(), StringComparison.OrdinalIgnoreCase);
+
     private string? ObterChatId() =>
         string.IsNullOrWhiteSpace(_options.Value.ResumoChatId) ? _options.Value.SuporteChatId : _options.Value.ResumoChatId;
 

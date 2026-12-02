@@ -300,6 +300,79 @@ Nunca reaproveitar uma tag já publicada. `CACHEBUST` é obrigatório no build d
    que todo usuário vê ao entrar. Esquecer essa entrada não quebra o deploy, mas o usuário nunca
    fica sabendo do que mudou — já aconteceu mais de uma vez nesta base de código.
 
+**Confronto do ponto de entrada (G-RH) com o DDS (relatório da Lista de Presença):**
+- Lê o ponto direto do banco do G-RH com `GrhDb:PontoConnectionString` (opcional, recomendado) ou,
+  se ela estiver vazia, com a `GrhDb:ConnectionString` compartilhada (usuário **SOMENTE leitura**).
+  Configure como segredo/variável de ambiente (`GrhDb__PontoConnectionString`), nunca no
+  `appsettings.json`. Quem lê o ponto é o **Worker** (`sst-worker-hml`): a chave precisa existir lá
+  (segredos não sincronizam entre API e Worker — ver gotcha 4); na API só é necessária se o
+  confronto for gerado por ela.
+- **Privilégio mínimo no G-RH (a fazer pelo DBA do G-RH):** criar um usuário SQL somente leitura
+  dedicado ao ponto, sem `db_datareader`, com GRANT SELECT **por coluna**, apenas:
+  ```sql
+  GRANT SELECT ON ponto_batidas (colaborador_id, cpf_solides, data, data_entrada, editada, sincronizado_em) TO <usuario_ponto>;
+  GRANT SELECT ON colaboradores (id, cpf) TO <usuario_ponto>;
+  GRANT SELECT ON ponto_resumo_diario (colaborador_id, data, minutos_previstos, falta, feriado) TO <usuario_ponto>;
+  GRANT SELECT ON ferias (colaborador_id, gozo_inicio, gozo_fim, status) TO <usuario_ponto>;
+  GRANT SELECT ON afastamentos (colaborador_id, inicio, fim) TO <usuario_ponto>;
+  ```
+  `ponto_batidas.colaborador_id` é obrigatório: a consulta faz o JOIN com `colaboradores` por essa
+  coluna, e o SQL Server exige permissão em toda coluna citada (inclusive no JOIN e no WHERE).
+  Validar o usuário no grh-hml (rodar a consulta de `PontoGrhDbClient.Sql`) antes de produção. Depois,
+  preencher `GrhDb:PontoConnectionString` só no Worker (e na API, se aplicável). Assim `cid`,
+  médico e demais colunas de saúde ficam bloqueados pelo banco, não só pelo código.
+- Chaves (seção `RelatorioPresenca:ConfrontoPonto`, presentes no `appsettings.json` da API e do
+  Worker):
+  - `Habilitado` (padrão `false`): liga o confronto e o gatilho "após o fechamento".
+  - `AtrasoMinutosAposFechamento` (padrão `300`): a lista do DDS sai em EncerradoEm + atraso.
+  - `ToleranciaMinutos` (padrão `10`): folga entre o fim do DDS e a entrada antes de "chegou depois".
+  - `MostrarDdsAntesDoPonto` (padrão `false`, pendente de validação do jurídico/RH).
+  - `LatenciaPontoMinutos` (padrão `245` = maior atraso medido no G-RH de homologação, 243 min): o
+    confronto só vale se a posição do ponto já passou do fim do DDS (última assinatura; sem
+    assinatura, o fechamento) + latência. Antes disso sai "Ponto ainda não sincronizado até o fim
+    do DDS", para nunca acusar "DDS sem ponto" por atraso de sincronização.
+  - `EsperaMaximaPontoMinutos` (padrão `180`): com o ponto indisponível (G-RH fora, sem batidas ou
+    desatualizado), a lista **não** é publicada e é tentada de novo a cada rodada até
+    EncerradoEm + atraso + espera; depois disso sai com o aviso "confronto indisponível".
+  - `JanelaDiasGatilho` (padrão `7`): o gatilho só olha DDS fechados nos últimos N dias. O DDS que
+    passar da janela sem ter saído volta para o disparo diário das 08:00, **sem** o confronto, com
+    um aviso no log (só o Id do DDS). Nenhuma lista fica órfã.
+  - `InicioEm` (padrão `null`, horário de Brasília): o confronto só vale a partir dessa data/hora e
+    só para DDS fechados depois dela. **Ao ligar `Habilitado` em produção, preencha `InicioEm` com a
+    data/hora da ativação**, senão os DDS fechados nos últimos dias saem todos de uma vez.
+- Grupo do Telegram **dedicado** é obrigatório para o confronto: `Telegram:ResumoChatId` preenchido e
+  diferente de `Telegram:SuporteChatId` e de `Telegram:AlertasChatId` (comparação sem espaços e sem
+  diferenciar caixa). Sem isso o confronto vale como **desligado**: a lista sai às 08:00 do dia
+  seguinte como antes, sem consultar o G-RH, e o Worker registra um aviso por rodada ("confronto
+  ligado mas sem grupo de Telegram dedicado").
+- O grupo do resumo deve ser **privado, sem link de convite**, só com pessoas que têm acesso a
+  **todas** as obras (a lista é nominal e o grupo não tem escopo por obra). Atenção: o mesmo grupo
+  (`ResumoChatId`) recebe o resumo/lista do DDS **e** os alertas de EPI das câmeras. Considerar no
+  futuro uma chave `Telegram:PontoChatId` exclusiva para o confronto.
+- Vários DDS na mesma obra e dia: dentro da espera máxima, a lista de cada um espera todos os DDS
+  (não excluídos) da obra naquele dia estarem concluídos. Passado EncerradoEm + atraso +
+  `EsperaMaximaPontoMinutos`, a lista sai mesmo com um DDS irmão aberto, com "N DDS da obra ainda em
+  andamento" na legenda (só o número). O prazo conta do EncerradoEm do próprio DDS: se o irmão for
+  concluído depois dele, a lista sai na hora, mesmo com o ponto indisponível (com o aviso).
+- Falha persistente ao montar a lista com o confronto (lista, imagem ou PDF lançando exceção): o
+  Worker relê o G-RH no máximo 3 vezes por hora por DDS (controle **em memória**, zera quando o
+  Worker reinicia) e, passada a espera máxima, publica uma vez **sem** o confronto, com o aviso
+  "confronto indisponível".
+- Na imagem, a nota de rodapé mostra só números da obra (terceiros sem confronto, "sem CPF no
+  cadastro do SST", entradas editadas). As batidas sem cadastro no SST são da empresa toda (o ponto
+  não tem obra) e ficam só no log, como número.
+- Cuidados: o horário do ponto (`ponto_batidas.data_entrada`) vem em UTC e é convertido para
+  Brasília; a coluna `ponto_batidas.data` é a data de **Brasília** (confirmado no grh-hml em
+  01/12/2026); a entrada chega ao G-RH com 2h37 a 4h03 de atraso (medido em homologação — repetir a
+  medição em produção antes de ligar e ajustar `LatenciaPontoMinutos`); imagem e legenda não levam
+  horário de batida nem motivo de ausência.
+- Dados de saúde: dos `afastamentos` o código lê só colaborador, início e fim (nem o tipo). Enquanto
+  `GrhDb:PontoConnectionString` não estiver configurada, o usuário compartilhado de `GrhDb` consegue
+  ler a tabela inteira, inclusive `cid` e médico: por isso o usuário dedicado com GRANT por coluna
+  (acima) deve existir **antes** de ligar o confronto em produção.
+- Não há entrada de novidade no `NovidadesSeeder` para esta funcionalidade (removida de propósito);
+  avaliar se cabe uma quando ela for ligada em produção.
+
 ### 7.1 Deploy a partir de uma sessão Claude Code on the web (sandbox remoto)
 
 Diferente do terminal Windows local (§7 acima): a sessão roda num container isolado, sem Docker

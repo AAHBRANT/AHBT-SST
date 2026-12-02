@@ -1,4 +1,5 @@
 using AAHBRANT.SST.Application.Relatorios;
+using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Infrastructure.Documentos;
 using SixLabors.ImageSharp;
 
@@ -60,5 +61,173 @@ public class ImagemListaPresencaServiceTests
         var (largura, _) = Gerar(Dados(tema: null, fechadoEm: null));
 
         Assert.Equal(1080, largura);
+    }
+
+    // ---- confronto com o ponto (nomes fictícios) ----
+
+    private static readonly string[] Nomes =
+    {
+        "Joana Prado", "Caio Ventura", "Lívia Montes", "Otávio Brandão", "Rita Salgueiro", "Tomás Aguiar",
+        "Vera Lacerda", "Hugo Peixoto", "Nina Carvalhal", "Paulo Serrano", "Irene Bastos", "Lauro Medeiros",
+    };
+
+    private static ConfrontoPontoResultado Confronto(int porLista = 3, string? sufixoDoNome = null, bool antesDoPonto = false) => new()
+    {
+        BateuPontoSemDds = Enumerable.Range(0, porLista)
+            .Select(i => new LinhaPontoSemDds($"{Nomes[i % Nomes.Length]}{sufixoDoNome}", $"{500 + i}", ForaDaLista: i % 2 == 1)).ToList(),
+        ChegouAposDds = Enumerable.Range(0, Math.Max(1, porLista / 2))
+            .Select(i => new LinhaConfrontoPonto($"{Nomes[(i + 4) % Nomes.Length]}{sufixoDoNome}", $"{600 + i}")).ToList(),
+        DdsSemPonto = Enumerable.Range(0, Math.Max(1, porLista / 3))
+            .Select(i => new LinhaConfrontoPonto($"{Nomes[(i + 8) % Nomes.Length]}{sufixoDoNome}", $"{700 + i}")).ToList(),
+        DdsAntesDoPonto = antesDoPonto ? new[] { new LinhaConfrontoPonto("Irene Bastos", "720") } : Array.Empty<LinhaConfrontoPonto>(),
+        TerceirosSemConfronto = 4,
+        PontosSemCadastro = 2,
+        SemCpfNoCadastro = 3,
+        EntradasEditadas = 1,
+        PosicaoEmBrasilia = new DateTime(2026, 10, 7, 12, 15, 0),
+    };
+
+    private static ListaPresencaDados ComConfronto(ConfrontoPontoResultado c, int presentes = 18, int ausentes = 4) =>
+        Dados(presentes, ausentes, fechadoEm: new DateTime(2026, 10, 7, 8, 10, 0)) with
+        {
+            Confronto = c,
+            NumerosConfronto = c.Indisponivel ? null : new NumerosConfrontoPonto(presentes + 3, Math.Min(2, ausentes), Math.Min(1, ausentes)),
+        };
+
+    // Flag desligada = Confronto nulo nos dados. Mesmo com números do ponto presentes por engano, a imagem tem de sair
+    // idêntica (byte a byte) à de um dado montado como antes, sem nenhum campo do confronto; e o painel do ponto,
+    // quando existe, muda a altura (prova de que a comparação enxergaria o vazamento).
+    [Fact]
+    public void SemConfronto_ImagemIgualAAntes()
+    {
+        var servico = new ImagemListaPresencaService();
+        var comoAntes = Dados(18, 4, fechadoEm: new DateTime(2026, 10, 7, 8, 10, 0));
+        var referencia = servico.Gerar(comoAntes);
+        var referenciaDeNovo = servico.Gerar(comoAntes);
+        var semFlag = servico.Gerar(comoAntes with { Confronto = null, NumerosConfronto = new NumerosConfrontoPonto(21, 2, 1) });
+        var comPainel = servico.Gerar(ComConfronto(Confronto()));
+
+        Assert.Equal(referencia, referenciaDeNovo); // geração determinística: a comparação abaixo é válida
+        Assert.Equal(referencia, semFlag);
+        var (r, s, c) = (Image.Identify(referencia), Image.Identify(semFlag), Image.Identify(comPainel));
+        Assert.Equal((r.Width, r.Height), (s.Width, s.Height));
+        Assert.NotEqual(r.Height, c.Height);
+    }
+
+    [Fact]
+    public void ComConfronto_GeraPngValido_MaisAlto_ComPainelESecoes()
+    {
+        var sem = Gerar(Dados(18, 4, fechadoEm: new DateTime(2026, 10, 7, 8, 10, 0)));
+        var com = Gerar(ComConfronto(Confronto()));
+
+        Assert.Equal(1080, com.Largura);
+        // Painel (rosquinha + barras) e três listas: a página cresce, sem cortar.
+        Assert.True(com.Altura > sem.Altura + 400, $"com {com.Altura} x sem {sem.Altura}");
+    }
+
+    [Fact]
+    public void ComConfrontoIndisponivel_SoARosquinhaEOAviso()
+    {
+        var sem = Gerar(Dados(18, 4, fechadoEm: new DateTime(2026, 10, 7, 8, 10, 0)));
+        var indisponivel = Gerar(ComConfronto(ConfrontoPontoDds.Indisponivel(ConfrontoPontoDds.MotivoPontoForaDoAr)));
+        var completo = Gerar(ComConfronto(Confronto()));
+
+        Assert.InRange(indisponivel.Altura, sem.Altura + 100, completo.Altura - 300);
+    }
+
+    [Fact]
+    public void ListasGrandes_MostramOsPrimeirosEMaisN()
+    {
+        var poucos = Gerar(ComConfronto(Confronto(porLista: 24)));
+        var muitos = Gerar(ComConfronto(Confronto(porLista: 300)));
+
+        // Cada lista mostra no máximo 8 nomes e "e mais N": 300 por lista só acrescenta as linhas do "e mais".
+        Assert.InRange(muitos.Altura - poucos.Altura, 0, 120);
+    }
+
+    [Fact]
+    public void NomesLongos_EDdsAntesDoPonto_NaoQuebram()
+    {
+        var (largura, altura) = Gerar(ComConfronto(
+            Confronto(sufixoDoNome: " de Albuquerque Cavalcanti Figueiredo Nascimento Vasconcelos Junior", antesDoPonto: true), presentes: 0, ausentes: 0));
+
+        Assert.Equal(1080, largura);
+        Assert.True(altura > 1000);
+    }
+
+    [Fact]
+    public void NotaDoPonto_TemPosicaoEContagensDaObra_SemBatidasSemCadastroNemHorarioDeBatida()
+    {
+        var nota = ImagemListaPresencaService.TextoDaNotaDoPonto(Confronto());
+
+        Assert.Equal("Ponto do G-RH na posição de 12:15  ·  4 terceiros/autônomos sem confronto  ·  3 sem CPF no cadastro do SST  ·  " +
+            "1 entrada editada manualmente", nota);
+        // Batidas sem cadastro no SST são da empresa toda: não aparecem na imagem de uma obra.
+        Assert.DoesNotContain("sem cadastro", nota);
+        Assert.Null(ImagemListaPresencaService.TextoDaNotaDoPonto(ConfrontoPontoDds.Indisponivel("x")));
+    }
+
+    [Fact]
+    public void NotaDoPonto_SoBatidasSemCadastro_NaoGeraNota()
+    {
+        var c = new ConfrontoPontoResultado { PontosSemCadastro = 7 };
+
+        Assert.Null(ImagemListaPresencaService.TextoDaNotaDoPonto(c));
+    }
+
+    [Fact]
+    public void NotaDoPonto_EmCulturaInvariante()
+    {
+        using var _ = new CulturaHostil(); // separador de hora "."
+
+        Assert.StartsWith("Ponto do G-RH na posição de 12:15", ImagemListaPresencaService.TextoDaNotaDoPonto(Confronto()));
+    }
+
+    // Verificação visual: grava os PNGs de exemplo só quando SST_EXEMPLO_IMAGEM_DIR aponta para uma pasta; sem a
+    // variável o teste sai como IGNORADO (não como aprovado vazio). Ex.:
+    // SST_EXEMPLO_IMAGEM_DIR=C:\temp dotnet test --filter "FullyQualifiedName~ExemploVisual"
+    [FactComPastaDeExemplo]
+    public void ExemploVisual_GravaPngsQuandoPedido()
+    {
+        var pasta = Environment.GetEnvironmentVariable(FactComPastaDeExemploAttribute.Variavel)!;
+        Directory.CreateDirectory(pasta);
+
+        var exemplo = new ListaPresencaDados(
+            Guid.NewGuid(), "Obra Residencial Jardim das Acácias", new DateTime(2026, 10, 7), "Trabalho em altura",
+            new DateTime(2026, 10, 7, 12, 20, 0), 22,
+            Nomes.Take(12).Concat(new[] { "Sofia Rangel", "Bruno Teles", "Clara Duarte", "Diego Fontes", "Elisa Moura", "Fábio Neves" })
+                .Select((n, i) => new PresencaLinha(n, $"{100 + i}", T0.AddMinutes(i * 2))).ToList(),
+            new[] { new AusenteLinha("Gustavo Lemos", "201", 1), new AusenteLinha("Helena Prates", "202", 3),
+                new AusenteLinha("Igor Sampaio", "203", 1), new AusenteLinha("Júlia Fonseca de Albuquerque Cavalcanti", "204", 2) },
+            T0, T0.AddMinutes(36), 36, new DateTime(2026, 10, 7, 8, 10, 0), 68,
+            new ConfrontoPontoResultado
+            {
+                BateuPontoSemDds = new[]
+                {
+                    new LinhaPontoSemDds("Gustavo Lemos", "201", false), new LinhaPontoSemDds("Helena Prates", "202", false),
+                    new LinhaPontoSemDds("Marcos Tavares", "305", true),
+                },
+                ChegouAposDds = new[] { new LinhaConfrontoPonto("Igor Sampaio", "203") },
+                DdsSemPonto = new[] { new LinhaConfrontoPonto("Caio Ventura", "101") },
+                TerceirosSemConfronto = 5, PontosSemCadastro = 1, SemCpfNoCadastro = 1, EntradasEditadas = 2,
+                PosicaoEmBrasilia = new DateTime(2026, 10, 7, 12, 15, 0),
+            },
+            new NumerosConfrontoPonto(21, 2, 1));
+
+        File.WriteAllBytes(Path.Combine(pasta, "lista-presenca-confronto-exemplo.png"), new ImagemListaPresencaService().Gerar(exemplo));
+        File.WriteAllBytes(Path.Combine(pasta, "lista-presenca-confronto-exemplo-indisponivel.png"), new ImagemListaPresencaService().Gerar(
+            exemplo with { Confronto = ConfrontoPontoDds.Indisponivel(ConfrontoPontoDds.MotivoPontoForaDoAr), NumerosConfronto = null }));
+    }
+}
+
+// [Fact] que só roda com SST_EXEMPLO_IMAGEM_DIR definida; sem ela, o xUnit marca o teste como ignorado.
+public sealed class FactComPastaDeExemploAttribute : FactAttribute
+{
+    public const string Variavel = "SST_EXEMPLO_IMAGEM_DIR";
+
+    public FactComPastaDeExemploAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Variavel)))
+            Skip = $"Defina {Variavel} com uma pasta para gravar os PNGs de exemplo.";
     }
 }
