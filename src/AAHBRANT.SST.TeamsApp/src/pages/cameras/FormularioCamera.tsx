@@ -1,15 +1,23 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PauseCircle16Regular } from '@fluentui/react-icons';
-import { Button, Campo, FeedbackInline, Field, FormGrid, FormRodape, FormSection, Input, Select, Switch, tokensUi } from '@ui';
+import { Button, Campo, FeedbackInline, Field, FormGrid, FormRodape, FormSection, Input, Select, Switch, tokensUi, useTipografia } from '@ui';
 import { api, FonteCamera, ParteImagemCamera, StreamCamera, TipoCamera, tipoCameraLabel, type CameraResumo, type DadosCamera, type Obra } from '../../lib/api';
 import { useAgentesCamera, useCameras, useEquipamentosCamera } from '../../lib/consultas';
 import { OrigemImagemCamera, type OrigemImagem } from './OrigemImagemCamera';
 import { ehCameraIp } from './rotulos';
 import { RegrasAlertaCamera, type RegrasAlertaTextos } from './RegrasAlertaCamera';
 import { LIMITE_NAO_REPETIR, LIMITE_PERSISTENCIA, lerSegundos, mensagemLimite, NAO_REPETIR_PADRAO, PERSISTENCIA_PADRAO } from './regrasAlerta';
-import { useEstilosRegrasAlerta } from './estilosRegrasAlerta';
-import { useEstilosCameraIp } from './estilosCameraIp';
+import {
+  AJUDA_TETO_ANALISES,
+  camposTetoParaEnvio,
+  lerTetoAnalises,
+  MENSAGEM_TETO_INVALIDO,
+  TETO_ANALISES_MAX,
+  TETO_ANALISES_MIN,
+  TEXTO_RECONHECIMENTO_FACIAL,
+} from './regrasTetoDiario';
+import { mergeClasses, useEstilosRegrasAlerta } from './estilosRegrasAlerta';
 
 const INTERVALOS_PADRAO = [0, 5, 10, 30, 60];
 // Câmera nova nasce com 30 minutos entre alertas de quem não foi identificado (igual ao padrão do servidor).
@@ -35,15 +43,21 @@ export function FormularioCamera({ camera, obras, obraInicial, ipInicial, aoSalv
   const [nome, setNome] = useState(camera?.nome ?? '');
   const [areaSstId, setAreaSstId] = useState(camera?.areaSstId ?? '');
   const [tipo, setTipo] = useState<number>(camera?.tipo ?? TipoCamera.Canteiro);
-  const ip = useEstilosCameraIp();
   const [habilitada, setHabilitada] = useState(camera?.habilitada ?? true);
   // Câmera sem os campos (resposta antiga) vale imagem inteira e com aviso no Telegram.
   const [avisarTelegram, setAvisarTelegram] = useState(camera?.avisarTelegram ?? true);
   const [parteImagem, setParteImagem] = useState<number>(camera?.parteImagem ?? ParteImagemCamera.Inteira);
   const [intervalo, setIntervalo] = useState(camera?.intervaloMinimoAlertasMinutos ?? INTERVALO_INICIAL);
   const estilosRegras = useEstilosRegrasAlerta();
+  const tipografia = useTipografia();
+  const idErroTeto = useId();
   // Etapa 3. Câmera nova nasce em modo sombra; câmera de resposta antiga (sem o campo) segue sem modo sombra.
   const [modoSombra, setModoSombra] = useState(camera ? (camera.modoSombra ?? false) : true);
+  // Fase 0. Câmera nova nasce com reconhecimento facial desligado; teto vazio = padrão do sistema.
+  const [reconhecimentoFacial, setReconhecimentoFacial] = useState(camera?.reconhecimentoFacial ?? false);
+  const [tetoTexto, setTetoTexto] = useState(camera?.tetoAnalisesDia != null ? String(camera.tetoAnalisesDia) : '');
+  const [tetoTocado, setTetoTocado] = useState(false);
+  const leituraTeto = lerTetoAnalises(tetoTexto);
   const [regras, setRegras] = useState<RegrasAlertaTextos>({
     capacete: String(camera?.persistenciaCapaceteSegundos ?? PERSISTENCIA_PADRAO),
     colete: String(camera?.persistenciaColeteSegundos ?? PERSISTENCIA_PADRAO),
@@ -94,6 +108,10 @@ export function FormularioCamera({ camera, obras, obraInicial, ipInicial, aoSalv
     if (colete === null) return setErro(`Confirmar falta de colete: ${mensagemLimite(LIMITE_PERSISTENCIA)}`);
     if (oculos === null) return setErro(`Confirmar falta de óculos: ${mensagemLimite(LIMITE_PERSISTENCIA)}`);
     if (naoRepetir === null) return setErro(`Não repetir alerta da mesma pessoa: ${mensagemLimite(LIMITE_NAO_REPETIR)}`);
+    if (!leituraTeto.valido) {
+      setTetoTocado(true);
+      return setErro(`Teto de análises por dia: ${MENSAGEM_TETO_INVALIDO}`);
+    }
     if (origem === 'ip') {
       if (!equipamentoId) return setErro('Escolha o equipamento da câmera IP.');
       if (canal === null) return setErro('Escolha a lente da câmera.');
@@ -112,6 +130,8 @@ export function FormularioCamera({ camera, obras, obraInicial, ipInicial, aoSalv
       persistenciaOculosSegundos: oculos,
       naoRepetirSegundos: naoRepetir,
       modoSombra,
+      reconhecimentoFacial,
+      ...camposTetoParaEnvio(leituraTeto.valor, camera?.tetoAnalisesDia, edicao),
     };
     if (origem === 'ip') {
       dados.fonte = FonteCamera.Rtsp;
@@ -240,7 +260,7 @@ export function FormularioCamera({ camera, obras, obraInicial, ipInicial, aoSalv
             label="Avisar no Telegram"
             onChange={(_, d) => setAvisarTelegram(d.checked)}
           />
-          <div className={ip.dica} style={{ fontSize: 12, lineHeight: '16px' }}>
+          <div className={mergeClasses(tipografia.legenda, estilosRegras.dica)}>
             Desligado, a câmera continua analisando e registrando as ocorrências no sistema, só não envia mensagem no Telegram.
           </div>
           {modoSombra && (
@@ -249,6 +269,38 @@ export function FormularioCamera({ camera, obras, obraInicial, ipInicial, aoSalv
               <span>Em pausa pelo modo sombra. Ao desligar o modo sombra, volta a valer esta escolha.</span>
             </div>
           )}
+        </Campo>
+        <Campo span={6}>
+          <Switch
+            checked={reconhecimentoFacial}
+            label="Reconhecimento facial"
+            onChange={(_, d) => setReconhecimentoFacial(d.checked)}
+          />
+          <div className={mergeClasses(tipografia.legenda, estilosRegras.dica)}>
+            {TEXTO_RECONHECIMENTO_FACIAL}
+          </div>
+        </Campo>
+        <Campo span={6}>
+          <Field label="Teto de análises por dia">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={TETO_ANALISES_MIN}
+              max={TETO_ANALISES_MAX}
+              value={tetoTexto}
+              placeholder="Padrão do sistema"
+              aria-invalid={tetoTocado && !leituraTeto.valido}
+              aria-describedby={tetoTocado && !leituraTeto.valido ? idErroTeto : undefined}
+              onChange={(_, d) => setTetoTexto(d.value)}
+              onBlur={() => setTetoTocado(true)}
+            />
+          </Field>
+          <div
+            id={tetoTocado && !leituraTeto.valido ? idErroTeto : undefined}
+            className={mergeClasses(tipografia.legenda, estilosRegras.dica, tetoTocado && !leituraTeto.valido && estilosRegras.dicaErro)}
+          >
+            {tetoTocado && !leituraTeto.valido ? MENSAGEM_TETO_INVALIDO : AJUDA_TETO_ANALISES}
+          </div>
         </Campo>
       </FormGrid>
       <FormSection titulo="Origem da imagem" numero={2}>

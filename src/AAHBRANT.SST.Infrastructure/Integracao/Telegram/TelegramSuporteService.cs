@@ -13,6 +13,9 @@ public class TelegramSuporteOptions
     public string? ResumoChatId { get; set; }
     // Opcional: chat dos alertas técnicos de engenharia (saúde da assinatura). Vazio = usa SuporteChatId.
     public string? AlertasChatId { get; set; }
+    // Grupo próprio dos alertas das câmeras (foto do EPI e avisos das câmeras). Vazio = alertas das câmeras NÃO são enviados
+    // (sem fallback para ResumoChatId nem SuporteChatId).
+    public string? CamerasChatId { get; set; }
 }
 
 public class TelegramSuporteService : ITelegramSuporteService

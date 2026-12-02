@@ -23,6 +23,7 @@ import { useMonitoramentoCamera, type EstadoMonitoramento } from './useMonitoram
 import { mergeClasses, useStyles } from './estilos';
 import { descreverIrregularidade, formatarHora, resumoCena } from './rotulos';
 import { ehSoAvisoDeCor } from './rotulosOcorrencia';
+import { mensagemDaSituacao } from './regrasTetoDiario';
 
 const chipPorEstado: Record<EstadoMonitoramento, { tom: Tom; rotulo: string }> = {
   monitorando: { tom: 'ok', rotulo: 'Monitorando' },
@@ -74,12 +75,14 @@ function Monitoramento({ camera }: { camera: CameraResumo }) {
   // no quadro). Aqui ele apenas mostra ao operador que o rosto está visível para a identificação.
   const detector = useDetectorRosto(videoRef, monitorando, 'assinatura');
 
+  const aviso = analise ? mensagemDaSituacao(analise.situacao) : null;
   let situacaoRotulo = '';
   let situacaoTom: Tom = 'ok';
   if (analise) {
-    if (analise.situacao === 'falha') {
-      situacaoRotulo = 'Análise não concluída';
-      situacaoTom = 'atencao';
+    // Falha, teto diário e qualquer situação desconhecida: nunca aparecem como "ok".
+    if (aviso) {
+      situacaoRotulo = aviso.rotulo;
+      situacaoTom = aviso.tom;
     } else {
       situacaoRotulo = soAvisoCor
         ? 'Cor do capacete fora do padrão'
@@ -167,7 +170,7 @@ function Monitoramento({ camera }: { camera: CameraResumo }) {
                 <>
                   <div className={estilos.linha}>
                     <StatusChip tom={situacaoTom}>{situacaoRotulo}</StatusChip>
-                    {analise.situacao !== 'falha' && (
+                    {!aviso && (
                       <span className={tipo.corpo}>
                         {resumoCena(
                           analise.pessoas,

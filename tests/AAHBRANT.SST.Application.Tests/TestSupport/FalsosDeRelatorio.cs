@@ -27,6 +27,9 @@ public sealed class MediatorSimulado : IMediator
 
 public sealed class TelegramSimulado : ITelegramResumoService
 {
+    // Grupo das câmeras configurado por padrão: o comportamento dos testes existentes não muda.
+    public bool AlertasCameraConfigurados { get; set; } = true;
+    public Task<bool> EnviarTextoCamerasAsync(string texto, CancellationToken ct) => Task.FromResult(true);
     public List<string> Textos { get; } = new();
     public List<(byte[] Png, string Legenda)> Imagens { get; } = new();
     public List<(byte[] Arquivo, string Nome, string Legenda)> Documentos { get; } = new();

@@ -32,7 +32,11 @@ public record CriarCameraCommand(
     int PersistenciaColeteSegundos = RegrasAlertaCamera.PersistenciaPadraoSegundos,
     int PersistenciaOculosSegundos = RegrasAlertaCamera.PersistenciaPadraoSegundos,
     int NaoRepetirSegundos = RegrasAlertaCamera.NaoRepetirPadraoSegundos,
-    bool ModoSombra = true) : IRequest<Guid>;
+    bool ModoSombra = true,
+    // Reconhecimento facial omitido = DESLIGADO (padrão da Fase 0). TetoAnalisesDia nulo = usa o padrão global
+    // (Cameras:TetoDiario:AnalisesPorCamera); informado, 1 a 100.000 análises por dia.
+    bool ReconhecimentoFacial = false,
+    int? TetoAnalisesDia = null) : IRequest<Guid>;
 
 public class CriarCameraCommandValidator : AbstractValidator<CriarCameraCommand>
 {
@@ -49,6 +53,7 @@ public class CriarCameraCommandValidator : AbstractValidator<CriarCameraCommand>
         RuleFor(x => x.PersistenciaColeteSegundos).PersistenciaDeConfirmacao();
         RuleFor(x => x.PersistenciaOculosSegundos).PersistenciaDeConfirmacao();
         RuleFor(x => x.NaoRepetirSegundos).NaoRepetirAlerta();
+        RuleFor(x => x.TetoAnalisesDia).TetoDeAnalises();
         When(x => x.Fonte != FonteCamera.Rtsp && Enum.IsDefined(x.ParteImagem), () =>
             RuleFor(x => x.ParteImagem).Equal(ParteImagemCamera.Inteira).WithMessage(CameraIpRegras.MensagemParteSoEmCameraIp));
         When(x => x.Fonte == FonteCamera.Rtsp, () =>
@@ -104,6 +109,8 @@ public class CriarCameraCommandHandler : IRequestHandler<CriarCameraCommand, Gui
             PersistenciaOculosSegundos = request.PersistenciaOculosSegundos,
             NaoRepetirSegundos = request.NaoRepetirSegundos,
             ModoSombra = request.ModoSombra,
+            ReconhecimentoFacial = request.ReconhecimentoFacial,
+            TetoAnalisesDia = request.TetoAnalisesDia,
         };
         _db.Cameras.Add(camera);
         await _db.SaveChangesAsync(ct);

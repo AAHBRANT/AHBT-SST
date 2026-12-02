@@ -29,7 +29,7 @@ public sealed class CameraOptions
     public int Canal { get; set; } = 1;
     public int Stream { get; set; } = 1;
     public string? ModeloUrl { get; set; }
-    public int IntervaloEnvioSegundos { get; set; } = 3;
+    public int IntervaloEnvioSegundos { get; set; } = 10;
     public bool Habilitada { get; set; } = true;
 }
 

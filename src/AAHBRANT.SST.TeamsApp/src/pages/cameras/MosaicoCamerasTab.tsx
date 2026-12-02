@@ -47,7 +47,8 @@ import { BotaoVerAoVivo, NotaBloqueioAoVivo } from './BotaoVerAoVivo';
 import { mergeClasses, useEstilosMosaico } from './estilosMosaico';
 import { FormularioCamera } from './FormularioCamera';
 import { useEstilosCameraIp } from './estilosCameraIp';
-import { MarcaEstado, SeloSemTelegram } from './PecasCameraIp';
+import { MarcaEstado, SeloSemTelegram, SeloTetoAtingido } from './PecasCameraIp';
+import { deveMostrarSeloTeto, rotuloAnalisesHoje } from './regrasTetoDiario';
 
 type Visao = 'mosaico' | 'lista';
 const CHAVE_VISAO = 'sst:camerasVisao';
@@ -292,6 +293,7 @@ export function MosaicoCamerasTab() {
           <div className={ip.nomeComSelo}>
             <strong>{c.nome}</strong>
             {c.avisarTelegram === false && <SeloSemTelegram />}
+              {deveMostrarSeloTeto(c) && <SeloTetoAtingido />}
           </div>
           <span className={mergeClasses(tipo.legenda, estilos.apoio)}>{c.obraNome}</span>
           {ehCameraIp(c) && (
@@ -328,6 +330,7 @@ export function MosaicoCamerasTab() {
     },
     { chave: 'ocorrencias', rotulo: 'Ocorrências 24 h', alinhar: 'direita', render: (c) => String(c.ocorrenciasHoje) },
     { chave: 'analises', rotulo: 'Análises', alinhar: 'direita', render: (c) => String(c.totalAnalises) },
+    { chave: 'hoje', rotulo: 'Consumo diário', alinhar: 'direita', render: (c) => rotuloAnalisesHoje(c) },
   ];
 
   const botoesAcao = (c: CameraResumo, aoMonitorar: boolean) => (
@@ -411,12 +414,14 @@ export function MosaicoCamerasTab() {
                 {c.nome}
               </div>
               {c.avisarTelegram === false && <SeloSemTelegram />}
+            {deveMostrarSeloTeto(c) && <SeloTetoAtingido />}
             </div>
             <div className={mergeClasses(tipo.legenda, estilos.apoio)}>
               {camIp
                 ? `${tipoCameraLabel[c.tipo] ?? ''} · Câmera IP · lente ${c.canal ?? '—'} · ${ultimaFoto ? `última foto ${ultimaFoto}` : 'sem fotos ainda'}`
                 : `${tipoCameraLabel[c.tipo] ?? ''} · ${c.ultimaAnaliseEmUtc ? `última análise ${formatarHora(c.ultimaAnaliseEmUtc)}` : 'ainda sem análise'}`}
             </div>
+            <div className={mergeClasses(tipo.legenda, estilos.apoio)}>{rotuloAnalisesHoje(c)}</div>
           </div>
           <EstadoMarca camera={c} />
         </div>

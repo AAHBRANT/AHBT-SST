@@ -17,12 +17,19 @@ namespace AAHBRANT.SST.Api.Controllers;
 //
 // Contrato de EnviarQuadro (multipart/form-data: "foto" JPEG até 4 MB; "capturadaEm" opcional, ISO 8601):
 //   200  ResultadoQuadroDto (o mesmo da tela Monitorar).
+//        Quadro idempotente por (câmera, capturadaEm): o mesmo quadro reenviado depois de uma análise concluída recebe 200 com o
+//        MESMO resultado guardado (mesmo ocorrenciaId; trabalhadorNome volta nulo), sem nova análise nem novo consumo. Reenviado
+//        enquanto a primeira análise ainda corre: 200 com situacao "ignorado". Guardado por 48 h. Sem capturadaEm (ou com horário
+//        no futuro além da tolerância) vale o horário do servidor, e o reenvio deixa de ser reconhecido como o mesmo quadro.
+//        O servidor responde em até ~85 s (orçamento em ClaudeAnalisadorEpiImagem), abaixo dos 90 s de espera do agente.
+//        200 com situacao "limite_diario": teto do dia atingido, sem análise e sem consumo; o agente descarta o quadro.
 //   400  validação (foto ausente/inválida/grande demais, capturadaEm ilegível).
 //   401  segredo ausente, errado, agente inexistente, revogado OU de obra inativa: sempre o mesmo corpo, sem distinguir.
 //   404  { "codigo": "camera_nao_encontrada" }: câmera inexistente ou de outra obra. O código é estável: o agente o usa
 //        para separar este 404 de um 404 de roteamento/infra (proxy, rota errada, API antiga), que não traz o código.
 //   429  limite por IP (policy agente-camera-ip) ou por agente autenticado (LimitadorAgenteCamera).
-//   503  conflito de gravação transitório (o técnico mexeu na ocorrência no mesmo instante); sem corpo. Reenviar o quadro.
+//   503  conflito de gravação transitório (o técnico mexeu na ocorrência no mesmo instante); sem corpo. Reenviar o quadro é
+//        seguro: o registro do quadro é desfeito no erro e o reenvio é processado como novo (nova análise, raro).
 //
 // Contrato de ObterConfiguracao (GET {agenteId}/configuracao, sem corpo; cabeçalhos X-Agente-Segredo e X-Agente-Versao):
 //   200  ConfiguracaoAgenteCameraDto: { geradaEmUtc, intervaloConsultaSegundos, cameras[], testesConexao[] }.

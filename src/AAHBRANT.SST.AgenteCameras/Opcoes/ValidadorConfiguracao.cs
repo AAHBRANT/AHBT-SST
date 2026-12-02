@@ -72,6 +72,8 @@ public static class ValidadorConfiguracao
             if (c.Canal is not (1 or 2)) erroCamera.Add("Canal deve ser 1 ou 2");
             if (c.Stream is not (0 or 1)) erroCamera.Add("Stream deve ser 0 ou 1");
             if (c.IntervaloEnvioSegundos < 1) erroCamera.Add("IntervaloEnvioSegundos deve ser 1 ou mais");
+            else if (c.IntervaloEnvioSegundos < 5)
+                avisos.Add($"{rotulo}: IntervaloEnvioSegundos={c.IntervaloEnvioSegundos} é menor que 5 s. Cada quadro enviado é analisado pela IA, então intervalos curtos aumentam muito o custo (o padrão é 10 s).");
             if (string.IsNullOrWhiteSpace(c.Usuario) && string.IsNullOrWhiteSpace(c.ModeloUrl)) erroCamera.Add("Usuario não informado");
             if (!string.IsNullOrWhiteSpace(c.ModeloUrl))
             {

@@ -2,18 +2,25 @@ using AAHBRANT.SST.Application.Assinatura;
 using AAHBRANT.SST.Application.Cameras;
 using AAHBRANT.SST.Application.Cameras.Commands;
 using AAHBRANT.SST.Application.Common.Interfaces;
+using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Infrastructure.Persistencia;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace AAHBRANT.SST.Application.Tests.Cameras;
 
 public class AnalisarQuadroCameraTests
 {
     private static readonly byte[] Jpeg = { 0xFF, 0xD8, 0x10, 0x20 };
+
+    // Relógio do analisador (um por teste: o xUnit cria uma instância da classe por teste). Começa em 30/11/2026 12:00 UTC e só
+    // anda com Passar; o CapturadaEm dos comandos e as datas semeadas saem dele.
+    private readonly RelogioDeTeste _relogio = new();
+    private DateTime Agora => _relogio.AgoraUtc;
 
     private sealed class AnalisadorFalso : IAnalisadorEpiImagem
     {
@@ -29,6 +36,19 @@ public class AnalisarQuadroCameraTests
 
     private sealed class TelegramFalso : ITelegramResumoService
     {
+        // Grupo das câmeras configurado por padrão: o comportamento dos testes existentes não muda.
+        public bool AlertasCameraConfigurados { get; set; } = true;
+        // Textos enviados ao grupo das câmeras (aviso de teto diário): cada TENTATIVA de envio, inclusive as que falham.
+        public List<string> Textos { get; } = new();
+        // Falha do envio do texto: devolve ResultadoTexto (false = o Telegram recusou) ou, com LancarNoTexto, lança a exceção.
+        public bool ResultadoTexto { get; set; } = true;
+        public Exception? LancarNoTexto { get; set; }
+        public Task<bool> EnviarTextoCamerasAsync(string texto, CancellationToken ct)
+        {
+            Textos.Add(texto);
+            if (LancarNoTexto is { } ex) throw ex;
+            return Task.FromResult(ResultadoTexto);
+        }
         public bool Resultado { get; set; } = true;
         public List<string> Legendas { get; } = new();
         public Task EnviarAsync(string mensagem, CancellationToken ct = default) => Task.CompletedTask;
@@ -66,10 +86,13 @@ public class AnalisarQuadroCameraTests
         // Tempo mínimo 0: a primeira vista já confirma (só alcançável gravando direto no banco; a validação exige 1 a 30 s).
         // Assim os testes de agrupamento, intervalo e Telegram abaixo seguem tratando só do que testam; a confirmação em si
         // é testada na seção "Fase 2" no fim do arquivo, com o tempo mínimo real (RegraReal).
+        // Reconhecimento facial LIGADO aqui (o padrão da câmera é desligado): os testes de identificação abaixo são do
+        // comportamento com o facial ligado. O comportamento com ele desligado tem a seção "Facial por câmera" no fim do arquivo.
         var camera = new Camera
         {
             ObraId = obra.Id, Nome = "Betoneira",
             PersistenciaCapaceteSegundos = 0, PersistenciaColeteSegundos = 0, PersistenciaOculosSegundos = 0,
+            ReconhecimentoFacial = true,
         };
         ajustar?.Invoke(camera);
         db.AddRange(obra, camera);
@@ -77,9 +100,9 @@ public class AnalisarQuadroCameraTests
         return (db, camera);
     }
 
-    private static AnalisarQuadroCameraCommandHandler Criar(SstDbContext db, IAnalisadorEpiImagem analisador, ITelegramResumoService telegram,
+    private AnalisarQuadroCameraCommandHandler Criar(SstDbContext db, IAnalisadorEpiImagem analisador, ITelegramResumoService telegram,
         IAutenticacaoFacialService? facial = null)
-        => new(db, analisador, telegram, facial ?? new FacialFalso(NaoReconhecido), NullLogger<AnalisarQuadroCameraCommandHandler>.Instance);
+        => new(db, analisador, telegram, facial ?? new FacialFalso(NaoReconhecido), NullLogger<AnalisarQuadroCameraCommandHandler>.Instance, _relogio);
 
     private static ResultadoIdentificacaoFacial NaoReconhecido() => new(false, null, MotivoRejeicaoFacial.RostoNaoReconhecido, null);
 
@@ -132,7 +155,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => Reconhecido(trabalhador.Id));
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.Equal(trabalhador.Id, r.TrabalhadorId);
@@ -157,7 +180,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => Reconhecido(Guid.NewGuid()));
 
         var r = await Criar(db, new AnalisadorFalso(SemCapacete), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(0, facial.Chamadas);
         Assert.Null(r.TrabalhadorId);
@@ -175,7 +198,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(NaoReconhecido);
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(1, facial.Chamadas);
         Assert.True(r.AlertaEnviado);
@@ -194,7 +217,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => throw new InvalidOperationException("Este método de assinatura não está habilitado para a obra."));
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -211,7 +234,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => Reconhecido(Guid.NewGuid()));
 
         await Criar(db, new AnalisadorFalso(() => new ResultadoAnaliseEpi(1, 0, 0, ConfiancaAnaliseEpi.Alta)), new TelegramFalso(), facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(0, facial.Chamadas);
     }
@@ -241,7 +264,7 @@ public class AnalisarQuadroCameraTests
         };
 
         var r = await Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -278,7 +301,7 @@ public class AnalisarQuadroCameraTests
         };
 
         var r = await Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(joao.Id, r.TrabalhadorId);
         var ocorrencias = await db.OcorrenciasEpiCamera.ToListAsync();
@@ -307,7 +330,7 @@ public class AnalisarQuadroCameraTests
         };
 
         await Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         var legenda = Assert.Single(telegram.Legendas);
         Assert.DoesNotContain("João da Silva", legenda);
@@ -332,7 +355,7 @@ public class AnalisarQuadroCameraTests
         });
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.False(r.AlertaEnviado);
@@ -348,7 +371,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, new FacialFalso(NaoReconhecido))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Null(r.TrabalhadorNome);
         var ocorrencia = await db.OcorrenciasEpiCamera.SingleAsync();
@@ -365,7 +388,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(NaoReconhecido) { RostosDaCena = () => throw new HttpRequestException("Azure fora do ar") };
 
         var r = await Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -373,10 +396,10 @@ public class AnalisarQuadroCameraTests
     }
 
     // Semeia uma ocorrência anterior do trabalhador com alerta enviado há `minutosAtras` minutos.
-    private static async Task<Trabalhador> ComAlertaAnterior(SstDbContext db, Camera camera, int minutosAtras)
+    private async Task<Trabalhador> ComAlertaAnterior(SstDbContext db, Camera camera, int minutosAtras)
     {
         var trabalhador = new Trabalhador { ObraId = camera.ObraId, Nome = "João da Silva" };
-        var quando = DateTime.UtcNow.AddMinutes(-minutosAtras);
+        var quando = Agora.AddMinutes(-minutosAtras);
         db.AddRange(trabalhador, new OcorrenciaEpiCamera
         {
             CameraId = camera.Id, ObraId = camera.ObraId, Foto = Jpeg, CapturadaEmUtc = quando, RecebidaEmUtc = quando,
@@ -395,7 +418,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.False(r.AlertaEnviado);
@@ -410,9 +433,9 @@ public class AnalisarQuadroCameraTests
     }
 
     // Semeia uma ocorrência sem trabalhador, vista pela última vez há `minutosAtras` minutos.
-    private static async Task<OcorrenciaEpiCamera> ComOcorrenciaSemNome(SstDbContext db, Camera camera, int minutosAtras, bool alertaEnviado)
+    private async Task<OcorrenciaEpiCamera> ComOcorrenciaSemNome(SstDbContext db, Camera camera, int minutosAtras, bool alertaEnviado)
     {
-        var quando = DateTime.UtcNow.AddMinutes(-minutosAtras);
+        var quando = Agora.AddMinutes(-minutosAtras);
         var ocorrencia = new OcorrenciaEpiCamera
         {
             CameraId = camera.Id, ObraId = camera.ObraId, Foto = new byte[] { 0xFF, 0xD8, 0x77 },
@@ -433,7 +456,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(() => new ResultadoAnaliseEpi(1, 1, 1, ConfiancaAnaliseEpi.Alta)), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.Repetida);
@@ -456,7 +479,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(() => new ResultadoAnaliseEpi(1, 1, 0, ConfiancaAnaliseEpi.Alta)), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.False(r.Repetida);
         Assert.True(r.AlertaEnviado);
@@ -472,7 +495,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(() => new ResultadoAnaliseEpi(1, 1, 0, ConfiancaAnaliseEpi.Alta)), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.True(r.Repetida);
         Assert.True(r.AlertaEnviado);
@@ -489,7 +512,7 @@ public class AnalisarQuadroCameraTests
         await ComOcorrenciaSemNome(db, outra, minutosAtras: 1, alertaEnviado: true);
 
         var r = await Criar(db, new AnalisadorFalso(() => new ResultadoAnaliseEpi(1, 1, 0, ConfiancaAnaliseEpi.Alta)), new TelegramFalso())
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.False(r.Repetida);
         Assert.Equal(2, await db.OcorrenciasEpiCamera.CountAsync());
@@ -503,7 +526,7 @@ public class AnalisarQuadroCameraTests
             // Consumo de um dia anterior: o do dia zera, o total continua.
             c.TotalTokensEntrada = 1000;
             c.TotalTokensSaida = 100;
-            c.DiaDoConsumo = DateTime.UtcNow.AddDays(-2).Date;
+            c.DiaDoConsumo = Agora.AddDays(-2).Date;
             c.AnalisesNoDia = 9;
             c.TokensEntradaNoDia = 900;
             c.TokensSaidaNoDia = 90;
@@ -511,12 +534,12 @@ public class AnalisarQuadroCameraTests
         var analise = new ResultadoAnaliseEpi(2, 0, 0, ConfiancaAnaliseEpi.Alta, Uso: new UsoIa(1800, 60));
 
         await Criar(db, new AnalisadorFalso(() => analise), new TelegramFalso())
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         var lida = await db.Cameras.SingleAsync();
         Assert.Equal((2800, 160), (lida.TotalTokensEntrada, lida.TotalTokensSaida));
         Assert.Equal((1, 1800, 60), (lida.AnalisesNoDia, lida.TokensEntradaNoDia, lida.TokensSaidaNoDia));
-        Assert.Equal(DateTime.UtcNow.AddHours(-3).Date, lida.DiaDoConsumo);
+        Assert.Equal(Agora.AddHours(-3).Date, lida.DiaDoConsumo);
         // 2.800 de entrada a US$ 0,10 e 160 de saída a US$ 0,50 por milhão.
         Assert.Equal(0.0004m, CustoIaCameras.EmDolares(lida.TotalTokensEntrada, lida.TotalTokensSaida));
     }
@@ -529,7 +552,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.True(r.AlertaEnviado);
         Assert.Single(telegram.Legendas);
@@ -541,7 +564,7 @@ public class AnalisarQuadroCameraTests
         var (db, camera) = await Preparar(nameof(OutroTrabalhadorIdentificado_AlertaMesmoDentroDoIntervaloDaCamera), c =>
         {
             c.IntervaloMinimoAlertasMinutos = 30;
-            c.UltimoAlertaEmUtc = DateTime.UtcNow.AddMinutes(-2);
+            c.UltimoAlertaEmUtc = Agora.AddMinutes(-2);
         });
         await ComAlertaAnterior(db, camera, minutosAtras: 2);
         var outro = new Trabalhador { ObraId = camera.ObraId, Nome = "Pedro Souza" };
@@ -550,7 +573,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, new FacialFalso(() => Reconhecido(outro.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.True(r.AlertaEnviado);
         Assert.EndsWith("Trabalhador: Pedro Souza (identificado pelo rosto)", Assert.Single(telegram.Legendas));
@@ -565,7 +588,7 @@ public class AnalisarQuadroCameraTests
         db.AddRange(apontado, correto);
         await db.SaveChangesAsync();
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), new TelegramFalso(), new FacialFalso(() => Reconhecido(apontado.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         await new VincularTrabalhadorOcorrenciaEpiCommandHandler(db).Handle(
             new VincularTrabalhadorOcorrenciaEpiCommand(r.OcorrenciaId!.Value, correto.Id, null), default);
@@ -587,7 +610,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(SemCapacete), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -610,7 +633,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(CenaRegular), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Empty(await db.OcorrenciasEpiCamera.ToListAsync());
@@ -624,11 +647,11 @@ public class AnalisarQuadroCameraTests
     public async Task AnaliseRecente_IgnoraSemChamarAIa()
     {
         var (db, camera) = await Preparar(nameof(AnaliseRecente_IgnoraSemChamarAIa),
-            c => c.UltimaAnaliseEmUtc = DateTime.UtcNow.AddMilliseconds(-200));
+            c => c.UltimaAnaliseEmUtc = Agora.AddMilliseconds(-200));
         var analisador = new AnalisadorFalso(SemCapacete);
 
         var r = await Criar(db, analisador, new TelegramFalso())
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ignorado, r.Situacao);
         Assert.Equal(0, analisador.Chamadas);
@@ -643,7 +666,7 @@ public class AnalisarQuadroCameraTests
         var analisador = new AnalisadorFalso(() => throw new InvalidOperationException("IA fora do ar"));
 
         var r = await Criar(db, analisador, telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Falha, r.Situacao);
         Assert.Empty(await db.OcorrenciasEpiCamera.ToListAsync());
@@ -658,7 +681,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso { Resultado = false };
 
         var r = await Criar(db, new AnalisadorFalso(SemCapacete), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.False(r.AlertaEnviado);
@@ -673,12 +696,12 @@ public class AnalisarQuadroCameraTests
         var (db, camera) = await Preparar(nameof(DentroDoIntervaloEntreAlertas_GravaOcorrenciaSemEnviar), c =>
         {
             c.IntervaloMinimoAlertasMinutos = 10;
-            c.UltimoAlertaEmUtc = DateTime.UtcNow.AddMinutes(-2);
+            c.UltimoAlertaEmUtc = Agora.AddMinutes(-2);
         });
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(SemCapacete), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.False(r.AlertaEnviado);
@@ -692,12 +715,12 @@ public class AnalisarQuadroCameraTests
         var (db, camera) = await Preparar(nameof(SemLimiteDeIntervalo_EnviaMesmoComAlertaRecente), c =>
         {
             c.IntervaloMinimoAlertasMinutos = 0;
-            c.UltimoAlertaEmUtc = DateTime.UtcNow.AddSeconds(-40);
+            c.UltimoAlertaEmUtc = Agora.AddSeconds(-40);
         });
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(SemCapacete), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.True(r.AlertaEnviado);
         Assert.Single(telegram.Legendas);
@@ -709,7 +732,7 @@ public class AnalisarQuadroCameraTests
         var (db, camera) = await Preparar(nameof(CameraDesabilitada_LancaInvalidOperationException), c => c.Habilitada = false);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Criar(db, new AnalisadorFalso(SemCapacete), new TelegramFalso())
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default));
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default));
     }
 
     [Fact]
@@ -718,7 +741,7 @@ public class AnalisarQuadroCameraTests
         var db = CamerasPersistenciaTests.CriarDb(nameof(CameraInexistente_LancaKeyNotFoundException));
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() => Criar(db, new AnalisadorFalso(SemCapacete), new TelegramFalso())
-            .Handle(new AnalisarQuadroCameraCommand(Guid.NewGuid(), Jpeg, DateTime.UtcNow), default));
+            .Handle(new AnalisarQuadroCameraCommand(Guid.NewGuid(), Jpeg, Agora), default));
     }
 
     [Fact]
@@ -728,7 +751,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramQueLanca();
 
         var r = await Criar(db, new AnalisadorFalso(SemCapacete), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.False(r.AlertaEnviado);
@@ -745,7 +768,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(SemCapacete), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -764,7 +787,7 @@ public class AnalisarQuadroCameraTests
         var analisador = new AnalisadorFalso(SemCapacete);
 
         var r = await Criar(db, analisador, new TelegramFalso())
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ignorado, r.Situacao);
         Assert.Equal(0, analisador.Chamadas);
@@ -772,6 +795,9 @@ public class AnalisarQuadroCameraTests
 
     private sealed class TelegramQueLanca : ITelegramResumoService
     {
+        // Grupo das câmeras configurado por padrão: o comportamento dos testes existentes não muda.
+        public bool AlertasCameraConfigurados { get; set; } = true;
+        public Task<bool> EnviarTextoCamerasAsync(string texto, CancellationToken ct) => Task.FromResult(true);
         public Task EnviarAsync(string mensagem, CancellationToken ct = default) => Task.CompletedTask;
         public Task<bool> EnviarImagemAsync(byte[] imagemPng, string legenda, CancellationToken ct = default) => Task.FromResult(true);
         public Task<bool> EnviarDocumentoAsync(byte[] arquivo, string nomeArquivo, string legenda, CancellationToken ct = default) => Task.FromResult(true);
@@ -785,13 +811,13 @@ public class AnalisarQuadroCameraTests
         var validador = new AnalisarQuadroCameraCommandValidator();
         var id = Guid.NewGuid();
 
-        Assert.True(validador.Validate(new AnalisarQuadroCameraCommand(id, Jpeg, DateTime.UtcNow)).IsValid);
-        Assert.False(validador.Validate(new AnalisarQuadroCameraCommand(id, Array.Empty<byte>(), DateTime.UtcNow)).IsValid);
-        Assert.False(validador.Validate(new AnalisarQuadroCameraCommand(id, new byte[] { 0x89, 0x50, 0x4E, 0x47 }, DateTime.UtcNow)).IsValid);
+        Assert.True(validador.Validate(new AnalisarQuadroCameraCommand(id, Jpeg, Agora)).IsValid);
+        Assert.False(validador.Validate(new AnalisarQuadroCameraCommand(id, Array.Empty<byte>(), Agora)).IsValid);
+        Assert.False(validador.Validate(new AnalisarQuadroCameraCommand(id, new byte[] { 0x89, 0x50, 0x4E, 0x47 }, Agora)).IsValid);
         var grande = new byte[4_000_001];
         grande[0] = 0xFF;
         grande[1] = 0xD8;
-        Assert.False(validador.Validate(new AnalisarQuadroCameraCommand(id, grande, DateTime.UtcNow)).IsValid);
+        Assert.False(validador.Validate(new AnalisarQuadroCameraCommand(id, grande, Agora)).IsValid);
     }
 
     [Fact]
@@ -802,7 +828,7 @@ public class AnalisarQuadroCameraTests
         var analisador = new AnalisadorFalso(() => throw new TaskCanceledException("timeout"));
 
         var r = await Criar(db, analisador, telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), CancellationToken.None);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), CancellationToken.None);
 
         Assert.Equal(SituacaoQuadro.Falha, r.Situacao);
         Assert.Empty(await db.OcorrenciasEpiCamera.ToListAsync());
@@ -818,7 +844,7 @@ public class AnalisarQuadroCameraTests
         var analisador = new AnalisadorFalso(UmaPessoaSemCapacete);
 
         var r = await Criar(db, analisador, telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(1, analisador.Chamadas);
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
@@ -840,7 +866,7 @@ public class AnalisarQuadroCameraTests
         var analisador = new AnalisadorFalso(() => new ResultadoAnaliseEpi(2, 1, 0, ConfiancaAnaliseEpi.Alta,
             Detalhe: new[] { new PessoaNaCena(0.2, 0.2, SemCapacete: true, SemColete: false), new PessoaNaCena(0.6, 0.2, false, false) }));
 
-        var r = await Criar(db, analisador, telegram).Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+        var r = await Criar(db, analisador, telegram).Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.False(r.AlertaEnviado);
@@ -856,7 +882,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.True(r.AlertaEnviado);
         Assert.Single(telegram.Legendas);
@@ -876,7 +902,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => Reconhecido(Guid.NewGuid()));
 
         var r = await Criar(db, new AnalisadorFalso(SoPernas), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.False(r.AlertaEnviado);
@@ -900,7 +926,7 @@ public class AnalisarQuadroCameraTests
             CapaceteNaoAvaliavel: 1);
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -926,7 +952,7 @@ public class AnalisarQuadroCameraTests
             new[] { new PessoaNaCena(0.5, 0.2, true, false, Caixa: new CaixaPessoa(0.3, 0.1, 0.7, 0.9)) });
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -949,7 +975,7 @@ public class AnalisarQuadroCameraTests
         }, CapaceteNaoAvaliavel: 1);
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.Equal(1, r.SemCapacete);
@@ -985,7 +1011,7 @@ public class AnalisarQuadroCameraTests
             new[] { new PessoaNaCena(0.5, 0.3, false, false, SemOculos: true) }, SemOculos: 1);
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AlertaEnviado);
@@ -1008,7 +1034,7 @@ public class AnalisarQuadroCameraTests
             new[] { new PessoaNaCena(0.5, 0.3, false, false, OculosNaoAvaliavel: true) }, OculosNaoAvaliavel: 1);
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Equal(1, r.OculosNaoAvaliavel);
@@ -1025,7 +1051,7 @@ public class AnalisarQuadroCameraTests
             new[] { new PessoaNaCena(0.5, 0.3, true, false, OculosNaoAvaliavel: true) }, OculosNaoAvaliavel: 1);
 
         await Criar(db, new AnalisadorFalso(() => analise), telegram)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Contains("Óculos não conferido em 1 pessoa", Assert.Single(telegram.Legendas));
     }
@@ -1038,7 +1064,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AvisoCorCapacete);
@@ -1062,7 +1088,7 @@ public class AnalisarQuadroCameraTests
         var telegram = new TelegramFalso();
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Amarelo)), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Empty(await db.OcorrenciasEpiCamera.ToListAsync());
@@ -1076,7 +1102,7 @@ public class AnalisarQuadroCameraTests
         await ComFuncaoDeCor(db, camera, CorCapacete.Amarelo);
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), new TelegramFalso(), new FacialFalso(NaoReconhecido))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Empty(await db.OcorrenciasEpiCamera.ToListAsync());
@@ -1091,7 +1117,7 @@ public class AnalisarQuadroCameraTests
         await ComFuncaoDeCor(db, camera, CorCapacete.Amarelo, "Pedreiro", "Outro Trabalhador");
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), new TelegramFalso(), new FacialFalso(() => Reconhecido(trabalhador.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Empty(await db.OcorrenciasEpiCamera.ToListAsync());
@@ -1104,7 +1130,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => Reconhecido(Guid.NewGuid()));
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), new TelegramFalso(), facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Equal(0, facial.Chamadas);
@@ -1118,7 +1144,7 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => Reconhecido(Guid.NewGuid()));
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(null)), new TelegramFalso(), facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Equal(0, facial.Chamadas);
@@ -1135,7 +1161,7 @@ public class AnalisarQuadroCameraTests
             new[] { new PessoaNaCena(0.5, 0.3, false, true, CorCapaceteVista: CorCapacete.Azul) });
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.False(r.AvisoCorCapacete);
         Assert.True(r.AlertaEnviado);
@@ -1157,7 +1183,7 @@ public class AnalisarQuadroCameraTests
             new[] { new PessoaNaCena(0.5, 0.3, false, true, CorCapaceteVista: CorCapacete.Verde) });
 
         await Criar(db, new AnalisadorFalso(() => analise), new TelegramFalso(), new FacialFalso(NaoReconhecido))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         var ocorrencia = await db.OcorrenciasEpiCamera.SingleAsync();
         Assert.Equal(CorCapacete.Verde, ocorrencia.CorCapaceteVista);
@@ -1172,14 +1198,14 @@ public class AnalisarQuadroCameraTests
         var trabalhador = await ComFuncaoDeCor(db, camera, CorCapacete.Amarelo);
         var agente = Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), new TelegramFalso(), new FacialFalso(() => Reconhecido(trabalhador.Id)));
 
-        var primeiro = await agente.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+        var primeiro = await agente.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
         // O intervalo mínimo entre análises da câmera só barra envio em paralelo, e a identificação só de cor tem limite de
         // 10 minutos por câmera: recua os dois marcadores para o segundo quadro.
         var camRep = await db.Cameras.SingleAsync();
-        camRep.UltimaAnaliseEmUtc = DateTime.UtcNow.AddMinutes(-1);
-        camRep.UltimaIdentificacaoSoCorEmUtc = DateTime.UtcNow.AddMinutes(-11);
+        camRep.UltimaAnaliseEmUtc = Agora.AddMinutes(-1);
+        camRep.UltimaIdentificacaoSoCorEmUtc = Agora.AddMinutes(-11);
         await db.SaveChangesAsync();
-        var segundo = await agente.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+        var segundo = await agente.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.False(primeiro.Repetida);
         Assert.True(segundo.Repetida);
@@ -1196,15 +1222,15 @@ public class AnalisarQuadroCameraTests
         var aviso = new OcorrenciaEpiCamera
         {
             CameraId = camera.Id, ObraId = camera.ObraId, Foto = new byte[] { 0xFF, 0xD8, 0x55 },
-            CapturadaEmUtc = DateTime.UtcNow.AddMinutes(-20), RecebidaEmUtc = DateTime.UtcNow.AddMinutes(-20),
-            UltimaVezEmUtc = DateTime.UtcNow.AddMinutes(-20), PessoasNaCena = 1, TrabalhadorId = trabalhador.Id, IdentificadoPorRosto = true,
+            CapturadaEmUtc = Agora.AddMinutes(-20), RecebidaEmUtc = Agora.AddMinutes(-20),
+            UltimaVezEmUtc = Agora.AddMinutes(-20), PessoasNaCena = 1, TrabalhadorId = trabalhador.Id, IdentificadoPorRosto = true,
             AvisoCorCapacete = true, CorCapaceteVista = CorCapacete.Azul, CorCapaceteEsperada = CorCapacete.Amarelo,
         };
         db.Add(aviso);
         await db.SaveChangesAsync();
         var telegram = new TelegramFalso();
         var foto = new byte[] { 0xFF, 0xD8, 0x66, 0x77 };
-        var agora = DateTime.UtcNow;
+        var agora = Agora;
 
         var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)))
             .Handle(new AnalisarQuadroCameraCommand(camera.Id, foto, agora), default);
@@ -1231,7 +1257,7 @@ public class AnalisarQuadroCameraTests
     {
         var (db, camera) = await Preparar(nameof(Cor_IrregularAbertaMaisAvisoDepois_NaoAlteraVezesVistaNemUltimaVezDaIrregular));
         var trabalhador = await ComFuncaoDeCor(db, camera, CorCapacete.Amarelo);
-        var quando = DateTime.UtcNow.AddMinutes(-40);
+        var quando = Agora.AddMinutes(-40);
         var irregular = new OcorrenciaEpiCamera
         {
             CameraId = camera.Id, ObraId = camera.ObraId, Foto = new byte[] { 0xFF, 0xD8, 0x44 },
@@ -1242,7 +1268,7 @@ public class AnalisarQuadroCameraTests
         await db.SaveChangesAsync();
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), new TelegramFalso(), new FacialFalso(() => Reconhecido(trabalhador.Id)))
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.True(r.AvisoCorCapacete);
         Assert.False(r.Repetida);
@@ -1263,24 +1289,24 @@ public class AnalisarQuadroCameraTests
         var facial = new FacialFalso(() => Reconhecido(trabalhador.Id));
         var handler = Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Amarelo)), new TelegramFalso(), facial);
 
-        await handler.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+        await handler.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
         Assert.Equal(1, facial.Chamadas);
         Assert.NotNull((await db.Cameras.SingleAsync()).UltimaIdentificacaoSoCorEmUtc);
 
         // Segundo quadro 5 minutos depois: o limite barra a identificação e a cena sai limpa.
         var cam = await db.Cameras.SingleAsync();
-        cam.UltimaAnaliseEmUtc = DateTime.UtcNow.AddMinutes(-5);
-        cam.UltimaIdentificacaoSoCorEmUtc = DateTime.UtcNow.AddMinutes(-5);
+        cam.UltimaAnaliseEmUtc = Agora.AddMinutes(-5);
+        cam.UltimaIdentificacaoSoCorEmUtc = Agora.AddMinutes(-5);
         await db.SaveChangesAsync();
-        var r2 = await handler.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+        var r2 = await handler.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
         Assert.Equal(SituacaoQuadro.Limpo, r2.Situacao);
         Assert.Equal(1, facial.Chamadas);
 
         // Passados 10 minutos, identifica de novo.
-        cam.UltimaAnaliseEmUtc = DateTime.UtcNow.AddMinutes(-1);
-        cam.UltimaIdentificacaoSoCorEmUtc = DateTime.UtcNow.AddMinutes(-11);
+        cam.UltimaAnaliseEmUtc = Agora.AddMinutes(-1);
+        cam.UltimaIdentificacaoSoCorEmUtc = Agora.AddMinutes(-11);
         await db.SaveChangesAsync();
-        await handler.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+        await handler.Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
         Assert.Equal(2, facial.Chamadas);
     }
 
@@ -1288,12 +1314,12 @@ public class AnalisarQuadroCameraTests
     public async Task Cor_CenaComIrregularidade_IdentificaMesmoDentroDosDezMinutos()
     {
         var (db, camera) = await Preparar(nameof(Cor_CenaComIrregularidade_IdentificaMesmoDentroDosDezMinutos),
-            c => c.UltimaIdentificacaoSoCorEmUtc = DateTime.UtcNow.AddMinutes(-1));
+            c => c.UltimaIdentificacaoSoCorEmUtc = Agora.AddMinutes(-1));
         await ComFuncaoDeCor(db, camera, CorCapacete.Amarelo);
         var facial = new FacialFalso(NaoReconhecido);
 
         await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), new TelegramFalso(), facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(1, facial.Chamadas);
     }
@@ -1305,12 +1331,12 @@ public class AnalisarQuadroCameraTests
         var funcao = new Funcao { Nome = "Pedreiro", CorCapacete = CorCapacete.Amarelo };
         db.AddRange(funcao,
             new Trabalhador { ObraId = Guid.NewGuid(), Nome = "De outra obra", FuncaoId = funcao.Id },
-            new Trabalhador { ObraId = camera.ObraId, Nome = "Demitido", FuncaoId = funcao.Id, DataDemissao = DateTime.UtcNow.AddDays(-3) });
+            new Trabalhador { ObraId = camera.ObraId, Nome = "Demitido", FuncaoId = funcao.Id, DataDemissao = Agora.AddDays(-3) });
         await db.SaveChangesAsync();
         var facial = new FacialFalso(() => Reconhecido(Guid.NewGuid()));
 
         var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), new TelegramFalso(), facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
         Assert.Equal(0, facial.Chamadas);
@@ -1334,7 +1360,7 @@ public class AnalisarQuadroCameraTests
         };
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
         Assert.True(r.AvisoCorCapacete);
@@ -1363,7 +1389,7 @@ public class AnalisarQuadroCameraTests
         };
 
         var r = await Criar(db, new AnalisadorFalso(() => analise), telegram, facial)
-            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, DateTime.UtcNow), default);
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
 
         Assert.True(r.AlertaEnviado);
         var legenda = Assert.Single(telegram.Legendas);
@@ -1387,28 +1413,15 @@ public class AnalisarQuadroCameraTests
         c.IntervaloMinimoAlertasMinutos = 0;
     }
 
-    // Faz o tempo andar sem dormir: recua o relógio de tudo que o analisador guardou e libera a próxima análise da câmera.
-    private static async Task Passar(SstDbContext db, Camera camera, double segundos)
-    {
-        var d = TimeSpan.FromSeconds(segundos);
-        foreach (var o in await db.OcorrenciasEpiCamera.ToListAsync())
-        {
-            o.CapturadaEmUtc -= d;
-            o.RecebidaEmUtc -= d;
-            if (o.UltimaVezEmUtc is { } u) o.UltimaVezEmUtc = u - d;
-            if (o.AlertaEnviadoEmUtc is { } a) o.AlertaEnviadoEmUtc = a - d;
-            if (o.ConfirmadaEmUtc is { } c) o.ConfirmadaEmUtc = c - d;
-        }
-        camera.UltimaAnaliseEmUtc = DateTime.UtcNow.AddSeconds(-5);
-        if (camera.UltimoAlertaEmUtc is { } ua) camera.UltimoAlertaEmUtc = ua - d;
-        await db.SaveChangesAsync();
-    }
+    // Faz o tempo andar sem dormir: avança o relógio do analisador (as datas gravadas no banco não são tocadas). Qualquer avanço
+    // de pelo menos IntervaloMinimoEntreAnalises (1 s) já libera a próxima análise da câmera.
+    private void Passar(double segundos) => _relogio.Avancar(TimeSpan.FromSeconds(segundos));
 
     private static ResultadoAnaliseEpi SemCapaceteEm(double x, double y = 0.30)
         => new(1, 1, 0, ConfiancaAnaliseEpi.Alta, new[] { new PessoaNaCena(x, y, true, false) });
 
-    private static Task<ResultadoQuadroDto> Analisar(AnalisarQuadroCameraCommandHandler handler, Guid cameraId)
-        => handler.Handle(new AnalisarQuadroCameraCommand(cameraId, Jpeg, DateTime.UtcNow), default);
+    private Task<ResultadoQuadroDto> Analisar(AnalisarQuadroCameraCommandHandler handler, Guid cameraId)
+        => handler.Handle(new AnalisarQuadroCameraCommand(cameraId, Jpeg, Agora), default);
 
     [Fact]
     public async Task Confirmacao_TravessiaCurta_NaoConfirmaENaoAlerta()
@@ -1428,7 +1441,7 @@ public class AnalisarQuadroCameraTests
         Assert.False(o.Sombra);
 
         // Segunda vista 2 s depois (menos que os 3 s mínimos): continua sem confirmar.
-        await Passar(db, camera, 2);
+        Passar(2);
         var r2 = await Analisar(handler, camera.Id);
 
         Assert.False(r2.AlertaEnviado);
@@ -1450,7 +1463,7 @@ public class AnalisarQuadroCameraTests
         await Analisar(handler, camera.Id);
         Assert.Empty(telegram.Legendas);
 
-        await Passar(db, camera, 10);
+        Passar(10);
         var r2 = await Analisar(handler, camera.Id);
 
         Assert.True(r2.AlertaEnviado);
@@ -1462,7 +1475,7 @@ public class AnalisarQuadroCameraTests
         Assert.Single(telegram.Legendas);
 
         // Continua parada: soma na mesma ocorrência, sem segundo alerta e sem mexer nos segundos até confirmar.
-        await Passar(db, camera, 5);
+        Passar(5);
         var r3 = await Analisar(handler, camera.Id);
 
         Assert.False(r3.AlertaEnviado);
@@ -1480,7 +1493,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, AnalisarQuadroCameraCommandHandler.JanelaMaximaConfirmacao.TotalSeconds + 30);
+        Passar(AnalisarQuadroCameraCommandHandler.JanelaMaximaConfirmacao.TotalSeconds + 30);
         var r2 = await Analisar(handler, camera.Id);
 
         // A vista tardia NÃO confirma a velha (a janela passou): abre outra, também sem aviso; a primeira não some.
@@ -1507,14 +1520,14 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => analise), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         await Analisar(handler, camera.Id);
 
         // 10 s sem colete não bastam: o colete pede 15 s (o capacete pediria 3).
         Assert.False((await db.OcorrenciasEpiCamera.SingleAsync()).Confirmada);
         Assert.Empty(telegram.Legendas);
 
-        await Passar(db, camera, 6);
+        Passar(6);
         var r = await Analisar(handler, camera.Id);
 
         Assert.True(r.AlertaEnviado);
@@ -1530,7 +1543,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => analise), telegram);
 
         await Analisar(handler, camera.Id);   // sem colete
-        await Passar(db, camera, 10);
+        Passar(10);
         analise = new ResultadoAnaliseEpi(1, 1, 0, ConfiancaAnaliseEpi.Alta, new[] { new PessoaNaCena(0.4, 0.3, true, false) });
         var r = await Analisar(handler, camera.Id);   // agora sem capacete: qualquer item irregular persistindo confirma
 
@@ -1542,14 +1555,16 @@ public class AnalisarQuadroCameraTests
     }
 
     // Duas ocorrências não confirmadas de outras pessoas, abertas agora: com mais de uma não confirmada na câmera, a regra "única
-    // ocorrência aberta" não vale e só a posição decide.
-    private static async Task SemearNaoConfirmadas(SstDbContext db, Camera camera, params double[] xs)
+    // ocorrência aberta" não vale e só a posição decide. Abertas 1 ms antes do relógio: com o relógio parado, a ocorrência que o
+    // teste abre em seguida é a mais recente (o agrupamento sem nome escolhe pela RecebidaEmUtc mais nova), como com o relógio real.
+    private async Task SemearNaoConfirmadas(SstDbContext db, Camera camera, params double[] xs)
     {
+        var quando = Agora.AddMilliseconds(-1);
         foreach (var x in xs)
             db.Add(new OcorrenciaEpiCamera
             {
                 CameraId = camera.Id, ObraId = camera.ObraId, Foto = Jpeg, PessoasNaCena = 1, SemCapacete = 1,
-                CapturadaEmUtc = DateTime.UtcNow, RecebidaEmUtc = DateTime.UtcNow, UltimaVezEmUtc = DateTime.UtcNow,
+                CapturadaEmUtc = quando, RecebidaEmUtc = quando, UltimaVezEmUtc = quando,
                 Confirmada = false, SegundosObservados = 0, PosicaoX = x, PosicaoY = 0.30,
             });
         await db.SaveChangesAsync();
@@ -1565,7 +1580,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(posicao)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 1);
+        Passar(1);
         posicao = 0.8;   // longe demais para o raio de 1 s (0,25) e das duas semeadas (0,45 e 0,40)
         var r = await Analisar(handler, camera.Id);
 
@@ -1587,10 +1602,10 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(posicao)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 2);
+        Passar(2);
         posicao = 0.40;   // andou 0,30 em 2 s: acima de 0,15 fixo, dentro de 0,15 + 0,10 x 2 = 0,35
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 2);
+        Passar(2);
         posicao = 0.70;
         var r = await Analisar(handler, camera.Id);
 
@@ -1611,13 +1626,13 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(posicao)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 1);
+        Passar(1);
         posicao = 0.95;   // 0,85 em 1 s: passa do teto de 0,6 do raio, mas é a única pessoa irregular da câmera
         var r2 = await Analisar(handler, camera.Id);
         Assert.True(r2.Repetida);
         Assert.False(r2.AlertaEnviado);
 
-        await Passar(db, camera, 3);
+        Passar(3);
         posicao = 0.10;
         var r3 = await Analisar(handler, camera.Id);
 
@@ -1640,12 +1655,12 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => analise), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 25);
+        Passar(25);
         await Analisar(handler, camera.Id);   // 25 s desde a primeira: abaixo dos 30 s do colete
         Assert.False((await db.OcorrenciasEpiCamera.SingleAsync()).Confirmada);
 
         // 75 s desde a primeira vista, mas só 50 s desde a última: a janela é "vista há menos de 60 s", então ainda é a mesma.
-        await Passar(db, camera, 50);
+        Passar(50);
         var r = await Analisar(handler, camera.Id);
 
         Assert.True(r.Repetida);
@@ -1665,10 +1680,10 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(posicao)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 2);
+        Passar(2);
         posicao = 0.42;   // andou 0,12 (dentro de 0,15)
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 2);
+        Passar(2);
         posicao = 0.54;   // mais 0,12: longe da primeira, perto da última
         var r = await Analisar(handler, camera.Id);
 
@@ -1690,12 +1705,12 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)));
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         await Analisar(handler, camera.Id);
         Assert.Single(telegram.Legendas);
 
         // Sai da cena e volta 200 s depois (dentro dos 300 s de "não repetir"): nada de novo alerta nem de nova ocorrência.
-        await Passar(db, camera, 200);
+        Passar(200);
         var r = await Analisar(handler, camera.Id);
 
         Assert.False(r.AlertaEnviado);
@@ -1716,12 +1731,12 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         await Analisar(handler, camera.Id);
         Assert.Single(telegram.Legendas);
 
         // 8 minutos depois (a pausa antiga de 5 minutos já teria encerrado), na mesma posição: ainda é "não repetir".
-        await Passar(db, camera, 480);
+        Passar(480);
         var r = await Analisar(handler, camera.Id);
 
         Assert.True(r.Repetida);
@@ -1742,9 +1757,9 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 480);
+        Passar(480);
         var r = await Analisar(handler, camera.Id);
 
         Assert.False(r.Repetida);
@@ -1767,7 +1782,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         var r = await Analisar(handler, camera.Id);
 
         Assert.False(r.AlertaEnviado);
@@ -1795,7 +1810,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         var r = await Analisar(handler, camera.Id);
 
         Assert.False(r.AlertaEnviado);
@@ -1817,20 +1832,20 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         await Analisar(handler, camera.Id);
         Assert.Empty(telegram.Legendas);
 
         camera.ModoSombra = false;
         await db.SaveChangesAsync();
-        await Passar(db, camera, 5);
+        Passar(5);
 
         // O registro de sombra e o de aviso não se misturam: a primeira vista fora da sombra abre outra ocorrência...
         var r1 = await Analisar(handler, camera.Id);
         Assert.False(r1.AlertaEnviado);
         Assert.Empty(telegram.Legendas);
         // ...e a confirmação dela volta a enviar.
-        await Passar(db, camera, 10);
+        Passar(10);
         var r2 = await Analisar(handler, camera.Id);
 
         Assert.True(r2.AlertaEnviado);
@@ -1856,7 +1871,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         var r = await Analisar(handler, camera.Id);
 
         Assert.False(r.AlertaEnviado);
@@ -1879,7 +1894,7 @@ public class AnalisarQuadroCameraTests
         await Analisar(handler, camera.Id);
         Assert.Null((await db.OcorrenciasEpiCamera.SingleAsync()).TrabalhadorId);
 
-        await Passar(db, camera, 10);
+        Passar(10);
         reconhecer = true;
         var r = await Analisar(handler, camera.Id);
 
@@ -1905,7 +1920,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram, facial);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         reconhecer = false;   // o mesmo homem, parado no mesmo lugar, mas o rosto não bateu neste quadro
         var r = await Analisar(handler, camera.Id);
 
@@ -1917,7 +1932,7 @@ public class AnalisarQuadroCameraTests
         Assert.Equal(trabalhador.Id, r.TrabalhadorId);
 
         // Mais uma vista sem rosto: continua sendo a mesma ocorrência e o alerta não se repete.
-        await Passar(db, camera, 5);
+        Passar(5);
         var r3 = await Analisar(handler, camera.Id);
         Assert.False(r3.AlertaEnviado);
         Assert.Single(await db.OcorrenciasEpiCamera.ToListAsync());
@@ -1937,7 +1952,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(x)), new TelegramFalso(), facial);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 5);
+        Passar(5);
         reconhecer = true;
         x = 0.8;
         await Analisar(handler, camera.Id);
@@ -1988,7 +2003,7 @@ public class AnalisarQuadroCameraTests
         Assert.Empty(telegram.Legendas);
         Assert.All(await db.OcorrenciasEpiCamera.ToListAsync(), o => Assert.False(o.Confirmada));
 
-        await Passar(db, camera, 10);
+        Passar(10);
         var r2 = await Analisar(handler, camera.Id);
 
         Assert.True(r2.AlertaEnviado);
@@ -2058,7 +2073,7 @@ public class AnalisarQuadroCameraTests
 
         await Analisar(handler, camera.Id);   // cria (nada "existente e modificado" ainda: não dispara)
         Assert.Equal(0, interceptor.Disparos);
-        await Passar(db, camera, 10);
+        Passar(10);
         interceptor.Armado = true;
         var r = await Analisar(handler, camera.Id);   // soma e confirma: a primeira gravação conflita
 
@@ -2080,7 +2095,7 @@ public class AnalisarQuadroCameraTests
             using var outra = CamerasPersistenciaTests.CriarDb(nome);
             var ocorrencia = outra.OcorrenciasEpiCamera.Single(x => x.Id == id);
             ocorrencia.AlertaEnviado = true;
-            ocorrencia.AlertaEnviadoEmUtc = DateTime.UtcNow;
+            ocorrencia.AlertaEnviadoEmUtc = Agora;
             outra.SaveChanges();
         });
         var (db, camera) = await Preparar(nome, RegraReal, interceptor);
@@ -2088,7 +2103,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         var r = await Analisar(handler, camera.Id);
 
         Assert.Equal(1, interceptor.Disparos);
@@ -2106,7 +2121,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         var r = await Analisar(handler, camera.Id);
 
         Assert.Equal(1, interceptor.Disparos);
@@ -2123,7 +2138,7 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 10);
+        Passar(10);
         var r = await Analisar(handler, camera.Id);
 
         Assert.False(r.AlertaEnviado);
@@ -2134,7 +2149,7 @@ public class AnalisarQuadroCameraTests
         Assert.Single(telegram.Legendas);   // tentou uma vez
 
         telegram.Resultado = true;
-        await Passar(db, camera, 2);
+        Passar(2);
         var r2 = await Analisar(handler, camera.Id);
         Assert.True(r2.AlertaEnviado);
         Assert.Equal(2, telegram.Legendas.Count);
@@ -2150,20 +2165,637 @@ public class AnalisarQuadroCameraTests
         var handler = Criar(db, new AnalisadorFalso(() => analise), new TelegramFalso());
 
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 5);
+        Passar(5);
         await Analisar(handler, camera.Id);
         Assert.Equal(2, (await db.Cameras.SingleAsync()).NaoAvaliaveisNoDia);
 
         // Cena regular completa e cena com irregularidade não entram na conta.
-        await Passar(db, camera, 5);
+        Passar(5);
         analise = new ResultadoAnaliseEpi(1, 0, 0, ConfiancaAnaliseEpi.Alta);
         await Analisar(handler, camera.Id);
-        await Passar(db, camera, 5);
+        Passar(5);
         analise = SemCapaceteEm(0.4);
         await Analisar(handler, camera.Id);
 
         var cam = await db.Cameras.SingleAsync();
         Assert.Equal(2, cam.NaoAvaliaveisNoDia);
         Assert.Equal(4, cam.AnalisesNoDia);
+    }
+
+    // ---- Limites exatos (Fase 0, 30/11/2026) ----
+    // Fixam o comportamento ATUAL de cada fronteira (>= contra >) com o relógio de teste. Se um destes falhar depois de uma mudança
+    // de regra, a mudança precisa ser deliberada: são os valores que a operação conhece.
+
+    private void Avancar(TimeSpan quanto) => _relogio.Avancar(quanto);
+
+    [Theory]
+    [InlineData(-1, false)]   // 2,999 s: não confirma
+    [InlineData(0, true)]     // 3,000 s: confirma (segundos >= mínimo)
+    public async Task Limite_Confirmacao_ExatamenteNoTempoMinimoConfirma(int msEmRelacaoAoMinimo, bool confirma)
+    {
+        var (db, camera) = await Preparar($"{nameof(Limite_Confirmacao_ExatamenteNoTempoMinimoConfirma)}_{msEmRelacaoAoMinimo}", RegraReal);
+        var telegram = new TelegramFalso();
+        var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
+
+        await Analisar(handler, camera.Id);
+        Avancar(TimeSpan.FromSeconds(camera.PersistenciaCapaceteSegundos) + TimeSpan.FromMilliseconds(msEmRelacaoAoMinimo));
+        var r = await Analisar(handler, camera.Id);
+
+        Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
+        Assert.True(r.Repetida);
+        var o = await db.OcorrenciasEpiCamera.SingleAsync();
+        Assert.Equal(confirma, o.Confirmada);
+        Assert.Equal(confirma, r.AlertaEnviado);
+        Assert.Equal(confirma ? 1 : 0, telegram.Legendas.Count);
+    }
+
+    [Theory]
+    [InlineData(0, true)]     // 60,000 s sem vista: ainda soma na mesma ocorrência (última vista >= agora - 60 s)
+    [InlineData(1, false)]    // 60,001 s: a não confirmada sai da janela e a vista abre outra
+    public async Task Limite_JanelaDeConfirmacao_ExatamenteNaJanelaAindaSoma(int msAlemDaJanela, bool soma)
+    {
+        var (db, camera) = await Preparar($"{nameof(Limite_JanelaDeConfirmacao_ExatamenteNaJanelaAindaSoma)}_{msAlemDaJanela}", RegraReal);
+        var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), new TelegramFalso());
+
+        await Analisar(handler, camera.Id);
+        Avancar(AnalisarQuadroCameraCommandHandler.JanelaMaximaConfirmacao + TimeSpan.FromMilliseconds(msAlemDaJanela));
+        var r = await Analisar(handler, camera.Id);
+
+        Assert.Equal(soma, r.Repetida);
+        Assert.Equal(soma ? 1 : 2, await db.OcorrenciasEpiCamera.CountAsync());
+    }
+
+    [Theory]
+    [InlineData(0, true)]     // 300,000 s desde a última vista: a confirmada absorve a vista (não repetir)
+    [InlineData(1, false)]    // 300,001 s: abre ocorrência nova
+    public async Task Limite_NaoRepetir_ExatamenteNoPrazoAbsorve(int msAlemDoPrazo, bool absorve)
+    {
+        var (db, camera) = await Preparar($"{nameof(Limite_NaoRepetir_ExatamenteNoPrazoAbsorve)}_{msAlemDoPrazo}", RegraReal);
+        Assert.Equal(300, new Camera().NaoRepetirSegundos);   // padrão da câmera
+        Assert.Equal(300, camera.NaoRepetirSegundos);
+        var telegram = new TelegramFalso();
+        var handler = Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram);
+
+        await Analisar(handler, camera.Id);
+        Passar(10);
+        await Analisar(handler, camera.Id);   // confirma e alerta; última vista = agora
+        Assert.True((await db.OcorrenciasEpiCamera.SingleAsync()).Confirmada);
+
+        Avancar(TimeSpan.FromSeconds(camera.NaoRepetirSegundos) + TimeSpan.FromMilliseconds(msAlemDoPrazo));
+        var r = await Analisar(handler, camera.Id);
+
+        Assert.Equal(absorve, r.Repetida);
+        Assert.Equal(absorve ? 1 : 2, await db.OcorrenciasEpiCamera.CountAsync());
+        Assert.False(r.AlertaEnviado);   // absorvida não alerta de novo; a nova nasce não confirmada
+        Assert.Single(telegram.Legendas);
+    }
+
+    [Theory]
+    [InlineData(0, false)]    // exatamente 1 h depois do alerta: ainda bloqueia (AlertaEnviadoEmUtc >= agora - 1 h)
+    [InlineData(1, true)]     // 1 h + 1 tick: alerta de novo
+    public async Task Limite_CotaPorTrabalhador_ExatamenteUmaHoraAindaBloqueia(long ticksAlemDaHora, bool alertaDeNovo)
+    {
+        // A cota vale em qualquer câmera: o primeiro alerta sai em outra câmera, para a vista seguinte abrir ocorrência nova (na mesma
+        // câmera, com exatamente 1 h, ela ainda cairia na ocorrência já alertada, que fica aberta por até 1 h).
+        var (db, camera) = await Preparar($"{nameof(Limite_CotaPorTrabalhador_ExatamenteUmaHoraAindaBloqueia)}_{ticksAlemDaHora}");
+        var outra = new Camera
+        {
+            ObraId = camera.ObraId, Nome = "Portaria",
+            PersistenciaCapaceteSegundos = 0, PersistenciaColeteSegundos = 0, PersistenciaOculosSegundos = 0,
+            ReconhecimentoFacial = true,
+        };
+        var trabalhador = new Trabalhador { ObraId = camera.ObraId, Nome = "João da Silva" };
+        db.AddRange(outra, trabalhador);
+        await db.SaveChangesAsync();
+        var telegram = new TelegramFalso();
+        var handler = Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), telegram, new FacialFalso(() => Reconhecido(trabalhador.Id)));
+
+        var primeiro = await Analisar(handler, outra.Id);
+        Assert.True(primeiro.AlertaEnviado);
+
+        Avancar(AnalisarQuadroCameraCommandHandler.IntervaloAlertasPorTrabalhador + TimeSpan.FromTicks(ticksAlemDaHora));
+        var r = await Analisar(handler, camera.Id);
+
+        Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
+        Assert.False(r.Repetida);
+        Assert.Equal(alertaDeNovo, r.AlertaEnviado);
+        Assert.Equal(alertaDeNovo ? 2 : 1, telegram.Legendas.Count);
+    }
+
+    [Theory]
+    [InlineData(999, false)]    // 0,999 s depois da última análise: ignorado, sem chamar a IA
+    [InlineData(1000, true)]    // 1,000 s: analisa
+    public async Task Limite_IntervaloMinimoEntreAnalises_ExatamenteUmSegundoAnalisa(int ms, bool analisa)
+    {
+        var (db, camera) = await Preparar($"{nameof(Limite_IntervaloMinimoEntreAnalises_ExatamenteUmSegundoAnalisa)}_{ms}");
+        Assert.Equal(TimeSpan.FromSeconds(1), AnalisarQuadroCameraCommandHandler.IntervaloMinimoEntreAnalises);
+        var analisador = new AnalisadorFalso(CenaRegular);
+        var handler = Criar(db, analisador, new TelegramFalso());
+
+        await Analisar(handler, camera.Id);
+        Avancar(TimeSpan.FromMilliseconds(ms));
+        var r = await Analisar(handler, camera.Id);
+
+        Assert.Equal(analisa ? SituacaoQuadro.Limpo : SituacaoQuadro.Ignorado, r.Situacao);
+        Assert.Equal(analisa ? 2 : 1, analisador.Chamadas);
+        Assert.Equal(analisa ? 2 : 1, (await db.Cameras.SingleAsync()).TotalAnalises);
+    }
+
+    [Theory]
+    [InlineData(2, 59, 59, 999, false)]   // 23:59:59,999 em Brasília: ainda conta no dia anterior
+    [InlineData(3, 0, 0, 0, true)]        // 00:00 em Brasília: zera os contadores do dia
+    public async Task Limite_ViradaDoDiaDoConsumo_TresDaManhaUtcZeraOsContadores(int h, int min, int s, int ms, bool virou)
+    {
+        _relogio.Definir(new DateTimeOffset(2026, 11, 30, h, min, s, ms, TimeSpan.Zero));
+        var ontem = new DateTime(2026, 11, 29);
+        var (db, camera) = await Preparar($"{nameof(Limite_ViradaDoDiaDoConsumo_TresDaManhaUtcZeraOsContadores)}_{h}", c =>
+        {
+            c.DiaDoConsumo = ontem;
+            c.AnalisesNoDia = 9;
+            c.TokensEntradaNoDia = 900;
+            c.TokensSaidaNoDia = 90;
+            c.TotalTokensEntrada = 5000;
+        });
+        var analise = new ResultadoAnaliseEpi(1, 0, 0, ConfiancaAnaliseEpi.Alta, Uso: new UsoIa(100, 10));
+
+        await Analisar(Criar(db, new AnalisadorFalso(() => analise), new TelegramFalso()), camera.Id);
+
+        var lida = await db.Cameras.SingleAsync();
+        Assert.Equal(virou ? new DateTime(2026, 11, 30) : ontem, lida.DiaDoConsumo);
+        Assert.Equal(virou ? (1, 100, 10) : (10, 1000, 100), (lida.AnalisesNoDia, lida.TokensEntradaNoDia, lida.TokensSaidaNoDia));
+        Assert.Equal(5100, lida.TotalTokensEntrada);   // o total nunca zera
+    }
+
+    // ---------- Fase 0: reconhecimento facial por câmera ----------
+
+    private static void FacialDesligado(Camera c) => c.ReconhecimentoFacial = false;
+
+    [Fact]
+    public void CameraNova_NasceComFacialDesligadoEIntervaloDeEnvioDe10s()
+    {
+        var camera = new Camera();
+        Assert.False(camera.ReconhecimentoFacial);
+        Assert.Equal(10, camera.IntervaloEnvioSegundos);
+        Assert.Equal(10, CameraIpRegras.IntervaloEnvioPadraoSegundos);
+        Assert.Null(camera.TetoAnalisesDia);
+    }
+
+    [Fact]
+    public async Task FacialDesligado_UmaPessoa_NaoChamaFacialNemMesmaPosicao_OcorrenciaEAlertaSemNome()
+    {
+        var (db, camera) = await Preparar(nameof(FacialDesligado_UmaPessoa_NaoChamaFacialNemMesmaPosicao_OcorrenciaEAlertaSemNome), FacialDesligado);
+        var trabalhador = new Trabalhador { ObraId = camera.ObraId, Nome = "João da Silva" };
+        // Ocorrência de João, reconhecido há 10 s na MESMA posição: com o facial ligado, a vista seguinte seria dele.
+        var anterior = new OcorrenciaEpiCamera
+        {
+            CameraId = camera.Id, ObraId = camera.ObraId, Foto = Jpeg, PessoasNaCena = 1, SemCapacete = 1,
+            RecebidaEmUtc = Agora.AddSeconds(-10), CapturadaEmUtc = Agora.AddSeconds(-10), UltimaVezEmUtc = Agora.AddSeconds(-10),
+            TrabalhadorId = trabalhador.Id, IdentificadoPorRosto = true, PosicaoX = 0.4, PosicaoY = 0.30,
+        };
+        db.AddRange(trabalhador, anterior);
+        await db.SaveChangesAsync();
+        var telegram = new TelegramFalso();
+        var facial = new FacialFalso(() => Reconhecido(trabalhador.Id)) { RostosDaCena = () => new[] { RostoEm(0.4, 0.31, trabalhador.Id) } };
+
+        var r = await Criar(db, new AnalisadorFalso(() => SemCapaceteEm(0.4)), telegram, facial)
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
+
+        Assert.Equal(0, facial.Chamadas);
+        Assert.Equal(0, facial.ChamadasCena);
+        Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
+        Assert.Null(r.TrabalhadorId);
+        Assert.Null(r.TrabalhadorNome);
+        Assert.True(r.AlertaEnviado);
+        var nova = await db.OcorrenciasEpiCamera.SingleAsync(o => o.Id != anterior.Id);
+        Assert.Null(nova.TrabalhadorId);
+        Assert.False(nova.IdentificadoPorRosto);
+        Assert.Null(nova.ConfiancaIdentificacao);
+        var legenda = Assert.Single(telegram.Legendas);
+        Assert.EndsWith("Trabalhador não identificado", legenda);
+        Assert.DoesNotContain("João", legenda);
+    }
+
+    [Fact]
+    public async Task FacialDesligado_VariasPessoas_UmaOcorrenciaSemTrabalhadorEAlertaSemNomes()
+    {
+        var (db, camera) = await Preparar(nameof(FacialDesligado_VariasPessoas_UmaOcorrenciaSemTrabalhadorEAlertaSemNomes), FacialDesligado);
+        var joao = new Trabalhador { ObraId = camera.ObraId, Nome = "João da Silva" };
+        var pedro = new Trabalhador { ObraId = camera.ObraId, Nome = "Pedro Souza" };
+        db.AddRange(joao, pedro);
+        await db.SaveChangesAsync();
+        var telegram = new TelegramFalso();
+        var facial = new FacialFalso(() => Reconhecido(joao.Id))
+        {
+            RostosDaCena = () => new[] { RostoEm(0.75, 0.31, pedro.Id), RostoEm(0.25, 0.31, joao.Id) },
+        };
+
+        var r = await Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, facial)
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
+
+        Assert.Equal(0, facial.Chamadas);
+        Assert.Equal(0, facial.ChamadasCena);
+        Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
+        Assert.Null(r.TrabalhadorId);
+        Assert.Null(r.TrabalhadorNome);
+        var ocorrencia = await db.OcorrenciasEpiCamera.SingleAsync();
+        Assert.Null(ocorrencia.TrabalhadorId);
+        Assert.False(ocorrencia.IdentificadoPorRosto);
+        Assert.Equal((2, 1, 1), (ocorrencia.PessoasNaCena, ocorrencia.SemCapacete, ocorrencia.SemColete));
+        var legenda = Assert.Single(telegram.Legendas);
+        Assert.Contains("Não identificados: 2", legenda);
+        Assert.DoesNotContain("João", legenda);
+        Assert.DoesNotContain("Pedro", legenda);
+    }
+
+    [Fact]
+    public async Task FacialDesligado_CorDoCapaceteDiferenteDaFuncao_NaoIdentificaNemGeraAviso()
+    {
+        var (db, camera) = await Preparar(nameof(FacialDesligado_CorDoCapaceteDiferenteDaFuncao_NaoIdentificaNemGeraAviso), FacialDesligado);
+        var trabalhador = await ComFuncaoDeCor(db, camera, CorCapacete.Amarelo);
+        var facial = new FacialFalso(() => Reconhecido(trabalhador.Id));
+
+        var r = await Criar(db, new AnalisadorFalso(() => UmaPessoaComCor(CorCapacete.Azul)), new TelegramFalso(), facial)
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
+
+        Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
+        Assert.Equal(0, facial.Chamadas);
+        Assert.Empty(await db.OcorrenciasEpiCamera.ToListAsync());
+        // Nem a reserva da identificação "só de cor" é gravada.
+        Assert.Null((await db.Cameras.SingleAsync()).UltimaIdentificacaoSoCorEmUtc);
+    }
+
+    [Fact]
+    public async Task FacialLigado_MantemAIdentificacaoPeloRosto()
+    {
+        var (db, camera) = await Preparar(nameof(FacialLigado_MantemAIdentificacaoPeloRosto), c => c.ReconhecimentoFacial = true);
+        var trabalhador = new Trabalhador { ObraId = camera.ObraId, Nome = "João da Silva" };
+        db.Add(trabalhador);
+        await db.SaveChangesAsync();
+        var facial = new FacialFalso(() => Reconhecido(trabalhador.Id));
+
+        var r = await Criar(db, new AnalisadorFalso(UmaPessoaSemCapacete), new TelegramFalso(), facial)
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
+
+        Assert.Equal(1, facial.Chamadas);
+        Assert.Equal(trabalhador.Id, r.TrabalhadorId);
+        Assert.True((await db.OcorrenciasEpiCamera.SingleAsync()).IdentificadoPorRosto);
+    }
+
+    // Facial desligado com a regra real (3 s): a mesma cena de várias pessoas ao longo de três vistas é UMA ocorrência sem
+    // trabalhador. A 1ª vista não alerta (não confirmada), a 2ª (T+3 s) confirma e alerta uma vez e a 3ª (T+10 s) só soma
+    // (Repetida), sem nova legenda.
+    [Fact]
+    public async Task FacialDesligado_VariasPessoasEmTresVistas_ConfirmaNaSegundaEAlertaUmaUnicaVez()
+    {
+        var (db, camera) = await Preparar(nameof(FacialDesligado_VariasPessoasEmTresVistas_ConfirmaNaSegundaEAlertaUmaUnicaVez), c =>
+        {
+            RegraReal(c);
+            FacialDesligado(c);
+        });
+        var telegram = new TelegramFalso();
+        var facial = new FacialFalso(NaoReconhecido);
+        var handler = Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, facial);
+
+        var r1 = await Analisar(handler, camera.Id);
+        Assert.False(r1.AlertaEnviado);
+        Assert.Empty(telegram.Legendas);
+
+        Passar(3);
+        var r2 = await Analisar(handler, camera.Id);
+        Assert.True(r2.AlertaEnviado);
+        var legenda = Assert.Single(telegram.Legendas);
+        Assert.Contains("Não identificados: 2", legenda);
+
+        Passar(7);
+        var r3 = await Analisar(handler, camera.Id);
+        Assert.True(r3.Repetida);
+        Assert.False(r3.AlertaEnviado);
+        Assert.Single(telegram.Legendas);
+
+        var o = await db.OcorrenciasEpiCamera.SingleAsync();
+        Assert.Null(o.TrabalhadorId);
+        Assert.False(o.IdentificadoPorRosto);
+        Assert.True(o.Confirmada);
+        Assert.True(o.AlertaEnviado);
+        Assert.Equal(3, o.VezesVista);
+        Assert.All(new[] { r1, r2, r3 }, r => Assert.Null(r.TrabalhadorId));
+        Assert.Equal(0, facial.Chamadas + facial.ChamadasCena);
+    }
+
+    // Facial ligado, cena com várias pessoas: a 1ª vista não reconhece ninguém, confirma (tempo mínimo 0) e alerta sem nomes. Na
+    // 2ª vista (+10 s) a pessoa na MESMA posição é reconhecida. Esperado: no máximo um alerta por pessoa.
+    // POSSÍVEL DEFEITO (30/11/2026, não corrigido aqui): hoje saem DUAS legendas. A fusão "sem nome -> trabalhador" só aceita
+    // ocorrência sem nome de uma pessoa só (PessoasNaCena <= 1, ObterOuCriarOcorrenciaAsync); a da 1ª vista tem PessoasNaCena = 2,
+    // então João ganha ocorrência nova, confirmada e ainda sem alerta, e é alertado de novo pelo nome. A outra pessoa (0,75) também
+    // ganha ocorrência sem nome nova (a do grupo guardou só a posição 0,25); ela só não alerta porque o intervalo da câmera (30 min)
+    // segura; com intervalo 0 seriam três legendas. Decidir a regra antes de tirar o Skip.
+    [Fact(Skip = "Possível defeito: cena com várias pessoas, o rosto reconhecido depois do alerta sem nome gera 2º alerta para a mesma pessoa (fusão só vale para ocorrência de uma pessoa). Ver comentário do teste.")]
+    public async Task Fusao_VariasPessoas_ReconhecidoDepoisDoAlertaSemNome_NoMaximoUmAlertaPorPessoa()
+    {
+        var (db, camera) = await Preparar(nameof(Fusao_VariasPessoas_ReconhecidoDepoisDoAlertaSemNome_NoMaximoUmAlertaPorPessoa));
+        var joao = new Trabalhador { ObraId = camera.ObraId, Nome = "João da Silva" };
+        db.Add(joao);
+        await db.SaveChangesAsync();
+        var telegram = new TelegramFalso();
+        var reconhecer = false;
+        var facial = new FacialFalso(NaoReconhecido)
+        {
+            RostosDaCena = () => new[] { RostoEm(0.25, 0.31, reconhecer ? joao.Id : null), RostoEm(0.75, 0.31, null) },
+        };
+        var handler = Criar(db, new AnalisadorFalso(DuasPessoasIrregulares), telegram, facial);
+
+        var r1 = await Analisar(handler, camera.Id);
+        Assert.True(r1.AlertaEnviado);
+        Assert.Single(telegram.Legendas);
+
+        Passar(10);
+        reconhecer = true;
+        await Analisar(handler, camera.Id);
+
+        Assert.Single(telegram.Legendas);
+    }
+
+    // ---------- Fase 0: teto diário por câmera ----------
+
+    private AnalisarQuadroCameraCommandHandler CriarComTeto(SstDbContext db, IAnalisadorEpiImagem analisador, ITelegramResumoService telegram,
+        int analisesPorCamera, long tokensPorCamera = 0)
+        => new(db, analisador, telegram, new FacialFalso(NaoReconhecido), NullLogger<AnalisarQuadroCameraCommandHandler>.Instance, _relogio,
+            Options.Create(new TetoDiarioCameraOpcoes { AnalisesPorCamera = analisesPorCamera, TokensPorCamera = tokensPorCamera }));
+
+    [Fact]
+    public void Teto_PadraoGlobalE2000AnalisesESemTetoDeTokens()
+    {
+        var opcoes = new TetoDiarioCameraOpcoes();
+        Assert.Equal(2000, opcoes.AnalisesPorCamera);
+        Assert.Equal(0, opcoes.TokensPorCamera);
+        Assert.Equal("Cameras:TetoDiario", TetoDiarioCameraOpcoes.Secao);
+    }
+
+    [Fact]
+    public async Task Teto_NAnalisesPassam_ASeguinteDevolveLimiteDiarioSemChamarAIaEAvisaUmaVez()
+    {
+        var (db, camera) = await Preparar(nameof(Teto_NAnalisesPassam_ASeguinteDevolveLimiteDiarioSemChamarAIaEAvisaUmaVez));
+        var analisador = new AnalisadorFalso(SemCapacete);
+        var telegram = new TelegramFalso();
+        var handler = CriarComTeto(db, analisador, telegram, analisesPorCamera: 3);
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(SituacaoQuadro.Ocorrencia, (await Analisar(handler, camera.Id)).Situacao);
+            Passar(10);
+        }
+        var ocorrenciaAntes = await db.OcorrenciasEpiCamera.AsNoTracking().SingleAsync();
+
+        var r = await Analisar(handler, camera.Id);
+        Passar(10);
+        var r2 = await Analisar(handler, camera.Id);
+
+        Assert.Equal(SituacaoQuadro.LimiteDiario, r.Situacao);
+        Assert.Equal("limite_diario", r.Situacao);
+        Assert.Null(r.OcorrenciaId);
+        Assert.False(r.AlertaEnviado);
+        Assert.Equal(SituacaoQuadro.LimiteDiario, r2.Situacao);
+        Assert.Equal(3, analisador.Chamadas);
+        // Nenhuma ocorrência nova e a já confirmada (com alerta enviado) não muda.
+        var ocorrenciaDepois = await db.OcorrenciasEpiCamera.AsNoTracking().SingleAsync();
+        Assert.Equal(ocorrenciaAntes.VezesVista, ocorrenciaDepois.VezesVista);
+        Assert.Equal(ocorrenciaAntes.UltimaVezEmUtc, ocorrenciaDepois.UltimaVezEmUtc);
+        Assert.True(ocorrenciaDepois.AlertaEnviado);
+        Assert.Single(telegram.Legendas);
+        var lida = await db.Cameras.AsNoTracking().SingleAsync();
+        Assert.Equal(3, lida.AnalisesNoDia);
+        Assert.Equal(3, lida.TotalAnalises);
+        Assert.Equal(Agora.AddSeconds(-10), lida.TetoDiarioAtingidoEmUtc);
+        // Um único aviso, em português simples e sem dado pessoal.
+        var aviso = Assert.Single(telegram.Textos);
+        Assert.Contains("Betoneira", aviso);
+        Assert.Contains("Beira Rio", aviso);
+        Assert.Contains("3 análises por dia", aviso);
+        Assert.Contains("volta amanhã às 00:00", aviso);
+    }
+
+    [Fact]
+    public async Task Teto_AvisoDoDiaJaEnviado_NaoAvisaDeNovo()
+    {
+        var hoje = TetoDiarioCameraRegras.DiaEmBrasilia(Agora);
+        var (db, camera) = await Preparar(nameof(Teto_AvisoDoDiaJaEnviado_NaoAvisaDeNovo), c =>
+        {
+            c.DiaDoConsumo = hoje;
+            c.AnalisesNoDia = 5;
+            c.TetoDiarioAtingidoEmUtc = Agora.AddHours(-1); // outra réplica já avisou hoje
+        });
+        var telegram = new TelegramFalso();
+
+        var r = await Analisar(CriarComTeto(db, new AnalisadorFalso(CenaRegular), telegram, analisesPorCamera: 5), camera.Id);
+
+        Assert.Equal(SituacaoQuadro.LimiteDiario, r.Situacao);
+        Assert.Empty(telegram.Textos);
+        Assert.Equal(Agora.AddHours(-1), (await db.Cameras.AsNoTracking().SingleAsync()).TetoDiarioAtingidoEmUtc);
+    }
+
+    [Fact]
+    public async Task Teto_ConflitoAoMarcarOAviso_QuemPerdeNaoAvisa()
+    {
+        var interceptor = new ConflitoNaCameraInterceptor(nameof(Camera.TetoDiarioAtingidoEmUtc)) { Armado = true };
+        var hoje = TetoDiarioCameraRegras.DiaEmBrasilia(Agora);
+        var (db, camera) = await Preparar(nameof(Teto_ConflitoAoMarcarOAviso_QuemPerdeNaoAvisa), c =>
+        {
+            c.DiaDoConsumo = hoje;
+            c.AnalisesNoDia = 2;
+        }, interceptor);
+        var analisador = new AnalisadorFalso(CenaRegular);
+        var telegram = new TelegramFalso();
+
+        var r = await Analisar(CriarComTeto(db, analisador, telegram, analisesPorCamera: 2), camera.Id);
+
+        Assert.Equal(SituacaoQuadro.LimiteDiario, r.Situacao);
+        Assert.Empty(telegram.Textos);
+        Assert.Equal(0, analisador.Chamadas);
+    }
+
+    [Fact]
+    public async Task Teto_AviradaDoDiaAsTresDaManhaUtc_ZeraOContadorEAAnaliseVolta()
+    {
+        // 02:59:59 UTC = 23:59:59 de 29/11 em Brasília: o dia ainda é o do teto atingido.
+        _relogio.Definir(new DateTimeOffset(2026, 11, 30, 2, 59, 59, TimeSpan.Zero));
+        var (db, camera) = await Preparar(nameof(Teto_AviradaDoDiaAsTresDaManhaUtc_ZeraOContadorEAAnaliseVolta), c =>
+        {
+            c.DiaDoConsumo = new DateTime(2026, 11, 29);
+            c.AnalisesNoDia = 2;
+            c.TetoDiarioAtingidoEmUtc = new DateTime(2026, 11, 30, 1, 0, 0, DateTimeKind.Utc); // 22:00 de 29/11 em Brasília
+        });
+        var analisador = new AnalisadorFalso(CenaRegular);
+        var telegram = new TelegramFalso();
+        var handler = CriarComTeto(db, analisador, telegram, analisesPorCamera: 2);
+
+        var antes = await Analisar(handler, camera.Id);
+        _relogio.Definir(new DateTimeOffset(2026, 11, 30, 3, 0, 0, TimeSpan.Zero));
+        var depois = await Analisar(handler, camera.Id);
+
+        Assert.Equal(SituacaoQuadro.LimiteDiario, antes.Situacao);
+        Assert.Equal(SituacaoQuadro.Limpo, depois.Situacao);
+        Assert.Equal(1, analisador.Chamadas);
+        Assert.Empty(telegram.Textos);
+        var lida = await db.Cameras.AsNoTracking().SingleAsync();
+        Assert.Equal(new DateTime(2026, 11, 30), lida.DiaDoConsumo);
+        Assert.Equal(1, lida.AnalisesNoDia);
+    }
+
+    [Theory]
+    [InlineData(1, 100, false)]   // teto próprio 1 sobrepõe o global 100: a segunda análise já para
+    [InlineData(5, 1, true)]      // teto próprio 5 sobrepõe o global 1: a segunda análise passa
+    public async Task Teto_DaCameraSobrepoeOGlobal(int tetoDaCamera, int global, bool segundaAnalisa)
+    {
+        var (db, camera) = await Preparar($"{nameof(Teto_DaCameraSobrepoeOGlobal)}_{tetoDaCamera}", c => c.TetoAnalisesDia = tetoDaCamera);
+        var analisador = new AnalisadorFalso(CenaRegular);
+        var handler = CriarComTeto(db, analisador, new TelegramFalso(), analisesPorCamera: global);
+
+        await Analisar(handler, camera.Id);
+        Passar(10);
+        var r = await Analisar(handler, camera.Id);
+
+        Assert.Equal(segundaAnalisa ? SituacaoQuadro.Limpo : SituacaoQuadro.LimiteDiario, r.Situacao);
+        Assert.Equal(segundaAnalisa ? 2 : 1, analisador.Chamadas);
+    }
+
+    [Fact]
+    public async Task Teto_GlobalZero_SemTetoDeAnalises()
+    {
+        var hoje = TetoDiarioCameraRegras.DiaEmBrasilia(Agora);
+        var (db, camera) = await Preparar(nameof(Teto_GlobalZero_SemTetoDeAnalises), c => { c.DiaDoConsumo = hoje; c.AnalisesNoDia = 50_000; });
+        var analisador = new AnalisadorFalso(CenaRegular);
+
+        var r = await Analisar(CriarComTeto(db, analisador, new TelegramFalso(), analisesPorCamera: 0), camera.Id);
+
+        Assert.Equal(SituacaoQuadro.Limpo, r.Situacao);
+        Assert.Equal(1, analisador.Chamadas);
+    }
+
+    [Fact]
+    public async Task Teto_PorTokens_ParaQuandoOConsumoDoDiaAtingeOLimite()
+    {
+        var (db, camera) = await Preparar(nameof(Teto_PorTokens_ParaQuandoOConsumoDoDiaAtingeOLimite));
+        var analisador = new AnalisadorFalso(() => new ResultadoAnaliseEpi(1, 0, 0, ConfiancaAnaliseEpi.Alta, Uso: new UsoIa(600, 100)));
+        var telegram = new TelegramFalso();
+        var handler = CriarComTeto(db, analisador, telegram, analisesPorCamera: 0, tokensPorCamera: 1000);
+
+        var r1 = await Analisar(handler, camera.Id);   // 700 tokens no dia
+        Passar(10);
+        var r2 = await Analisar(handler, camera.Id);   // 1.400 tokens no dia
+        Passar(10);
+        var r3 = await Analisar(handler, camera.Id);
+
+        Assert.Equal((SituacaoQuadro.Limpo, SituacaoQuadro.Limpo, SituacaoQuadro.LimiteDiario), (r1.Situacao, r2.Situacao, r3.Situacao));
+        Assert.Equal(2, analisador.Chamadas);
+        Assert.Contains("1.000 tokens por dia", Assert.Single(telegram.Textos));
+    }
+
+    [Fact]
+    public async Task Teto_FalhasDaIaContamNoTeto()
+    {
+        var (db, camera) = await Preparar(nameof(Teto_FalhasDaIaContamNoTeto));
+        var analisador = new AnalisadorFalso(() => throw new HttpRequestException("IA fora do ar"));
+        var handler = CriarComTeto(db, analisador, new TelegramFalso(), analisesPorCamera: 2);
+
+        var r1 = await Analisar(handler, camera.Id);
+        Passar(10);
+        var r2 = await Analisar(handler, camera.Id);
+        Passar(10);
+        var r3 = await Analisar(handler, camera.Id);
+
+        Assert.Equal((SituacaoQuadro.Falha, SituacaoQuadro.Falha, SituacaoQuadro.LimiteDiario), (r1.Situacao, r2.Situacao, r3.Situacao));
+        Assert.Equal(2, analisador.Chamadas);
+        Assert.Equal(2, (await db.Cameras.AsNoTracking().SingleAsync()).AnalisesNoDia);
+    }
+
+    // Falha do Telegram no aviso do teto (recusa ou exceção): o quadro devolve limite_diario sem exceção, a marca do dia fica
+    // gravada e o aviso não é tentado de novo no mesmo dia (no máximo um aviso por câmera por dia, mesmo que ele tenha falhado).
+    [Theory]
+    [InlineData(false)]   // o Telegram devolve false
+    [InlineData(true)]    // o Telegram lança HttpRequestException
+    public async Task Teto_FalhaDoTelegramNoAviso_DevolveLimiteDiarioEMarcaODiaSemTentarDeNovo(bool lancar)
+    {
+        var (db, camera) = await Preparar($"{nameof(Teto_FalhaDoTelegramNoAviso_DevolveLimiteDiarioEMarcaODiaSemTentarDeNovo)}_{lancar}");
+        var analisador = new AnalisadorFalso(CenaRegular);
+        var telegram = new TelegramFalso
+        {
+            ResultadoTexto = false,
+            LancarNoTexto = lancar ? new HttpRequestException("Telegram fora do ar") : null,
+        };
+        var handler = CriarComTeto(db, analisador, telegram, analisesPorCamera: 1);
+
+        var r1 = await Analisar(handler, camera.Id);
+        Passar(10);
+        var r2 = await Analisar(handler, camera.Id);
+        var marcadoEm = Agora;
+        Assert.Single(telegram.Textos);
+
+        Passar(10);
+        var r3 = await Analisar(handler, camera.Id);
+
+        Assert.Equal((SituacaoQuadro.Limpo, SituacaoQuadro.LimiteDiario, SituacaoQuadro.LimiteDiario), (r1.Situacao, r2.Situacao, r3.Situacao));
+        Assert.Equal(1, analisador.Chamadas);
+        Assert.Single(telegram.Textos);
+        Assert.Equal(marcadoEm, (await db.Cameras.AsNoTracking().SingleAsync()).TetoDiarioAtingidoEmUtc);
+    }
+
+    // Marca do aviso é de ONTEM e o teto de HOJE foi atingido: a marca não vale para hoje, então sai um aviso e ela passa a agora.
+    [Fact]
+    public async Task Teto_MarcaDeOntemETetoDeHojeAtingido_AvisaUmaVezEAtualizaAMarca()
+    {
+        var hoje = TetoDiarioCameraRegras.DiaEmBrasilia(Agora);
+        var ontem = Agora.AddDays(-1);
+        var (db, camera) = await Preparar(nameof(Teto_MarcaDeOntemETetoDeHojeAtingido_AvisaUmaVezEAtualizaAMarca), c =>
+        {
+            c.DiaDoConsumo = hoje;
+            c.AnalisesNoDia = 5;
+            c.TetoDiarioAtingidoEmUtc = ontem;
+        });
+        var analisador = new AnalisadorFalso(CenaRegular);
+        var telegram = new TelegramFalso();
+
+        var r = await Analisar(CriarComTeto(db, analisador, telegram, analisesPorCamera: 5), camera.Id);
+
+        Assert.Equal(SituacaoQuadro.LimiteDiario, r.Situacao);
+        Assert.Equal(0, analisador.Chamadas);
+        Assert.Contains("5 análises por dia", Assert.Single(telegram.Textos));
+        Assert.Equal(Agora, (await db.Cameras.AsNoTracking().SingleAsync()).TetoDiarioAtingidoEmUtc);
+    }
+
+    // ---------- Fase 0: grupo do Telegram das câmeras não configurado ----------
+
+    // Conta as gravações que marcaram alguma ocorrência como "alerta enviado" (a reserva do envio).
+    private sealed class ReservaDeAlertaObservada : SaveChangesInterceptor
+    {
+        public int Reservas { get; private set; }
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context!.ChangeTracker.Entries<OcorrenciaEpiCamera>().Any(e => e.Entity.AlertaEnviado))
+                Reservas++;
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]   // uma pessoa
+    [InlineData(true)]    // cena com várias pessoas
+    public async Task SemGrupoDasCameras_GravaOcorrenciaSemAlertaESemReserva(bool variasPessoas)
+    {
+        var observador = new ReservaDeAlertaObservada();
+        var (db, camera) = await Preparar($"{nameof(SemGrupoDasCameras_GravaOcorrenciaSemAlertaESemReserva)}_{variasPessoas}", null, observador);
+        var telegram = new TelegramFalso { AlertasCameraConfigurados = false };
+
+        var r = await Criar(db, new AnalisadorFalso(variasPessoas ? DuasPessoasIrregulares : UmaPessoaSemCapacete), telegram)
+            .Handle(new AnalisarQuadroCameraCommand(camera.Id, Jpeg, Agora), default);
+
+        Assert.Equal(SituacaoQuadro.Ocorrencia, r.Situacao);
+        Assert.False(r.AlertaEnviado);
+        var ocorrencia = await db.OcorrenciasEpiCamera.AsNoTracking().SingleAsync();
+        Assert.False(ocorrencia.AlertaEnviado);
+        Assert.Null(ocorrencia.AlertaEnviadoEmUtc);
+        Assert.Empty(telegram.Legendas);
+        Assert.Equal(0, observador.Reservas);
+        Assert.Null((await db.Cameras.AsNoTracking().SingleAsync()).UltimoAlertaEmUtc);
     }
 }

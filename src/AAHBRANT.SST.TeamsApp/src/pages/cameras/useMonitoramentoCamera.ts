@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type ResultadoQuadro } from '../../lib/api';
 import { ehSoAvisoDeCor } from './rotulosOcorrencia';
+import { mensagemDaSituacao } from './regrasTetoDiario';
 import { ALTURA_AMOSTRA, LARGURA_AMOSTRA, houveMovimento, paraCinza } from './detectorMovimento';
 
 // Sem intervalo entre análises (decisão do usuário em 09/11/2026): havendo movimento, o próximo quadro sai
@@ -150,12 +151,15 @@ export function useMonitoramentoCamera(cameraId: string) {
       // Aviso de cor do capacete não é irregularidade: não entra na contagem nem na lista de ocorrências.
       const soAvisoCor = ehSoAvisoDeCor(resultado);
       setUltimaAnalise(analise);
+      // Teto diário atingido: o servidor não analisou o quadro, então não conta como análise nem como falha.
+      // O aviso aparece na última análise (mensagemDaSituacao); situação desconhecida nunca vira "ok".
+      if (resultado.situacao === 'limite_diario') return;
       setContadores((c) => ({
         analises: c.analises + 1,
         // Repetição somada a uma ocorrência já aberta não conta como ocorrência nova.
         ocorrencias: c.ocorrencias + (resultado.situacao === 'ocorrencia' && !resultado.repetida && !soAvisoCor ? 1 : 0),
         alertas: c.alertas + (resultado.alertaEnviado ? 1 : 0),
-        falhas: c.falhas + (resultado.situacao === 'falha' ? 1 : 0),
+        falhas: c.falhas + (mensagemDaSituacao(resultado.situacao) ? 1 : 0),
       }));
       // A mesma ocorrência vista de novo sobe para o topo da lista em vez de aparecer duas vezes.
       if (resultado.situacao === 'ocorrencia' && !soAvisoCor)

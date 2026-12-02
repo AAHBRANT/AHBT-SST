@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Infrastructure.Persistencia;
@@ -10,6 +11,7 @@ public class CamerasPersistenciaTests
 {
     internal static SstDbContext CriarDb(string nomeBanco, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null)
     {
+        ChavesCpfDeTeste.Configurar(); // a foto da ocorrência e o quadro ao vivo são cifrados com a chave das fotos
         var builder = new DbContextOptionsBuilder<SstDbContext>().UseInMemoryDatabase(nomeBanco);
         if (interceptor is not null) builder.AddInterceptors(interceptor);
         var options = builder.Options;

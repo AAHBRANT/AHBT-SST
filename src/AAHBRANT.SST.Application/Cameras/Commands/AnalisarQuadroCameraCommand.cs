@@ -6,6 +6,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AAHBRANT.SST.Application.Cameras.Commands;
 
@@ -21,6 +22,7 @@ public record AnalisarQuadroCameraCommand(Guid CameraId, byte[] Imagem, DateTime
 // opcionais): pessoas cujo item não foi julgado porque a parte do corpo não aparece; nunca geram ocorrência sozinhos.
 // SemOculos/OculosNaoAvaliavel: o mesmo para óculos de proteção (SemOculos é irregularidade igual a capacete/colete).
 // AvisoCorCapacete: a ocorrência é só de cor do capacete diferente da função (gravidade menor, sem Telegram).
+// Situacao "limite_diario": o teto do dia da câmera foi atingido; a IA não foi chamada e nada foi gravado.
 public record ResultadoQuadroDto(string Situacao, Guid? OcorrenciaId, bool AlertaEnviado, int Pessoas, int SemCapacete, int SemColete,
     Guid? TrabalhadorId = null, string? TrabalhadorNome = null, bool Repetida = false,
     int CapaceteNaoAvaliavel = 0, int ColeteNaoAvaliavel = 0,
@@ -32,6 +34,7 @@ public static class SituacaoQuadro
     public const string Limpo = "limpo";           // analisado, sem irregularidade; foto descartada
     public const string Ocorrencia = "ocorrencia"; // irregularidade gravada
     public const string Falha = "falha";           // a IA não conseguiu analisar; nada gravado
+    public const string LimiteDiario = "limite_diario"; // teto diário da câmera atingido; a IA não foi chamada, nada gravado
 }
 
 public class AnalisarQuadroCameraCommandValidator : AbstractValidator<AnalisarQuadroCameraCommand>
@@ -102,6 +105,12 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
     private readonly IAutenticacaoFacialService _facial;
     private readonly ILogger<AnalisarQuadroCameraCommandHandler> _logger;
 
+    // Relógio injetado (TimeProvider.System em produção): permite testar os limites exatos das janelas sem dormir.
+    private readonly TimeProvider _relogio;
+
+    // Teto diário de análises/tokens por câmera (Cameras:TetoDiario). Sem a seção configurada valem os padrões.
+    private readonly TetoDiarioCameraOpcoes _teto;
+
     // Ocorrências abertas pela vista em andamento (o handler é transiente: uma instância por análise). Servem para tirá-las do
     // rastreamento se a gravação conflitar e a vista precisar ser reaplicada, sem abrir a mesma ocorrência duas vezes.
     private readonly List<OcorrenciaEpiCamera> _novasNaVista = new();
@@ -111,13 +120,17 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
         IAnalisadorEpiImagem analisador,
         ITelegramResumoService telegram,
         IAutenticacaoFacialService facial,
-        ILogger<AnalisarQuadroCameraCommandHandler> logger)
+        ILogger<AnalisarQuadroCameraCommandHandler> logger,
+        TimeProvider relogio,
+        IOptions<TetoDiarioCameraOpcoes>? teto = null)
     {
         _db = db;
         _analisador = analisador;
         _telegram = telegram;
         _facial = facial;
         _logger = logger;
+        _relogio = relogio;
+        _teto = teto?.Value ?? new TetoDiarioCameraOpcoes();
     }
 
     private sealed record Identificado(Guid Id, string Nome, double? Confianca);
@@ -130,15 +143,33 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
         if (!camera.Habilitada)
             throw new InvalidOperationException("Esta câmera está com o monitoramento desligado.");
 
-        var agora = DateTime.UtcNow;
+        var agora = _relogio.GetUtcNow().UtcDateTime;
         if (camera.UltimaAnaliseEmUtc is { } ultima && agora - ultima < IntervaloMinimoEntreAnalises)
             return new ResultadoQuadroDto(SituacaoQuadro.Ignorado, null, false, 0, 0, 0);
 
+        // Contadores do dia (data em Brasília): zeram na primeira análise do dia seguinte (00:00 em Brasília, 03:00 UTC).
+        var hoje = TetoDiarioCameraRegras.DiaEmBrasilia(agora);
+        if (camera.DiaDoConsumo != hoje)
+        {
+            camera.DiaDoConsumo = hoje;
+            camera.AnalisesNoDia = 0;
+            camera.TokensEntradaNoDia = 0;
+            camera.TokensSaidaNoDia = 0;
+            camera.NaoAvaliaveisNoDia = 0;
+        }
+
+        // Teto diário (análises da câmera ou o global; tokens): atingido, a IA não é chamada e nada é gravado.
+        var tetoAnalises = TetoDiarioCameraRegras.AnalisesEfetivas(camera.TetoAnalisesDia, _teto);
+        if (TetoDiarioCameraRegras.Atingido(camera.AnalisesNoDia, camera.TokensEntradaNoDia + camera.TokensSaidaNoDia, tetoAnalises, _teto))
+            return await LimiteDiarioAtingidoAsync(camera, agora, tetoAnalises);
+
         // Gravado antes de chamar a IA: um segundo envio em paralelo já encontra o teto aplicado.
-        // Também conta a análise. Dois quadros simultâneos da mesma câmera disputam a versão da linha:
-        // o perdedor é tratado como "ignorado", não como erro.
+        // Também conta a análise, no total e no dia (inclusive as que vão falhar na IA). Dois quadros simultâneos da mesma câmera
+        // disputam a versão da linha: o perdedor é tratado como "ignorado", não como erro. É essa disputa que torna o teto diário
+        // exato entre réplicas: só segue para a IA quem conseguiu gravar o contador.
         camera.UltimaAnaliseEmUtc = agora;
         camera.TotalAnalises++;
+        camera.AnalisesNoDia++;
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -160,7 +191,11 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
         }
 
         var irregular = analise.SemCapacete > 0 || analise.SemColete > 0 || analise.SemOculos > 0;
-        var corParaConferir = analise.Detalhe is { Count: > 0 } d0 && d0.Any(p => p.CorCapaceteVista is not null);
+        // Reconhecimento facial desligado na câmera (padrão): nenhuma identificação pelo rosto, nem a "só de cor", nem a
+        // correção pela mesma posição. A ocorrência fica sem trabalhador e o alerta sai sem nome. O aviso de cor do capacete
+        // por função (que depende de saber quem é) deixa de existir nesta câmera, como decidido.
+        var facial = camera.ReconhecimentoFacial;
+        var corParaConferir = facial && analise.Detalhe is { Count: > 0 } d0 && d0.Any(p => p.CorCapaceteVista is not null);
 
         // Sem irregularidade real, só a cor do capacete pode gerar um aviso, e só quando alguma função tem cor definida
         // (sem isso a identificação pelo rosto, que custa uma chamada ao Azure, seria gasta à toa em cena limpa).
@@ -177,7 +212,7 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
 
         // Uma única pessoa na cena: o rosto da foto é o dela. (Várias pessoas sem posição conhecida ficam
         // sem identificação.) Vem antes de gravar, para a repetição do mesmo trabalhador somar na ocorrência dele.
-        var identificado = analise.Pessoas == 1 ? await IdentificarPeloRostoAsync(camera, request.Imagem) : null;
+        var identificado = facial && analise.Pessoas == 1 ? await IdentificarPeloRostoAsync(camera, request.Imagem) : null;
 
         // Posição da cabeça (só com a pessoa listada no detalhe): é com ela que a mesma pessoa é reconhecida de um quadro para o outro.
         IReadOnlyList<Posicao> posicoes = analise.Pessoas == 1 && analise.Detalhe is { Count: 1 } dp
@@ -185,7 +220,7 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
             : Array.Empty<Posicao>();
 
         // Rosto não reconhecido neste quadro, mas a mesma posição já tinha um trabalhador reconhecido há instantes: é ele.
-        if (identificado is null && irregular && posicoes.Count > 0)
+        if (facial && identificado is null && irregular && posicoes.Count > 0)
             identificado = await ProcurarIdentificadoNaMesmaPosicaoAsync(camera, request, agora, posicoes);
 
         // Cor do capacete: vista pela IA (só com capacete conforme) x esperada para a função de quem foi identificado.
@@ -230,7 +265,9 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
         var atrasadoEm = AtrasoDoQuadro(request, agora);
         // Só ocorrência confirmada alerta, e nunca em modo sombra (a câmera só registra). Confirmada e ainda sem alerta enviado
         // (intervalo da câmera, Telegram fora do ar) segue tentando nas próximas vistas, como antes.
-        var podeAlertar = !camera.ModoSombra && camera.AvisarTelegram && ocorrencia.Confirmada && !ocorrencia.AlertaEnviado
+        // Sem o grupo das câmeras configurado não há para onde enviar: a ocorrência fica com "alerta não enviado", sem reserva.
+        var podeAlertar = !camera.ModoSombra && camera.AvisarTelegram && _telegram.AlertasCameraConfigurados
+            && ocorrencia.Confirmada && !ocorrencia.AlertaEnviado
             && (identificado is not null
                 ? !(await NotificadosNaUltimaHoraAsync(new[] { identificado.Id }, agora, atrasadoEm)).Contains(identificado.Id)
                 : await IntervaloDaCameraPermiteAsync(camera, agora, atrasadoEm));
@@ -239,7 +276,7 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
         if (podeAlertar)
         {
             // Reserva o envio ANTES de mandar (várias réplicas): só quem consegue marcar a ocorrência como enviada envia.
-            var reservadas = await ReservarEnvioAsync(new[] { ocorrencia }, DateTime.UtcNow);
+            var reservadas = await ReservarEnvioAsync(new[] { ocorrencia }, _relogio.GetUtcNow().UtcDateTime);
             if (reservadas.Count > 0)
             {
                 var legenda = LegendaAlertaEpi.Montar(camera.Obra?.Nome ?? "-", camera.Nome, atrasadoEm ?? agora,
@@ -327,7 +364,10 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
     private async Task<ResultadoQuadroDto> RegistrarCenaComVariasPessoasAsync(
         Camera camera, AnalisarQuadroCameraCommand request, ResultadoAnaliseEpi analise, IReadOnlyList<PessoaNaCena> detalhe, DateTime agora)
     {
-        var rostos = await IdentificarRostosDaCenaAsync(camera, request.Imagem);
+        // Facial desligado: nenhum rosto, e todos os irregulares ficam juntos numa ocorrência sem trabalhador.
+        var rostos = camera.ReconhecimentoFacial
+            ? await IdentificarRostosDaCenaAsync(camera, request.Imagem)
+            : Array.Empty<RostoNaCena>();
         var rostoPorPessoa = CruzamentoRostosPessoas.Cruzar(detalhe, rostos);
         _logger.LogInformation(
             "Cena da câmera {CameraId}: {Pessoas} pessoas ({Irregulares} irregulares), {Rostos} rostos na foto, {Reconhecidos} reconhecidos, {Ligados} ligados a uma pessoa.",
@@ -369,7 +409,7 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
         var atrasadoEm = AtrasoDoQuadro(request, agora);
         var notificadosNaHora = await NotificadosNaUltimaHoraAsync(ids, agora, atrasadoEm);
         // Só ocorrência confirmada alerta, e nunca em modo sombra (a câmera só registra).
-        var podeEnviar = !camera.ModoSombra && camera.AvisarTelegram;
+        var podeEnviar = !camera.ModoSombra && camera.AvisarTelegram && _telegram.AlertasCameraConfigurados;
         var aAlertar = !podeEnviar
             ? new List<(OcorrenciaEpiCamera Ocorrencia, IdentificadoNaCena Pessoa)>()
             : identificadas
@@ -386,7 +426,7 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
             // Reserva o envio ANTES de mandar (várias réplicas): só entra na legenda quem esta réplica conseguiu marcar.
             var candidatas = aAlertar.Select(i => i.Ocorrencia).ToList();
             if (alertaSemIdentificacao) candidatas.Add(semIdentificacao!);
-            var reservadas = await ReservarEnvioAsync(candidatas, DateTime.UtcNow);
+            var reservadas = await ReservarEnvioAsync(candidatas, _relogio.GetUtcNow().UtcDateTime);
             if (reservadas.Count > 0)
             {
                 var aAlertarReservadas = aAlertar.Where(i => reservadas.Contains(i.Ocorrencia)).Select(i => i.Pessoa).ToList();
@@ -471,7 +511,7 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
                 algumaNova |= nova;
                 identificadas.Add((ocorrencia, new IdentificadoNaCena(nomes[id], pessoa.SemCapacete, pessoa.SemColete, pessoa.SemOculos)));
             }
-            else if (!identificadoNaFoto
+            else if (!identificadoNaFoto && camera.ReconhecimentoFacial
                 && await ProcurarIdentificadoNaMesmaPosicaoAsync(camera, request, agora, new[] { new Posicao(pessoa.CabecaX, pessoa.CabecaY) }) is { } mesmaPosicao
                 && jaIncluidos.Add(mesmaPosicao.Id))
             {
@@ -893,20 +933,11 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
 
     // Última gravação da análise, sempre na câmera: consumo real de tokens e, se saiu alerta, o horário dele.
     // Fica por último e isolada porque a câmera pode ter sido editada durante a análise; nesse conflito só se
-    // perde o consumo e o intervalo entre alertas desta vez, nunca a ocorrência.
+    // perde o consumo e o intervalo entre alertas desta vez, nunca a ocorrência. A troca do dia e a contagem da análise já
+    // foram feitas na reserva do início, com o mesmo instante (agora): aqui só entram os tokens e os "não avaliáveis".
     private async Task FinalizarCameraAsync(Camera camera, ResultadoAnaliseEpi analise, DateTime agora, DateTime? alertaEnviadoEm)
     {
         var uso = analise.Uso;
-        var hojeEmBrasilia = agora.AddHours(-3).Date;
-        if (camera.DiaDoConsumo != hojeEmBrasilia)
-        {
-            camera.DiaDoConsumo = hojeEmBrasilia;
-            camera.AnalisesNoDia = 0;
-            camera.TokensEntradaNoDia = 0;
-            camera.TokensSaidaNoDia = 0;
-            camera.NaoAvaliaveisNoDia = 0;
-        }
-        camera.AnalisesNoDia++;
         // Só itens não conferidos e nenhuma irregularidade: a câmera não está enxergando o que deveria (mal posicionada).
         if (analise.SemCapacete == 0 && analise.SemColete == 0 && analise.SemOculos == 0
             && analise.CapaceteNaoAvaliavel + analise.ColeteNaoAvaliavel + analise.OculosNaoAvaliavel > 0)
@@ -929,6 +960,48 @@ public class AnalisarQuadroCameraCommandHandler : IRequestHandler<AnalisarQuadro
             _logger.LogWarning(ex, "Câmera {CameraId} alterada durante a análise; consumo e intervalo entre alertas não registrados.", camera.Id);
         }
     }
+
+    // Teto do dia atingido: a IA não é chamada e nenhuma ocorrência é gravada. Na primeira vez no dia, marca a câmera
+    // (TetoDiarioAtingidoEmUtc) disputando a RowVersion: só quem grava primeiro, entre réplicas, envia o único aviso do dia ao
+    // grupo das câmeras. Quem perde a disputa (ou encontra a marca de hoje) só devolve a situação. Falha no envio não desfaz a
+    // marca: o aviso é no máximo um por câmera por dia e a situação continua visível na lista de câmeras.
+    private async Task<ResultadoQuadroDto> LimiteDiarioAtingidoAsync(Camera camera, DateTime agora, int tetoAnalises)
+    {
+        var limiteDiario = new ResultadoQuadroDto(SituacaoQuadro.LimiteDiario, null, false, 0, 0, 0);
+        if (camera.TetoDiarioAtingidoEmUtc is { } marcado && TetoDiarioCameraRegras.DiaEmBrasilia(marcado) == TetoDiarioCameraRegras.DiaEmBrasilia(agora))
+            return limiteDiario;
+
+        camera.TetoDiarioAtingidoEmUtc = agora;
+        try
+        {
+            await _db.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Outra réplica gravou a câmera primeiro (provavelmente a mesma marca): ela avisa; uma próxima vista confere de novo.
+            return limiteDiario;
+        }
+
+        var porAnalises = tetoAnalises > 0 && camera.AnalisesNoDia >= tetoAnalises;
+        var limite = porAnalises
+            ? $"{Milhar(tetoAnalises)} análises por dia"
+            : $"{Milhar(_teto.TokensPorCamera)} tokens por dia";
+        var texto = $"Câmera {camera.Nome} (obra {camera.Obra?.Nome ?? "-"}) atingiu o limite de {limite}. "
+            + "A análise de EPI desta câmera fica pausada e volta amanhã às 00:00.";
+        try
+        {
+            if (!await _telegram.EnviarTextoCamerasAsync(texto, CancellationToken.None))
+                _logger.LogWarning("Aviso de teto diário da câmera {CameraId} não enviado ao Telegram.", camera.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Aviso de teto diário da câmera {CameraId} não enviado ao Telegram.", camera.Id);
+        }
+        return limiteDiario;
+    }
+
+    // 2000 -> "2.000" sem depender da cultura pt-BR instalada no contêiner.
+    private static string Milhar(long valor) => valor.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.');
 
     // Todos os rostos da foto, já reconhecidos na galeria facial da obra. Falha ou demora: lista vazia, e
     // a cena segue sem identificação.

@@ -1224,6 +1224,13 @@ public enum SituacaoConexaoCamera
     RecebendoImagem = 1,
 }
 
+// Quadro do agente de câmeras já recebido (QuadroAnalisadoCamera): em análise ou com o resultado guardado para o reenvio.
+public enum EstadoQuadroAnalisadoCamera
+{
+    EmAndamento = 0,
+    Concluido = 1,
+}
+
 public enum SituacaoOcorrenciaEpi
 {
     Nova = 1,

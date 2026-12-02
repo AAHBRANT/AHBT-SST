@@ -24,6 +24,13 @@ namespace AAHBRANT.SST.Api.IntegrationTests.Autorizacao;
 // (Entra desligado, escopo global) o bug não aparece. Aqui o middleware REAL roda com AzureAd:TenantId preenchido.
 public class AgentesCameraRotaAnonimaTests
 {
+    // A foto da ocorrência é cifrada (FotoBiometricaCriptografiaConversor) com chave derivada da do CPF. Chave fixa e óbvia de
+    // teste, a mesma dos demais projetos de teste: nunca usar fora daqui.
+    static AgentesCameraRotaAnonimaTests()
+    {
+        CpfCriptografiaContexto.Configurar(Enumerable.Repeat((byte)1, 32).ToArray(), Enumerable.Repeat((byte)2, 32).ToArray());
+    }
+
     private sealed class SenderQueExigeACameraVisivel : ISender
     {
         private readonly SstDbContext _db;
@@ -73,7 +80,7 @@ public class AgentesCameraRotaAnonimaTests
         var contexto = new DefaultHttpContext();
         var sender = new SenderQueExigeACameraVisivel(db);
         var handler = new AnalisarQuadroAgenteCameraCommandHandler(db, new AgenteCameraAutenticador(db, hasher), escopo, sender,
-            NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance);
+            NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance, TimeProvider.System);
 
         ResultadoQuadroDto? resultado = null;
         async Task Chamar(Guid cameraId)

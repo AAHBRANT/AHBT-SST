@@ -29,7 +29,12 @@ public record AtualizarCameraCommand(
     int? PersistenciaColeteSegundos = null,
     int? PersistenciaOculosSegundos = null,
     int? NaoRepetirSegundos = null,
-    bool? ModoSombra = null) : IRequest;
+    bool? ModoSombra = null,
+    // Nulos = não mexe. UsarTetoPadrao = true volta ao teto global (TetoAnalisesDia passa a nulo); não pode vir junto com
+    // TetoAnalisesDia informado.
+    bool? ReconhecimentoFacial = null,
+    int? TetoAnalisesDia = null,
+    bool? UsarTetoPadrao = null) : IRequest;
 
 public class AtualizarCameraCommandValidator : AbstractValidator<AtualizarCameraCommand>
 {
@@ -46,6 +51,9 @@ public class AtualizarCameraCommandValidator : AbstractValidator<AtualizarCamera
         When(x => x.PersistenciaColeteSegundos is not null, () => RuleFor(x => x.PersistenciaColeteSegundos!.Value).PersistenciaDeConfirmacao());
         When(x => x.PersistenciaOculosSegundos is not null, () => RuleFor(x => x.PersistenciaOculosSegundos!.Value).PersistenciaDeConfirmacao());
         When(x => x.NaoRepetirSegundos is not null, () => RuleFor(x => x.NaoRepetirSegundos!.Value).NaoRepetirAlerta());
+        RuleFor(x => x.TetoAnalisesDia).TetoDeAnalises();
+        RuleFor(x => x.TetoAnalisesDia).Null().When(x => x.UsarTetoPadrao == true)
+            .WithMessage("Informe um teto próprio ou use o teto padrão, não os dois.");
         When(x => x.Fonte == FonteCamera.Navegador && x.ParteImagem is { } p && Enum.IsDefined(p), () =>
             RuleFor(x => x.ParteImagem).Must(p => p == ParteImagemCamera.Inteira).WithMessage(CameraIpRegras.MensagemParteSoEmCameraIp));
         When(x => x.Fonte == FonteCamera.Rtsp, () =>
@@ -120,6 +128,9 @@ public class AtualizarCameraCommandHandler : IRequestHandler<AtualizarCameraComm
         if (request.NaoRepetirSegundos is { } naoRepetir) camera.NaoRepetirSegundos = naoRepetir;
         if (request.ModoSombra is { } modoSombra) camera.ModoSombra = modoSombra;
         if (request.IntervaloEnvioSegundos is { } intervaloEnvio) camera.IntervaloEnvioSegundos = intervaloEnvio;
+        if (request.ReconhecimentoFacial is { } reconhecimentoFacial) camera.ReconhecimentoFacial = reconhecimentoFacial;
+        if (request.UsarTetoPadrao == true) camera.TetoAnalisesDia = null;
+        else if (request.TetoAnalisesDia is { } tetoAnalises) camera.TetoAnalisesDia = tetoAnalises;
 
         // Vale também para quem só ligou a câmera (Habilitada) sem mexer na origem: câmera IP ligada exige equipamento com senha.
         if (camera.Fonte == FonteCamera.Rtsp)

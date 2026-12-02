@@ -2,6 +2,7 @@ using AAHBRANT.SST.Application.Cameras;
 using AAHBRANT.SST.Application.Cameras.Commands;
 using AAHBRANT.SST.Application.Cameras.Queries;
 using AAHBRANT.SST.Application.Common.Interfaces;
+using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Infrastructure.Persistencia;
@@ -25,6 +26,9 @@ public class CamerasEscopoTests
 
     private sealed class TelegramInerte : ITelegramResumoService
     {
+        // Grupo das câmeras configurado por padrão: o comportamento dos testes existentes não muda.
+        public bool AlertasCameraConfigurados { get; set; } = true;
+        public Task<bool> EnviarTextoCamerasAsync(string texto, CancellationToken ct) => Task.FromResult(true);
         public Task EnviarAsync(string mensagem, CancellationToken ct = default) => Task.CompletedTask;
         public Task<bool> EnviarImagemAsync(byte[] imagemPng, string legenda, CancellationToken ct = default) => Task.FromResult(true);
         public Task<bool> EnviarDocumentoAsync(byte[] arquivo, string nomeArquivo, string legenda, CancellationToken ct = default) => Task.FromResult(true);
@@ -34,6 +38,7 @@ public class CamerasEscopoTests
     // Mesma base InMemory, dois contextos: um global (para semear) e um restrito à obra A.
     private static async Task<(SstDbContext restrito, Camera cameraB, OcorrenciaEpiCamera ocorrenciaB, SstDbContext global)> Preparar(string nomeBanco)
     {
+        ChavesCpfDeTeste.Configurar(); // a foto da ocorrência é cifrada com a chave das fotos
         var opcoes = new DbContextOptionsBuilder<SstDbContext>().UseInMemoryDatabase(nomeBanco).Options;
         var global = new SstDbContext(opcoes, new CurrentUserService());
 
@@ -89,7 +94,7 @@ public class CamerasEscopoTests
         var (restrito, cameraB, _, _) = await Preparar(nameof(AnalisarQuadro_CameraDeOutraObra_LancaKeyNotFound));
         // facial nulo: a câmera fora do escopo é recusada antes de qualquer análise ou identificação.
         var handler = new AnalisarQuadroCameraCommandHandler(restrito, new AnalisadorQueNaoDeveSerChamado(), new TelegramInerte(),
-            facial: null!, NullLogger<AnalisarQuadroCameraCommandHandler>.Instance);
+            facial: null!, NullLogger<AnalisarQuadroCameraCommandHandler>.Instance, TimeProvider.System);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             handler.Handle(new AnalisarQuadroCameraCommand(cameraB.Id, Jpeg, DateTime.UtcNow), default));

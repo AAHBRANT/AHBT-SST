@@ -143,6 +143,7 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<EquipamentoCamera> EquipamentosCamera => Set<EquipamentoCamera>();
     public DbSet<TesteConexaoCamera> TestesConexaoCamera => Set<TesteConexaoCamera>();
     public DbSet<SessaoAoVivoCamera> SessoesAoVivoCamera => Set<SessaoAoVivoCamera>();
+    public DbSet<QuadroAnalisadoCamera> QuadrosAnalisadosCamera => Set<QuadroAnalisadoCamera>();
     public DbSet<OrdemServico> OrdensServico => Set<OrdemServico>();
     public DbSet<TemaInspecao> TemasInspecao => Set<TemaInspecao>();
     public DbSet<ItemInspecionavel> ItensInspecionaveis => Set<ItemInspecionavel>();
@@ -360,6 +361,8 @@ public class SstDbContext : DbContext, IAppDbContext
             t.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(t.ObraId)));
         modelBuilder.Entity<SessaoAoVivoCamera>().HasQueryFilter(s =>
             s.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(s.ObraId)));
+        modelBuilder.Entity<QuadroAnalisadoCamera>().HasQueryFilter(q =>
+            q.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(q.ObraId)));
         modelBuilder.Entity<OcorrenciaEpiCamera>().HasQueryFilter(o =>
             o.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(o.ObraId)));
         modelBuilder.Entity<OrdemServico>().HasQueryFilter(o =>
@@ -421,7 +424,8 @@ public class SstDbContext : DbContext, IAppDbContext
         _exclusaoFisica.Clear();
     }
 
-    // Exclusão física explícita e restrita (hoje só ExcluirSessaoTreinamentoCommand, pedido do usuário em 10/11/2026).
+    // Exclusão física explícita e restrita: ExcluirSessaoTreinamentoCommand (pedido do usuário em 10/11/2026) e
+    // AnalisarQuadroAgenteCameraCommand (libera o registro de idempotência do quadro em QuadrosAnalisadosCamera).
     // Por padrão toda exclusão vira lógica (AplicarAuditoria); só a entidade marcada aqui, por referência, é removida de
     // verdade. Quem chama marca também os dependentes carregados: o EF os poria como Deleted e AplicarAuditoria os
     // converteria em exclusão lógica, deixando filhos apontando para um pai que não existe mais.

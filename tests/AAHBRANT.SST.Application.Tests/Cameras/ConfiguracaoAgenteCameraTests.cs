@@ -442,7 +442,7 @@ public class ConfiguracaoAgenteCameraTests
         Assert.Null(c.Lente1.UltimoQuadroRecebidoEmUtc);
         var sender = new SenderQueApenasConfirma();
         var handler = new AnalisarQuadroAgenteCameraCommandHandler(c.Anonimo, new AgenteCameraAutenticador(c.Anonimo, Hasher), c.Escopo, sender,
-            NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance);
+            NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance, TimeProvider.System);
 
         await handler.Handle(new AnalisarQuadroAgenteCameraCommand(c.AgenteA.Id, c.SegredoA, "1.0", c.Lente1.Id, new byte[] { 0xFF, 0xD8, 1 }, DateTime.UtcNow), default);
 
@@ -588,7 +588,7 @@ public class ConfiguracaoAgenteCameraTests
 
     private static AnalisarQuadroAgenteCameraCommandHandler HandlerQuadro(Cenario c)
         => new(c.Anonimo, new AgenteCameraAutenticador(c.Anonimo, Hasher), c.Escopo, new SenderQueApenasConfirma(),
-            NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance);
+            NullLogger<AnalisarQuadroAgenteCameraCommandHandler>.Instance, TimeProvider.System);
 
     private static AnalisarQuadroAgenteCameraCommand Quadro(Cenario c, Guid cameraId, DateTime? capturadaEm = null)
         => new(c.AgenteA.Id, c.SegredoA, "1.0", cameraId, new byte[] { 0xFF, 0xD8, 1 }, capturadaEm ?? DateTime.UtcNow);

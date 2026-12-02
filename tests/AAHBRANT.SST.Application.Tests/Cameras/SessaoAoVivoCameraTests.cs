@@ -384,6 +384,31 @@ public class SessaoAoVivoCameraTests : IDisposable
         Assert.Equal(primeiro.IniciadaEmUtc, segundo.IniciadaEmUtc);
     }
 
+    // LGPD: o quadro ao vivo (pessoa possível) fica cifrado no banco. A gravação é um ExecuteUpdate (sem entidade rastreada): o
+    // parâmetro do quadro é tipado pela coluna e passa pelo conversor. A tela continua recebendo o JPEG original.
+    [Fact]
+    public async Task Quadro_GravadoCifradoNoBanco_ETelaRecebeOJpegOriginal()
+    {
+        var id = await AbrirSessao();
+        var jpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 7, 7, 7, 7, 7, 7 };
+
+        Assert.Equal(ResultadoQuadroAoVivo.Continuar, await EnviarQuadro(id, jpeg));
+
+        using (var db = Global())
+        {
+            var cru = await db.Database.SqlQuery<byte[]>($"SELECT UltimoQuadro AS Value FROM SessoesAoVivoCamera WHERE Id = {id}").SingleAsync();
+            Assert.True(FotoBiometricaCriptografiaConversor.EstaCifrado(cru));
+            Assert.Equal("SSTFOTO1"u8.ToArray(), cru.Take(8).ToArray());
+            Assert.NotEqual(jpeg.Length, cru.Length);
+        }
+        Assert.Equal(jpeg, (await Ler(id)).UltimoQuadro);
+        Assert.Equal(jpeg.Length, (await Ler(id)).BytesRecebidos); // o tamanho contado é o do JPEG, não o do cifrado
+
+        var tela = await ObterQuadro(id);
+        Assert.Equal(SituacaoQuadroAoVivo.Quadro, tela.Situacao);
+        Assert.Equal(jpeg, tela.Jpeg);
+    }
+
     [Fact]
     public async Task Quadro_SemSegredoOuComSegredoErrado_NaoAutenticado_ENaoGrava()
     {

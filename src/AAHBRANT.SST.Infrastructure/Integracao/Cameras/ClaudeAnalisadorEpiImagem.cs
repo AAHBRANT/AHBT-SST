@@ -146,14 +146,30 @@ public class ClaudeAnalisadorEpiImagem : IAnalisadorEpiImagem
         string? Oculos = null, string? CorCapacete = null, bool? RostoVisivel = null);
     private sealed record Resposta(int Pessoas, int SemCapacete, int SemColete, string? Confianca, List<PessoaResposta>? PessoasDetalhe = null);
 
+    // Orçamento de tempo do servidor (30/11/2026). O agente da obra desiste do quadro em 90 s (ClienteQuadros.TempoLimite) e o
+    // reenvia; o pior caso do servidor precisa caber nisso: IA até 45 s (PrazoTotal) + reconhecimento facial 20 s
+    // (AnalisarQuadroCameraCommandHandler.TempoMaximoIdentificacaoFacial) + Telegram 15 s + banco ~5 s = ~85 s < 90 s.
+    // Na IA: 20 s por tentativa, no máximo 2 tentativas (429/5xx/tempo esgotado), espera de até 5 s entre elas: 20 + 5 + 20 = 45 s.
+    // Estourou o prazo: OperationCanceledException, que o handler do quadro trata como situação "falha" (nada gravado).
+    public const int TimeoutPorTentativaSegundos = 20;
+    public const int MaxTentativas = 2;
+    public static readonly TimeSpan EsperaMaximaEntreTentativas = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan PrazoTotalPadrao = TimeSpan.FromSeconds(45);
+
     private readonly ClaudeChatJsonCliente _cliente;
     public ClaudeAnalisadorEpiImagem(ClaudeChatJsonCliente cliente) => _cliente = cliente;
+
+    // Prazo total da análise (todas as tentativas). Só os testes trocam.
+    internal TimeSpan PrazoTotal { get; init; } = PrazoTotalPadrao;
 
     public async Task<ResultadoAnaliseEpi> AnalisarAsync(byte[] imagemJpeg, CancellationToken ct)
     {
         var imagens = new[] { $"data:image/jpeg;base64,{Convert.ToBase64String(imagemJpeg)}" };
-        var (r, tokensEntrada, tokensSaida) = await _cliente.ObterComUsoAsync<Resposta>(Instrucoes, Pedido, "analise_epi", Schema, ct,
-            maxTokens: 2500, timeoutSegundos: 60, imagens: imagens, modelo: _cliente.ModeloCameras);
+        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        prazo.CancelAfter(PrazoTotal);
+        var (r, tokensEntrada, tokensSaida) = await _cliente.ObterComUsoAsync<Resposta>(Instrucoes, Pedido, "analise_epi", Schema, prazo.Token,
+            maxTokens: 2500, timeoutSegundos: TimeoutPorTentativaSegundos, imagens: imagens, modelo: _cliente.ModeloCameras,
+            maxTentativas: MaxTentativas, esperaMaximaEntreTentativas: EsperaMaximaEntreTentativas, novaTentativaAposTempoEsgotado: true);
 
         var confianca = r.Confianca?.ToLowerInvariant() switch
         {

@@ -20,7 +20,7 @@ public class CameraConfiguracao : IEntityTypeConfiguration<Camera>
         builder.HasOne(c => c.EquipamentoCamera).WithMany()
             .HasForeignKey(c => c.EquipamentoCameraId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(c => c.Fonte).HasDefaultValue(FonteCamera.Navegador);
-        builder.Property(c => c.IntervaloEnvioSegundos).HasDefaultValue(3);
+        builder.Property(c => c.IntervaloEnvioSegundos).HasDefaultValue(10);
         builder.Property(c => c.ParteImagem).HasDefaultValue(ParteImagemCamera.Inteira);
         // O default (true) existe só para as linhas já gravadas e para quem inserir por fora do EF. ValueGeneratedNever evita o
         // comportamento padrão do EF de omitir do INSERT o valor igual ao padrão do CLR (false) e deixar o banco gravar true:
@@ -33,6 +33,8 @@ public class CameraConfiguracao : IEntityTypeConfiguration<Camera>
         builder.Property(c => c.PersistenciaColeteSegundos).HasDefaultValue(3).ValueGeneratedNever();
         builder.Property(c => c.PersistenciaOculosSegundos).HasDefaultValue(3).ValueGeneratedNever();
         builder.Property(c => c.NaoRepetirSegundos).HasDefaultValue(300).ValueGeneratedNever();
+        // ReconhecimentoFacial segue o padrão do ModoSombra: sem default de modelo (o INSERT sempre leva o valor, inclusive false);
+        // o false das câmeras já cadastradas vem da migration. TetoAnalisesDia nulo = usa o padrão global.
         builder.Property(c => c.SituacaoConexao).HasDefaultValue(SituacaoConexaoCamera.Desconhecida);
         builder.Property(c => c.MensagemConexao).HasMaxLength(300);
         builder.HasIndex(c => c.EquipamentoCameraId);
@@ -44,7 +46,10 @@ public class OcorrenciaEpiCameraConfiguracao : IEntityTypeConfiguration<Ocorrenc
     public void Configure(EntityTypeBuilder<OcorrenciaEpiCamera> builder)
     {
         builder.ToTable("OcorrenciasEpiCamera");
-        builder.Property(o => o.Foto).IsRequired();
+        // Foto de pessoa (LGPD): cifrada como as demais fotos (ver FotoBiometricaCriptografiaConversor). byte[] -> byte[], sem DDL;
+        // as linhas gravadas antes em texto puro são lidas como estão e regravadas cifradas por CriptografiaFotosBackgroundService.
+        builder.Property(o => o.Foto).IsRequired()
+            .HasConversion(new FotoBiometricaCriptografiaConversor(), FotoBiometricaCriptografiaConversor.Comparador);
         // O default (true) existe só para as linhas já gravadas na migration da Fase 2 e para quem inserir por fora do EF.
         // ValueGeneratedNever impede o EF de omitir do INSERT o false (padrão do CLR) e deixar o banco gravar true: sem isto,
         // a ocorrência não confirmada nasceria confirmada.
@@ -118,6 +123,9 @@ public class SessaoAoVivoCameraConfiguracao : IEntityTypeConfiguration<SessaoAoV
         builder.ToTable("SessoesAoVivoCamera");
         builder.Property(s => s.MotivoEncerramento).HasMaxLength(40);
         builder.Property(s => s.CodigoFalha).HasMaxLength(40);
+        // Quadro ao vivo (pessoa possível): cifrado como as demais fotos. Também vale no ExecuteUpdate de RegistrarQuadroAoVivo,
+        // que tipa o parâmetro pela coluna. Não entra na rotina de linhas antigas: o quadro é apagado ao encerrar a sessão.
+        builder.Property(s => s.UltimoQuadro).HasConversion(new FotoBiometricaCriptografiaConversor(), FotoBiometricaCriptografiaConversor.Comparador);
         // Sem FK para Obra/Camera/Agente: registro transitório, consultado também pela rota anônima do agente sem JOIN.
         builder.HasIndex(s => new { s.AgenteCameraId, s.EncerradaEmUtc });
         builder.HasIndex(s => new { s.CameraId, s.EncerradaEmUtc });
