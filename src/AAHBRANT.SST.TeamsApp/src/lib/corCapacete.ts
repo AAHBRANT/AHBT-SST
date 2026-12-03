@@ -10,6 +10,8 @@ export const CorCapacete = {
   Verde: 4,
   Vermelho: 5,
   Laranja: 6,
+  Marrom: 7,
+  Cinza: 8,
 } as const;
 
 export type CorCapaceteValor = (typeof CorCapacete)[keyof typeof CorCapacete];
@@ -22,6 +24,8 @@ export const corCapaceteNome: Record<number, string> = {
   4: 'Verde',
   5: 'Vermelho',
   6: 'Laranja',
+  7: 'Marrom',
+  8: 'Cinza',
 };
 
 // Cor real do capacete: usada só na amostra desenhada (nunca em texto ou fundo de tela).
@@ -32,24 +36,28 @@ export const corCapaceteHex: Record<number, string> = {
   4: '#1f9d55',
   5: '#d62828',
   6: '#f2780c',
+  7: '#6b3a22',
+  8: '#9a9fa5',
 };
 
 // Ordem das amostras no formulário (igual ao mockup): Sem padrão primeiro.
-export const CORES_CAPACETE_OPCOES: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
+export const CORES_CAPACETE_OPCOES: readonly number[] = [0, 1, 2, 3, 7, 4, 5, 6, 8];
 
 // Grupo do padrão AAHBRANT por cor (mesmos textos de SugestaoCorCapacete.Grupo no servidor).
 // O servidor pode mandar o grupo pronto em cada sugestão; este texto é o reserva.
 const grupoPorCor: Record<number, string> = {
-  1: 'Engenheiros, mestres, encarregados, gestores',
-  2: 'Operários, serventes, ajudantes, execução',
-  3: 'Eletricistas, encanadores, operadores, técnicos especializados',
-  4: 'Técnico de segurança, meio ambiente',
-  5: 'Brigadistas e emergência',
-  6: 'Visitantes e temporários',
+  1: 'Gestão e liderança',
+  2: 'Produção e execução',
+  3: 'Instalações técnicas – eletricistas',
+  4: 'SST, Qualidade, Meio Ambiente e Social',
+  5: 'Saúde e emergência',
+  6: 'Sinaleiros e sinalização operacional',
+  7: 'Motoristas, operadores e manutenção',
+  8: 'Visitantes',
 };
 
 export function normalizarCorCapacete(valor: unknown): number {
-  return typeof valor === 'number' && Number.isInteger(valor) && valor >= 0 && valor <= 6 ? valor : 0;
+  return typeof valor === 'number' && Number.isInteger(valor) && valor >= 0 && valor <= 8 ? valor : 0;
 }
 
 export function nomeCorCapacete(valor: unknown): string {
@@ -66,8 +74,9 @@ export function grupoPadraoCorCapacete(cor: number): string {
 // ("engenheir" pega engenheiro/engenheira). Vale a primeira regra que casar. Se mudar lá, mude aqui e nos testes.
 
 const REGRAS_SUGESTAO: { cor: number; termos: string[] }[] = [
-  { cor: CorCapacete.Vermelho, termos: ['brigad', 'bombeiro civil', 'emergencia'] },
-  { cor: CorCapacete.Laranja, termos: ['visitante', 'temporari'] },
+  { cor: CorCapacete.Vermelho, termos: ['brigad', 'bombeiro civil', 'emergencia', 'enfermeir', 'enfermag', 'medico', 'socorrist'] },
+  { cor: CorCapacete.Cinza, termos: ['visitante'] },
+  { cor: CorCapacete.Laranja, termos: ['sinaleiro', 'sinalizad', 'sinalizac', 'bandeirinha'] },
   {
     cor: CorCapacete.Branco,
     termos: ['engenheir', 'arquitet', 'mestre', 'encarregad', 'gestor', 'gerente', 'coordenador', 'supervisor'],
@@ -84,10 +93,17 @@ const REGRAS_SUGESTAO: { cor: number; termos: string[] }[] = [
       'seguranca do trabalho',
       'meio ambiente',
       'ambiental',
+      'qualidade',
+      'social',
     ],
   },
+  { cor: CorCapacete.Vermelho, termos: ['saude'] },
   { cor: CorCapacete.Amarelo, termos: ['ajudante', 'servente'] },
-  { cor: CorCapacete.Azul, termos: ['eletricista', 'encanador', 'bombeiro hidraulico', 'operador', 'tecnico'] },
+  {
+    cor: CorCapacete.Marrom,
+    termos: ['motorista', 'operador', 'mecanic', 'manutenc', 'encanador', 'bombeiro hidraulico', 'lubrificad'],
+  },
+  { cor: CorCapacete.Azul, termos: ['eletric'] },
   {
     cor: CorCapacete.Amarelo,
     termos: [

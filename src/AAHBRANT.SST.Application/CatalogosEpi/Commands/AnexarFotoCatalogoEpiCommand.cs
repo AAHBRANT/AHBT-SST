@@ -45,6 +45,8 @@ public class AnexarFotoCatalogoEpiCommandHandler : IRequestHandler<AnexarFotoCat
 
         epi.FotoConteudo = request.FotoConteudo;
         epi.FotoContentType = request.FotoContentType;
+        // Capacete com cor no nome: vale sempre a foto padrão (modelo com a logo) em todas as obras.
+        CapacetePadrao.AplicarFoto(epi);
         await _db.SaveChangesAsync(ct);
     }
 }

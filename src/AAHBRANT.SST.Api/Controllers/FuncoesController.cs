@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Funcoes;
 using AAHBRANT.SST.Application.Funcoes.Commands;
 using AAHBRANT.SST.Application.Funcoes.Queries;
 using MediatR;
@@ -112,6 +113,28 @@ public class FuncoesController : ControllerBase
         return NoContent();
     }
 
+    // Capacetes sugeridos pela cor da função, para o técnico/engenheiro de segurança aprovar ou recusar (03/12/2026).
+    [Authorize(Policy = "organizacional:ver")]
+    [HttpGet("capacetes-sugeridos")]
+    public async Task<IActionResult> ListarCapacetesSugeridos([FromQuery] Guid obraId, CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarCapacetesSugeridosQuery(obraId), ct));
+
+    [Authorize(Policy = "organizacional:editar")]
+    [HttpPost("{id:guid}/capacete-sugerido/aprovar")]
+    public async Task<IActionResult> AprovarCapacete(Guid id, DecidirCapaceteRequest request, CancellationToken ct)
+    {
+        await _mediator.Send(new AprovarCapaceteFuncaoCommand(request.ObraId, id, request.CatalogoEpiId), ct);
+        return NoContent();
+    }
+
+    [Authorize(Policy = "organizacional:editar")]
+    [HttpPost("{id:guid}/capacete-sugerido/recusar")]
+    public async Task<IActionResult> RecusarCapacete(Guid id, DecidirCapaceteRequest request, CancellationToken ct)
+    {
+        await _mediator.Send(new RecusarCapaceteFuncaoCommand(request.ObraId, id, request.CatalogoEpiId), ct);
+        return NoContent();
+    }
+
     [Authorize(Policy = "organizacional:ver")]
     [HttpGet("{id:guid}/epis")]
     public async Task<IActionResult> ListarEpis(Guid id, [FromQuery] Guid? obraId, CancellationToken ct)
@@ -152,6 +175,7 @@ public class FuncoesController : ControllerBase
     }
 }
 
+public record DecidirCapaceteRequest(Guid ObraId, Guid CatalogoEpiId);
 public record DefinirEpisRequest(List<Guid> CatalogoEpiIds, Guid? ObraId = null);
 public record DefinirTreinamentosObrigatoriosRequest(List<Guid> CursoTreinamentoIds);
 public record DefinirUniformesRequest(List<Guid> CatalogoUniformeIds);

@@ -1238,6 +1238,13 @@ public enum ConfiancaAnaliseEpi
     Alta = 3,
 }
 
+// Decisão do técnico/engenheiro de segurança sobre o capacete sugerido para uma função (por obra).
+public enum DecisaoVinculoCapacete
+{
+    Aprovado = 1,
+    Recusado = 2,
+}
+
 // Cor do capacete esperada para uma função (padrão AAHBRANT) e cor vista pela câmera.
 // SemPadrao (0): a função não tem cor definida; na ocorrência a cor vista "outra/indefinida" não se grava (fica nulo).
 public enum CorCapacete
@@ -1249,4 +1256,6 @@ public enum CorCapacete
     Verde = 4,
     Vermelho = 5,
     Laranja = 6,
+    Marrom = 7,
+    Cinza = 8,
 }

@@ -30,7 +30,7 @@ public class ClaudeAnalisadorEpiImagem : IAnalisadorEpiImagem
     private const string NaoAvaliavel = "nao_avaliavel";
 
     // Cores de capacete que a IA pode devolver (o padrão AAHBRANT); "outra" e "nao_avaliavel" não viram cor.
-    private static readonly string[] CoresCapacete = { "branco", "amarelo", "azul", "verde", "vermelho", "laranja", "outra", NaoAvaliavel };
+    private static readonly string[] CoresCapacete = { "branco", "amarelo", "azul", "marrom", "verde", "vermelho", "laranja", "cinza", "outra", NaoAvaliavel };
 
     public const string Instrucoes =
         "Você analisa fotos de canteiro de obras para segurança do trabalho. " +
@@ -53,7 +53,7 @@ public class ClaudeAnalisadorEpiImagem : IAnalisadorEpiImagem
         "(de proteção, de grau ou de sol) conta como conforme; responda nao_conforme somente quando você vê os olhos descobertos, sem nada sobre eles; " +
         "de costas, com o rosto longe, pequeno, borrado, encoberto ou cortado pela borda da imagem, responda nao_avaliavel para os óculos. " +
         "Além dos três itens, informe a cor do capacete de cada pessoa, somente quando o capacete está sendo usado (conforme) e você distingue a cor: " +
-        "branco, amarelo, azul, verde, vermelho ou laranja; qualquer outra cor (preto, cinza, marrom, etc.) é outra; " +
+        "branco, amarelo, azul, marrom, verde, vermelho, laranja ou cinza; qualquer outra cor (preto, etc.) é outra; " +
         "se não há capacete, se ele não aparece ou se a cor não é distinguível (contraluz, pessoa pequena, imagem estourada), responda nao_avaliavel. " +
         "Estar de costas ou de lado só justifica nao_avaliavel quando, por causa disso, você realmente não consegue ver o item. " +
         "Se a parte do corpo não aparece (cortada pela borda da imagem, encoberta por objeto ou por outra pessoa, " +
@@ -73,7 +73,7 @@ public class ClaudeAnalisadorEpiImagem : IAnalisadorEpiImagem
         "rostoVisivel (true somente se o rosto aparece de frente ou de lado, com os olhos visíveis; false de costas, com o rosto encoberto ou cortado); " +
         "capacete e colete (conforme, nao_conforme ou nao_avaliavel, segundo as regras das instruções); " +
         "oculos (conforme, nao_conforme ou nao_avaliavel, segundo as regras das instruções); " +
-        "corCapacete (branco, amarelo, azul, verde, vermelho, laranja, outra ou nao_avaliavel, segundo as regras das instruções); " +
+        "corCapacete (branco, amarelo, azul, marrom, verde, vermelho, laranja, cinza, outra ou nao_avaliavel, segundo as regras das instruções); " +
         "caixa (x0, y0, x1, y1 de 0 a 1: retângulo da pessoa inteira, incluindo só a parte que aparece se ela estiver cortada); " +
         "caixaCabeca (x0, y0, x1, y1 de 0 a 1: retângulo da cabeça, incluindo o que está sobre ela; se a cabeça não aparece, use 0, 0, 0, 0). " +
         "A quantidade de entradas deve ser igual a pessoas.";
@@ -221,15 +221,17 @@ public class ClaudeAnalisadorEpiImagem : IAnalisadorEpiImagem
             SemOculos: oculos == NaoConforme, OculosNaoAvaliavel: oculos == NaoAvaliavel, CorCapaceteVista: cor);
     }
 
-    // As seis cores do padrão; qualquer outra coisa (outra, nao_avaliavel, valor desconhecido ou ausente) fica nula.
+    // As oito cores do padrão; qualquer outra coisa (outra, nao_avaliavel, valor desconhecido ou ausente) fica nula.
     private static CorCapacete? ConverterCor(string? valor) => valor?.Trim().ToLowerInvariant() switch
     {
         "branco" => CorCapacete.Branco,
         "amarelo" => CorCapacete.Amarelo,
         "azul" => CorCapacete.Azul,
+        "marrom" => CorCapacete.Marrom,
         "verde" => CorCapacete.Verde,
         "vermelho" => CorCapacete.Vermelho,
         "laranja" => CorCapacete.Laranja,
+        "cinza" => CorCapacete.Cinza,
         _ => null,
     };
 

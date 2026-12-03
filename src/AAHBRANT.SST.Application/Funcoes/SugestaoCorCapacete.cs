@@ -4,31 +4,39 @@ using AAHBRANT.SST.Domain.Enums;
 
 namespace AAHBRANT.SST.Application.Funcoes;
 
-// Sugestão da cor do capacete pelo NOME da função, no padrão AAHBRANT (decidido pelo usuário em 14/11/2026).
+// Sugestão da cor do capacete pelo NOME da função, no padrão AAHBRANT (tabela de 8 cores definida pelo usuário em 03/12/2026).
 // Só sugere: quem decide é o usuário, na conferência da tela de Funções. Nome que não se encaixa devolve SemPadrao.
 // A comparação ignora acento, maiúsculas e pontuação, e vale pelo INÍCIO de cada palavra ("engenheir" pega
 // engenheiro/engenheira). Vale a primeira regra que casar, nesta ordem (a ordem resolve os empates):
-//   1. Vermelho (brigadista, bombeiro civil) antes de tudo; "bombeiro hidráulico" não casa com "bombeiro civil".
-//   2. Laranja (visitante, temporário).
-//   3. Branco (engenheiro, arquiteto, mestre, encarregado, gestor...) antes do verde: "Engenheiro de Segurança do Trabalho" é branco.
-//   4. Verde (técnico de segurança do trabalho, meio ambiente).
-//   5. Amarelo de ajudante/servente antes do azul: "Ajudante de Eletricista" é execução, não eletricista.
-//   6. Azul (eletricista, encanador, operador de máquinas, técnico especializado).
-//   7. Amarelo (operário, pedreiro, carpinteiro, armador, pintor e demais ofícios de execução).
+//   1. Vermelho forte (brigadista, bombeiro civil, enfermeiro, médico...) antes de tudo.
+//   2. Cinza (visitante).
+//   3. Laranja (sinaleiro e sinalização operacional).
+//   4. Branco (gestão e liderança) antes do verde: "Engenheiro de Segurança do Trabalho" é branco.
+//   5. Verde (SST, qualidade, meio ambiente e social) antes do vermelho fraco: "Técnico em Segurança e Saúde" é verde.
+//   6. Vermelho fraco (saúde).
+//   7. Amarelo de ajudante/servente antes de marrom/azul: "Ajudante de Eletricista" é execução, não eletricista.
+//   8. Marrom (motoristas, operadores e manutenção) e Azul (instalações técnicas, eletricistas).
+//   9. Amarelo (produção e execução: pedreiro, carpinteiro, armador, pintor e demais ofícios).
 public static class SugestaoCorCapacete
 {
     private static readonly (CorCapacete Cor, string[] Palavras)[] Regras =
     {
-        (CorCapacete.Vermelho, new[] { "brigad", "bombeiro civil", "emergencia" }),
-        (CorCapacete.Laranja, new[] { "visitante", "temporari" }),
+        (CorCapacete.Vermelho, new[] { "brigad", "bombeiro civil", "emergencia", "enfermeir", "enfermag", "medico", "socorrist" }),
+        (CorCapacete.Cinza, new[] { "visitante" }),
+        (CorCapacete.Laranja, new[] { "sinaleiro", "sinalizad", "sinalizac", "bandeirinha" }),
         (CorCapacete.Branco, new[] { "engenheir", "arquitet", "mestre", "encarregad", "gestor", "gerente", "coordenador", "supervisor" }),
         (CorCapacete.Verde, new[]
         {
             "tecnico de seguranca", "tecnico em seguranca", "tecnico seguranca", "tec de seguranca", "tec seguranca", "tst",
-            "seguranca do trabalho", "meio ambiente", "ambiental",
+            "seguranca do trabalho", "meio ambiente", "ambiental", "qualidade", "social",
         }),
+        (CorCapacete.Vermelho, new[] { "saude" }),
         (CorCapacete.Amarelo, new[] { "ajudante", "servente" }),
-        (CorCapacete.Azul, new[] { "eletricista", "encanador", "bombeiro hidraulico", "operador", "tecnico" }),
+        (CorCapacete.Marrom, new[]
+        {
+            "motorista", "operador", "mecanic", "manutenc", "encanador", "bombeiro hidraulico", "lubrificad",
+        }),
+        (CorCapacete.Azul, new[] { "eletric" }),
         (CorCapacete.Amarelo, new[]
         {
             "operario", "pedreiro", "carpinteiro", "armador", "pintor", "gesseiro", "azulejista", "ladrilhista",
@@ -39,12 +47,14 @@ public static class SugestaoCorCapacete
     // Texto curto do grupo do padrão AAHBRANT de cada cor, para a conferência na tela.
     public static string? Grupo(CorCapacete cor) => cor switch
     {
-        CorCapacete.Branco => "Engenheiros, mestres, encarregados, gestores",
-        CorCapacete.Amarelo => "Operários, serventes, ajudantes, execução",
-        CorCapacete.Azul => "Eletricistas, encanadores, operadores, técnicos especializados",
-        CorCapacete.Verde => "Técnico de segurança, meio ambiente",
-        CorCapacete.Vermelho => "Brigadistas e emergência",
-        CorCapacete.Laranja => "Visitantes e temporários",
+        CorCapacete.Branco => "Gestão e liderança",
+        CorCapacete.Amarelo => "Produção e execução",
+        CorCapacete.Azul => "Instalações técnicas – eletricistas",
+        CorCapacete.Marrom => "Motoristas, operadores e manutenção",
+        CorCapacete.Verde => "SST, Qualidade, Meio Ambiente e Social",
+        CorCapacete.Vermelho => "Saúde e emergência",
+        CorCapacete.Laranja => "Sinaleiros e sinalização operacional",
+        CorCapacete.Cinza => "Visitantes",
         _ => null,
     };
 

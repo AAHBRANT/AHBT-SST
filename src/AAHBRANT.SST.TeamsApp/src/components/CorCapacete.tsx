@@ -95,9 +95,18 @@ const useStyles = makeStyles({
   },
 });
 
+// Fotos oficiais dos capacetes (modelo com a logo AAHBRANT), uma por cor do padrão, com fundo transparente.
+const fotosCapacete = import.meta.glob('../assets/capacetes/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const fotoPorCor = (cor: number): string | undefined => fotosCapacete[`../assets/capacetes/${cor}.png`];
+
 export function IconeCapacete({ cor, largura = 24 }: { cor: number; largura?: number }) {
   const estilos = useStyles();
-  const hex = corCapaceteHex[normalizarCorCapacete(cor)] ?? 'transparent';
+  const c = normalizarCorCapacete(cor);
+  const foto = fotoPorCor(c);
+  if (foto) {
+    return <img className={estilos.capa} src={foto} width={largura} alt="" aria-hidden="true" draggable={false} style={{ height: 'auto' }} />;
+  }
+  const hex = corCapaceteHex[c] ?? 'transparent';
   const altura = Math.round((largura * 26) / 34);
   const contorno = { stroke: designTokens.colorNeutralMedium, strokeWidth: 1.6, strokeLinejoin: 'round' as const };
   return (
@@ -157,7 +166,7 @@ export function SeletorCorCapacete({ valor, aoMudar, rotulo, nomeFuncao, sugesta
     const proxima = CORES_CAPACETE_OPCOES[(CORES_CAPACETE_OPCOES.indexOf(atual) + passo + total) % total];
     aoMudar(proxima);
     const botoes = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button[role="radio"]');
-    botoes?.[proxima]?.focus();
+    botoes?.[CORES_CAPACETE_OPCOES.indexOf(proxima)]?.focus();
   }
 
   return (
@@ -186,7 +195,7 @@ export function SeletorCorCapacete({ valor, aoMudar, rotulo, nomeFuncao, sugesta
               onClick={() => aoMudar(c)}
               onKeyDown={aoTeclar}
             >
-              {c === 0 ? <AmostraSemPadrao tamanho={26} /> : <IconeCapacete cor={c} largura={34} />}
+              {c === 0 ? <AmostraSemPadrao tamanho={26} /> : <IconeCapacete cor={c} largura={44} />}
               <span>{corCapaceteNome[c]}</span>
               {marcada && (
                 <span className={estilos.marca} aria-hidden="true">

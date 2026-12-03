@@ -61,6 +61,7 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<CatalogoEpi> CatalogoEpis => Set<CatalogoEpi>();
     public DbSet<EntregaEpi> EntregasEpi => Set<EntregaEpi>();
     public DbSet<MatrizEpiFuncao> MatrizEpiFuncoes => Set<MatrizEpiFuncao>();
+    public DbSet<VinculoCapaceteFuncao> VinculosCapaceteFuncao => Set<VinculoCapaceteFuncao>();
     public DbSet<EstoqueEpi> EstoquesEpi => Set<EstoqueEpi>();
     public DbSet<MovimentacaoEstoqueEpi> MovimentacoesEstoqueEpi => Set<MovimentacaoEstoqueEpi>();
     public DbSet<ReservaEpi> ReservasEpi => Set<ReservaEpi>();

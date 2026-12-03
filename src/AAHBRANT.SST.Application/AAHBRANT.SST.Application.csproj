@@ -21,5 +21,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="CatalogosUniforme/Referencias/*.jpeg" />
+    <!-- Fotos padrão dos capacetes do catálogo de EPI (uma por cor do padrão AAHBRANT). -->
+    <EmbeddedResource Include="CatalogosEpi/Capacetes/*.png" LogicalName="%(Filename).png" />
   </ItemGroup>
 </Project>
