@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { makeStyles } from '@fluentui/react-components';
 import { Checkmark20Regular, Dismiss20Regular } from '@fluentui/react-icons';
 import { Button, Card, FeedbackInline, Text, designTokens, tokensUi } from '@ui';
-import { api, type CapaceteSugerido } from '../../lib/api';
-import { IconeCapacete } from '../../components/CorCapacete';
-import { corCapaceteNome } from '../../lib/corCapacete';
+import { api, type CapaceteSugerido } from '../lib/api';
+import { IconeCapacete } from './CorCapacete';
+import { corCapaceteNome } from '../lib/corCapacete';
 
 // Capacetes sugeridos pela cor de cada função (pedido do usuário, 03/12/2026). O técnico ou o engenheiro de segurança
 // aprova ou recusa: aprovar liga o "Capacete <cor>" do catálogo da obra à função na matriz de EPI; recusar tira da lista.

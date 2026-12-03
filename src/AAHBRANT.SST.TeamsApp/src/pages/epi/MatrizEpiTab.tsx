@@ -13,7 +13,7 @@ import {
 } from '@ui';
 import { api, type CatalogoEpi, type Funcao } from '../../lib/api';
 import { useFiltroObra } from '../../lib/ObraAtivaContext';
-import { CapacetesSugeridosPainel } from './CapacetesSugeridosPainel';
+import { CapacetesSugeridosPainel } from '../../components/CapacetesSugeridosPainel';
 
 // Matriz de EPI por função: define quais EPIs são obrigatórios para cada função (filtra o seletor de
 // EPI em Entregas). Piloto 3 da camada ui/ (spec §5.1, template §4.5): mantém expandir-linha, que o
