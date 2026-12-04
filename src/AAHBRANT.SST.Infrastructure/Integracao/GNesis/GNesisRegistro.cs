@@ -17,6 +17,7 @@ public static class GNesisRegistro
             http.Timeout = TimeSpan.FromSeconds(30);
         });
         services.AddScoped<GNesisRecebimentosSyncService>();
+        services.AddScoped<GNesisObrasSyncService>();
         var o = secao.Get<GNesisOptions>();
         if (o is { Habilitada: true } && !string.IsNullOrWhiteSpace(o.ApiKey))
             services.AddHostedService<GNesisPollingService>();

@@ -7,6 +7,7 @@ import { TrilhaAuditoriaTab } from './TrilhaAuditoriaTab';
 import { PainelAssinaturasTab } from './PainelAssinaturasTab';
 import { IntegracaoGrhTab } from './IntegracaoGrhTab';
 import { IntegracaoGsupriTab } from './IntegracaoGsupriTab';
+import { ObrasNovasGNesisTab } from './ObrasNovasGNesisTab';
 import { TagsIdentificacaoTab } from '../identificacao/TagsIdentificacaoTab';
 import { LeitorNfcTab } from '../identificacao/LeitorNfcTab';
 import { NovidadesTab } from './NovidadesTab';
@@ -18,7 +19,7 @@ const ABAS_PILAR = ['obras', 'acesso', 'integracoes', 'dispositivos', 'notificac
 type AbaPilarAdministracao = (typeof ABAS_PILAR)[number];
 
 type SubAcesso = 'acesso' | 'auditoria' | 'assinaturas';
-type SubIntegracoes = 'grh' | 'gsupri';
+type SubIntegracoes = 'grh' | 'gsupri' | 'obrasGnesis';
 type SubDispositivos = 'tags' | 'leitor' | 'leitoresDigital';
 type SubNotificacoes = 'destinatarios' | 'pendencias';
 
@@ -27,6 +28,7 @@ const MAPA_ABA_LEGADA: Record<string, { aba: AbaPilarAdministracao; sub: string 
   assinaturas: { aba: 'acesso', sub: 'assinaturas' },
   grh: { aba: 'integracoes', sub: 'grh' },
   gsupri: { aba: 'integracoes', sub: 'gsupri' },
+  obrasGnesis: { aba: 'integracoes', sub: 'obrasGnesis' },
   tags: { aba: 'dispositivos', sub: 'tags' },
   leitor: { aba: 'dispositivos', sub: 'leitor' },
   leitoresDigital: { aba: 'dispositivos', sub: 'leitoresDigital' },
@@ -70,7 +72,8 @@ export function AdministracaoPage() {
 
   const subAcesso: SubAcesso =
     subNaUrl === 'auditoria' || subNaUrl === 'assinaturas' ? subNaUrl : 'acesso';
-  const subIntegracoes: SubIntegracoes = subNaUrl === 'gsupri' ? 'gsupri' : 'grh';
+  const subIntegracoes: SubIntegracoes =
+    subNaUrl === 'gsupri' || subNaUrl === 'obrasGnesis' ? subNaUrl : 'grh';
   const subDispositivos: SubDispositivos =
     subNaUrl === 'leitor' || subNaUrl === 'leitoresDigital' ? subNaUrl : 'tags';
   const subNotificacoes: SubNotificacoes = subNaUrl === 'pendencias' ? 'pendencias' : 'destinatarios';
@@ -125,10 +128,12 @@ export function AdministracaoPage() {
             abas={[
               { valor: 'grh', rotulo: 'Integração G-RH' },
               { valor: 'gsupri', rotulo: 'Integração G-SUPRI' },
+              { valor: 'obrasGnesis', rotulo: 'Obras novas do G-NESIS' },
             ]}
           />
           {subIntegracoes === 'grh' && <IntegracaoGrhTab />}
           {subIntegracoes === 'gsupri' && <IntegracaoGsupriTab />}
+          {subIntegracoes === 'obrasGnesis' && <ObrasNovasGNesisTab />}
         </>
       )}
 

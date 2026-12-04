@@ -11,6 +11,7 @@ public class GNesisException(string mensagem) : Exception(mensagem);
 public interface IGNesisClient
 {
     Task<IReadOnlyList<RecebimentoGNesis>> ListarRecebimentosAsync(DateTimeOffset desde, CancellationToken ct);
+    Task<IReadOnlyList<CentroCustoGNesis>> ListarObrasAsync(CancellationToken ct);
 }
 
 public partial class GNesisClient(HttpClient http, IOptions<GNesisOptions> opcoes) : IGNesisClient
@@ -22,12 +23,25 @@ public partial class GNesisClient(HttpClient http, IOptions<GNesisOptions> opcoe
     {
         var porPagina = Math.Clamp(opcoes.Value.PorPagina, 1, 200);
         var inicio = desde.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var todos = new List<RecebimentoGNesis>();
+        return await ListarPaginadoAsync<RecebimentoGNesis>(
+            pagina => $"/externo/qualidade/recebimentos?data_inicio={inicio}&ordem=asc&por_pagina={porPagina}&pagina={pagina}", ct);
+    }
+
+    // Centros de custo do G-NESIS (as "obras"). Somente leitura.
+    public async Task<IReadOnlyList<CentroCustoGNesis>> ListarObrasAsync(CancellationToken ct)
+    {
+        var porPagina = Math.Clamp(opcoes.Value.PorPagina, 1, 200);
+        return await ListarPaginadoAsync<CentroCustoGNesis>(
+            pagina => $"/externo/qualidade/obras?por_pagina={porPagina}&pagina={pagina}", ct);
+    }
+
+    private async Task<List<T>> ListarPaginadoAsync<T>(Func<int, string> rota, CancellationToken ct)
+    {
+        var todos = new List<T>();
         int pagina = 1, totalPaginas;
         do
         {
-            var url = $"/externo/qualidade/recebimentos?data_inicio={inicio}&ordem=asc&por_pagina={porPagina}&pagina={pagina}";
-            var resposta = await GetAsync(url, ct);
+            var resposta = await GetAsync<T>(rota(pagina), ct);
             todos.AddRange(resposta.Dados ?? []);
             totalPaginas = resposta.Paginacao?.TotalPaginas ?? 0;
             pagina++;
@@ -35,7 +49,7 @@ public partial class GNesisClient(HttpClient http, IOptions<GNesisOptions> opcoe
         return todos;
     }
 
-    private async Task<PaginaGNesis<RecebimentoGNesis>> GetAsync(string url, CancellationToken ct)
+    private async Task<PaginaGNesis<T>> GetAsync<T>(string url, CancellationToken ct)
     {
         for (var tentativa = 1; ; tentativa++)
         {
@@ -52,7 +66,7 @@ public partial class GNesisClient(HttpClient http, IOptions<GNesisOptions> opcoe
             // Mensagem só com status e rota (sem query): nunca inclui header nem chave.
             if (!resp.IsSuccessStatusCode)
                 throw new GNesisException($"G-NESIS respondeu {(int)resp.StatusCode} em {url.Split('?')[0]}.");
-            return await resp.Content.ReadFromJsonAsync<PaginaGNesis<RecebimentoGNesis>>(ct)
+            return await resp.Content.ReadFromJsonAsync<PaginaGNesis<T>>(ct)
                 ?? throw new GNesisException("Resposta vazia do G-NESIS.");
         }
     }
