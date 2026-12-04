@@ -3560,6 +3560,21 @@ public static class NovidadesSeeder
                     "O capacete de cada função era ligado na matriz de EPI um por um.",
                     "Na Matriz de EPI, o sistema sugere o capacete da cor de cada função. O técnico ou o engenheiro de segurança aprova ou recusa, e aprovar já liga o capacete à função."),
             }),
+        new(
+            Versao: "5.208.0",
+            Titulo: "Obras novas do G-NESIS aparecem para você decidir",
+            DataPublicacao: new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Nova aba \"Obras novas do G-NESIS\" em Administração > Integrações",
+                    "Uma obra nova no G-NESIS precisava ser cadastrada à mão no SST e ligada ao G-SUPRI em outra tela.",
+                    "Toda obra nova do G-NESIS aparece uma única vez, aguardando a sua decisão. \"Ativar como obra\" cria a obra no SST com código, nome e endereço do G-NESIS e já a liga ao G-SUPRI. \"Não é obra\" tira o item da lista sem apagar nada, e dá para desfazer."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Obras arquivadas e de teste já chegam como \"Não é obra\"",
+                    "Centros de custo arquivados ou de teste do G-NESIS apareciam misturados com as obras reais.",
+                    "Os arquivados no G-NESIS e os que têm \"teste\" no nome já vêm marcados como \"Não é obra\". Matriz e Filiais ganham a etiqueta \"parece administrativo\" para você marcar com um clique."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

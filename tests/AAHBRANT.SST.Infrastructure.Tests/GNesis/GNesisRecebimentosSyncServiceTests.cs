@@ -17,6 +17,8 @@ public class GNesisRecebimentosSyncServiceTests
         public List<RecebimentoGNesis> Itens { get; } = [];
         public Task<IReadOnlyList<RecebimentoGNesis>> ListarRecebimentosAsync(DateTimeOffset desde, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<RecebimentoGNesis>>(Itens.ToList());
+        public Task<IReadOnlyList<CentroCustoGNesis>> ListarObrasAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<CentroCustoGNesis>>([]);
     }
 
     private static readonly DateTimeOffset Agora = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);

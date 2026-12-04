@@ -12,11 +12,9 @@ public class GNesisPollingService(IServiceScopeFactory escopos, IOptions<GNesisO
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var o = opcoes.Value;
+        // Sem a data de corte só os recebimentos ficam desligados; a lista de obras novas não mexe em estoque.
         if (o.AplicarRecebimentosAPartirDe is null)
-        {
-            log.LogError("G-NESIS desligado: defina GNesis:AplicarRecebimentosAPartirDe (data da última contagem física do estoque).");
-            return;
-        }
+            log.LogError("G-NESIS: recebimentos desligados. Defina GNesis:AplicarRecebimentosAPartirDe (data da última contagem física do estoque).");
         log.LogInformation("G-NESIS ligado. Simular={Simular}, intervalo={Min} min, corte={Corte:yyyy-MM-dd}.",
             o.Simular, o.IntervaloPollingMinutos, o.AplicarRecebimentosAPartirDe);
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(Math.Max(5, o.IntervaloPollingMinutos)));
@@ -27,7 +25,26 @@ public class GNesisPollingService(IServiceScopeFactory escopos, IOptions<GNesisO
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
     }
 
+    // Recebimentos e obras rodam isolados: falha de um não impede o outro.
     private async Task RodadaAsync(CancellationToken ct)
+    {
+        if (opcoes.Value.AplicarRecebimentosAPartirDe is not null) await RodadaRecebimentosAsync(ct);
+        await RodadaObrasAsync(ct);
+    }
+
+    private async Task RodadaObrasAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var escopo = escopos.CreateScope();
+            await escopo.ServiceProvider.GetRequiredService<GNesisObrasSyncService>().SincronizarAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (GNesisException ex) { log.LogWarning("G-NESIS indisponível para obras nesta rodada: {Mensagem}", ex.Message); }
+        catch (Exception ex) { log.LogError(ex, "Falha na sincronização de obras do G-NESIS."); }
+    }
+
+    private async Task RodadaRecebimentosAsync(CancellationToken ct)
     {
         try
         {

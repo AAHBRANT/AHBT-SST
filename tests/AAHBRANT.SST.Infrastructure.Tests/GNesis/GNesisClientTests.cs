@@ -44,6 +44,23 @@ public class GNesisClientTests
     }
 
     [Fact]
+    public async Task ListarObras_PercorrePaginas_LeEnderecoNuloOuPreenchido()
+    {
+        string Obra(string codigo, string endereco) => "{\"codigo\":\"" + codigo + "\",\"nome\":\"Obra " + codigo + "\",\"nome_completo\":\"Completo\",\"status\":\"ATIVO\",\"endereco\":" + endereco + "}";
+        string Pag(int p, string dado) => "{\"dados\":[" + dado + "],\"paginacao\":{\"pagina\":" + p + ",\"por_pagina\":1,\"total\":2,\"total_paginas\":2}}";
+        var fake = new Fake(uri => uri.Query.EndsWith("pagina=1")
+            ? Json(Pag(1, Obra("034", "null")))
+            : Json(Pag(2, Obra("056", "{\"cep\":\"58000000\",\"logradouro\":\"Rua A\",\"numero\":\"10\",\"complemento\":null,\"bairro\":\"Centro\",\"cidade\":\"João Pessoa\",\"uf\":\"PB\",\"pais\":\"Brasil\"}"))));
+        var lista = await Criar(fake).ListarObrasAsync(default);
+
+        Assert.Equal(new[] { "034", "056" }, lista.Select(o => o.Codigo).ToArray());
+        Assert.Null(lista[0].Endereco);
+        Assert.Equal("PB", lista[1].Endereco!.Uf);
+        Assert.Contains("/externo/qualidade/obras", fake.Chamadas[0].Uri.AbsolutePath);
+        Assert.All(fake.Chamadas, c => Assert.Equal("CHAVE-TESTE", c.Chave));
+    }
+
+    [Fact]
     public async Task DataRecebimentoNula_Deserializa()
     {
         var json = Pagina(1, 1, "REC-1").Replace("\"2026-12-05T14:00:00.000Z\"", "null");

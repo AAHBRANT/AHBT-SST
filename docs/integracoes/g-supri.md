@@ -214,7 +214,7 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
   Só mude para `false` depois de conferir o log da simulação e os vínculos de obra e produto.
 - `AplicarRecebimentosAPartirDe` é a data da última contagem física (ou ajuste de inventário) do
   estoque. Recebimentos anteriores a ela já estão na contagem e não são aplicados. A data fica
-  ausente de propósito no `appsettings.json`: sem ela o polling se recusa a rodar e registra erro.
+  ausente de propósito no `appsettings.json`: sem ela os recebimentos ficam desligados e o Worker registra erro (a lista de obras novas continua rodando, pois não mexe em estoque).
 - **Data de corte:** `AplicarRecebimentosAPartirDe` não pode ser anterior à última entrada manual
   de estoque dos produtos vinculados, senão a primeira rodada real soma de novo o que já foi
   digitado. Na prática, use a data do go-live ou faça recontagem no dia. Informe com offset, por
@@ -247,3 +247,35 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
   cancelamento na API e um pedido cancelado após entrega parcial pode ter material fisicamente
   recebido. Qualquer ajuste é manual. Confirmar essa semântica com a TI e o almoxarifado antes de
   ligar de verdade.
+
+### Obras novas do G-NESIS
+
+O Worker também consulta `GET /externo/qualidade/obras` (mesma chave `GNesis__ApiKey`, mesmo
+limite de 300 requisições por minuto) a cada rodada de 15 minutos. Falha em obras não impede os
+recebimentos, e vice-versa. A rodada de obras roda mesmo com `Simular=true`, porque só grava a
+lista de decisão (tabela `ObrasGNesis`) e não toca em estoque nem cria obra sozinha.
+
+Fluxo: cada código do G-NESIS entra uma única vez em Administração > Integrações > "Obras novas do
+G-NESIS" (`/api/integracoes/gnesis/obras`, só administrador com acesso global).
+
+Regras da decisão automática (só para o código ainda desconhecido do SST):
+
+- Já existe vínculo `GsupriObra` com o código: registrado como **Ativada**, apontando a obra, sem alerta.
+- Status `ARQUIVADO` no G-NESIS, ou nome (ou nome completo) com "teste" (sem acento e sem caixa):
+  **Não é obra** automático (reversível pelo botão Desfazer).
+- Qualquer outro: **Pendente**, aguardando o administrador.
+
+Regras de segurança do sync: é idempotente; nunca sobrescreve decisão tomada (humana ou automática);
+só atualiza nome, endereço e status do G-NESIS enquanto o registro está Pendente. Nenhum dado é apagado.
+
+Ações do administrador:
+
+- **Ativar como obra:** em uma transação, cria a Obra do SST (código, nome e endereço/CEP/cidade/UF do
+  G-NESIS; situação "Em andamento") e o vínculo `GsupriObra`. Se já existir obra (mesmo excluída) ou
+  vínculo com o código, devolve 409 em português e não cria nada. A logomarca continua obrigatória para
+  os documentos: anexe no cadastro da obra depois de ativar.
+- **Não é obra:** o centro de custo não vira Obra do SST, então não há o que esconder nas listas, filtros
+  e relatórios; o sync nunca o reabre. **Desfazer** devolve a Pendente (só a partir de "Não é obra";
+  obra já ativada não volta, porque o vínculo é imutável).
+- **Matriz e Filiais** (centros de custo administrativos) devem ser marcadas como **Não é obra**. A tela
+  mostra a etiqueta "parece administrativo" quando o nome contém Matriz ou Filial.

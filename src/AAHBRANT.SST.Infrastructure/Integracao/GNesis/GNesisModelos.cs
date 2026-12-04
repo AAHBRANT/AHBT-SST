@@ -41,3 +41,21 @@ public record RecebimentoGNesis(
     [property: JsonPropertyName("nota_fiscal")] NotaFiscalGNesis? NotaFiscal,
     [property: JsonPropertyName("itens")] List<ItemRecebidoGNesis>? Itens,
     [property: JsonPropertyName("nao_conformidades")] List<NaoConformidadeGNesis>? NaoConformidades);
+
+public record EnderecoGNesis(
+    [property: JsonPropertyName("cep")] string? Cep,
+    [property: JsonPropertyName("logradouro")] string? Logradouro,
+    [property: JsonPropertyName("numero")] string? Numero,
+    [property: JsonPropertyName("complemento")] string? Complemento,
+    [property: JsonPropertyName("bairro")] string? Bairro,
+    [property: JsonPropertyName("cidade")] string? Cidade,
+    [property: JsonPropertyName("uf")] string? Uf,
+    [property: JsonPropertyName("pais")] string? Pais);
+
+// GET /externo/qualidade/obras. status: "ATIVO" | "ARQUIVADO". endereco é nulo quando não cadastrado.
+public record CentroCustoGNesis(
+    [property: JsonPropertyName("codigo")] string Codigo,
+    [property: JsonPropertyName("nome")] string? Nome,
+    [property: JsonPropertyName("nome_completo")] string? NomeCompleto,
+    [property: JsonPropertyName("status")] string? Status,
+    [property: JsonPropertyName("endereco")] EnderecoGNesis? Endereco);
