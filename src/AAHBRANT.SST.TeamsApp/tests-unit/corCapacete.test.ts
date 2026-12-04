@@ -18,7 +18,8 @@ import { descreverIrregularidade, ehSoAvisoDeCor, linhasNaoConferido, resumoCena
 test('normalizar: ausente, nulo ou fora da faixa vira Sem padrão', () => {
   assert.equal(normalizarCorCapacete(undefined), 0);
   assert.equal(normalizarCorCapacete(null), 0);
-  assert.equal(normalizarCorCapacete(7), 0);
+  assert.equal(normalizarCorCapacete(9), 0);
+  assert.equal(normalizarCorCapacete(8), 8);
   assert.equal(normalizarCorCapacete(-1), 0);
   assert.equal(normalizarCorCapacete(2.5), 0);
   assert.equal(normalizarCorCapacete('2'), 0);
@@ -33,10 +34,11 @@ test('sugestão por nome: grupos do padrão AAHBRANT, sem acento nem maiúsculas
   assert.equal(sugerirCorCapacetePorNome('Operário'), CorCapacete.Amarelo);
   assert.equal(sugerirCorCapacetePorNome('Servente de Obras'), CorCapacete.Amarelo);
   assert.equal(sugerirCorCapacetePorNome('Eletricista'), CorCapacete.Azul);
-  assert.equal(sugerirCorCapacetePorNome('Operador de Retroescavadeira'), CorCapacete.Azul);
+  assert.equal(sugerirCorCapacetePorNome('Operador de Retroescavadeira'), CorCapacete.Marrom);
   assert.equal(sugerirCorCapacetePorNome('Técnico de Segurança do Trabalho'), CorCapacete.Verde);
   assert.equal(sugerirCorCapacetePorNome('Brigadista'), CorCapacete.Vermelho);
-  assert.equal(sugerirCorCapacetePorNome('Visitante'), CorCapacete.Laranja);
+  assert.equal(sugerirCorCapacetePorNome('Visitante'), CorCapacete.Cinza);
+  assert.equal(sugerirCorCapacetePorNome('Sinaleiro'), CorCapacete.Laranja);
   assert.equal(sugerirCorCapacetePorNome('Almoxarife'), CorCapacete.SemPadrao);
   assert.equal(sugerirCorCapacetePorNome(''), CorCapacete.SemPadrao);
   assert.equal(sugerirCorCapacetePorNome(null), CorCapacete.SemPadrao);
@@ -142,18 +144,23 @@ test('sugestão por nome: casos que divergiam do servidor (ordem das regras de S
     ['TST', CorCapacete.Verde],
     ['Tec. de Segurança', CorCapacete.Verde],
     ['Técnico em Segurança do Trabalho', CorCapacete.Verde],
-    ['Técnico em Edificações', CorCapacete.Azul],
+    ['Técnico em Edificações', CorCapacete.SemPadrao],
+    ['Motorista', CorCapacete.Marrom],
+    ['Encanador', CorCapacete.Marrom],
+    ['Analista de Qualidade', CorCapacete.Verde],
+    ['Técnico de Enfermagem', CorCapacete.Vermelho],
+    ['Técnico em Segurança e Saúde do Trabalho', CorCapacete.Verde],
     ['Gesseiro', CorCapacete.Amarelo],
     ['Soldador', CorCapacete.Amarelo],
     ['Serralheiro', CorCapacete.Amarelo],
     ['Montador de Andaimes', CorCapacete.Amarelo],
     ['Bombeiro Civil', CorCapacete.Vermelho],
-    ['Bombeiro Hidráulico', CorCapacete.Azul],
+    ['Bombeiro Hidráulico', CorCapacete.Marrom],
     ['Brigadista de Emergência', CorCapacete.Vermelho],
     ['Gerente de Obras', CorCapacete.Branco],
     ['Técnico Ambiental', CorCapacete.Verde],
-    ['Visitante', CorCapacete.Laranja],
-    ['Trabalhador Temporário', CorCapacete.Laranja],
+    ['Visitante', CorCapacete.Cinza],
+    ['Trabalhador Temporário', CorCapacete.SemPadrao],
     ['Almoxarife', CorCapacete.SemPadrao],
     ['Instalador de Drywall', CorCapacete.SemPadrao],
     // Começo da palavra: "instalador" não casa "tst"; "Estagiário" não casa "tst" no meio da palavra.

@@ -38,6 +38,8 @@ public class AtualizarCatalogoEpiCommandHandler : IRequestHandler<AtualizarCatal
         epi.CertificadoAprovacaoNumero = request.CertificadoAprovacaoNumero;
         epi.CertificadoAprovacaoValidade = request.CertificadoAprovacaoValidade;
         epi.VidaUtilEmMeses = request.VidaUtilEmMeses;
+        // Renomear para "Capacete <cor>" também traz a foto padrão daquela cor.
+        CapacetePadrao.AplicarFoto(epi);
 
         await _db.SaveChangesAsync(ct);
     }

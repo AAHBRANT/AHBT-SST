@@ -221,6 +221,22 @@ public class MatrizEpiFuncaoConfiguracao : IEntityTypeConfiguration<MatrizEpiFun
     }
 }
 
+public class VinculoCapaceteFuncaoConfiguracao : IEntityTypeConfiguration<VinculoCapaceteFuncao>
+{
+    public void Configure(EntityTypeBuilder<VinculoCapaceteFuncao> builder)
+    {
+        builder.HasOne(v => v.Obra).WithMany()
+            .HasForeignKey(v => v.ObraId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(v => v.Funcao).WithMany()
+            .HasForeignKey(v => v.FuncaoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(v => v.CatalogoEpi).WithMany()
+            .HasForeignKey(v => v.CatalogoEpiId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(v => new { v.ObraId, v.FuncaoId, v.CatalogoEpiId }).IsUnique();
+        builder.HasQueryFilter(v => v.Ativo);
+        builder.Property(v => v.RowVersion).IsRowVersion();
+    }
+}
+
 public class EstoqueEpiConfiguracao : IEntityTypeConfiguration<EstoqueEpi>
 {
     public void Configure(EntityTypeBuilder<EstoqueEpi> builder)

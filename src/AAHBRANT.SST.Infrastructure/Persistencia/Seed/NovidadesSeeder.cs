@@ -3541,6 +3541,25 @@ public static class NovidadesSeeder
                     "A comparação entre PGR e PCMSO ficava numa sub-aba separada em Saúde Ocupacional.",
                     "Cada PCMSO tem a aba \"PGR × PCMSO\", com as mudanças da última revisão do PGR e as outras divergências de hoje, sem repetir item. A sub-aba antiga saiu do menu."),
             }),
+        new(
+            Versao: "5.207.0",
+            Titulo: "Capacetes do padrão de cores, com a foto oficial",
+            DataPublicacao: new DateTime(2026, 12, 3, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Padrão de cores do capacete com 8 cores",
+                    "O padrão tinha 6 cores, e operadores, visitantes e sinaleiros ficavam misturados em grupos que não correspondiam à tabela da empresa.",
+                    "Branco (gestão e liderança), Amarelo (produção e execução), Azul (eletricistas), Marrom (motoristas, operadores e manutenção), Verde (SST, qualidade, meio ambiente e social), Vermelho (saúde e emergência), Laranja (sinaleiros) e Cinza (visitantes). A sugestão de cor por função e a leitura das câmeras seguem a nova tabela."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Catálogo de EPI com a foto oficial do capacete",
+                    "Cada obra cadastrava o capacete com uma foto diferente, ou sem foto.",
+                    "Todo item chamado \"Capacete <cor>\" usa a foto oficial daquela cor, com a logo AAHBRANT, em todas as obras."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Capacetes sugeridos para cada função, para aprovar",
+                    "O capacete de cada função era ligado na matriz de EPI um por um.",
+                    "Na Matriz de EPI, o sistema sugere o capacete da cor de cada função. O técnico ou o engenheiro de segurança aprova ou recusa, e aprovar já liga o capacete à função."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

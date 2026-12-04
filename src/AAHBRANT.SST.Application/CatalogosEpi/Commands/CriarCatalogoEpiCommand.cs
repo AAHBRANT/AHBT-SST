@@ -42,6 +42,7 @@ public class CriarCatalogoEpiCommandHandler : IRequestHandler<CriarCatalogoEpiCo
             CertificadoAprovacaoValidade = request.CertificadoAprovacaoValidade,
             VidaUtilEmMeses = request.VidaUtilEmMeses,
         };
+        CapacetePadrao.AplicarFoto(epi);
         _db.CatalogoEpis.Add(epi);
         await _db.SaveChangesAsync(ct);
         return epi.Id;

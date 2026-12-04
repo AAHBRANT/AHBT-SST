@@ -31,8 +31,14 @@ public class CorCapaceteFuncaoTests
     [InlineData("TÉCNICO EM SEGURANÇA DO TRABALHO", CorCapacete.Verde)]
     [InlineData("Tecnico de seguranca do trabalho", CorCapacete.Verde)]
     [InlineData("Analista de Meio Ambiente", CorCapacete.Verde)]
-    [InlineData("Visitante", CorCapacete.Laranja)]
-    [InlineData("Mão de obra temporária", CorCapacete.Laranja)]
+    [InlineData("Visitante", CorCapacete.Cinza)]
+    [InlineData("Mão de obra temporária", CorCapacete.SemPadrao)]
+    [InlineData("Sinaleiro", CorCapacete.Laranja)]
+    [InlineData("Profissional de Sinalização Operacional", CorCapacete.Laranja)]
+    [InlineData("Analista de Qualidade", CorCapacete.Verde)]
+    [InlineData("Assistente Social", CorCapacete.Verde)]
+    [InlineData("Técnico de Enfermagem", CorCapacete.Vermelho)]
+    [InlineData("Técnico em Segurança e Saúde do Trabalho", CorCapacete.Verde)]
     [InlineData("Engenheiro Civil", CorCapacete.Branco)]
     [InlineData("Engenheiro de Segurança do Trabalho", CorCapacete.Branco)]
     [InlineData("Arquiteta", CorCapacete.Branco)]
@@ -41,16 +47,17 @@ public class CorCapaceteFuncaoTests
     [InlineData("Coordenador de Obras", CorCapacete.Branco)]
     [InlineData("Supervisor de Campo", CorCapacete.Branco)]
     [InlineData("Eletricista", CorCapacete.Azul)]
-    [InlineData("Encanador", CorCapacete.Azul)]
-    [InlineData("Bombeiro Hidráulico", CorCapacete.Azul)]
-    [InlineData("Operador de Máquinas", CorCapacete.Azul)]
-    [InlineData("Operador de Retroescavadeira", CorCapacete.Azul)]
-    [InlineData("Técnico em Edificações", CorCapacete.Azul)]
+    [InlineData("Encanador", CorCapacete.Marrom)]
+    [InlineData("Bombeiro Hidráulico", CorCapacete.Marrom)]
+    [InlineData("Operador de Máquinas", CorCapacete.Marrom)]
+    [InlineData("Operador de Retroescavadeira", CorCapacete.Marrom)]
+    [InlineData("Técnico em Edificações", CorCapacete.SemPadrao)]
+    [InlineData("Mecânico de Manutenção", CorCapacete.Marrom)]
     [InlineData("Brigadista", CorCapacete.Vermelho)]
     [InlineData("Bombeiro Civil", CorCapacete.Vermelho)]
     [InlineData("Almoxarife", CorCapacete.SemPadrao)]
     [InlineData("Auxiliar Administrativo", CorCapacete.SemPadrao)]
-    [InlineData("Motorista", CorCapacete.SemPadrao)]
+    [InlineData("Motorista", CorCapacete.Marrom)]
     [InlineData("", CorCapacete.SemPadrao)]
     [InlineData(null, CorCapacete.SemPadrao)]
     public void Sugerir_SegueOPadraoAahbrantSemAcentoNemMaiusculas(string? nome, CorCapacete esperada)
@@ -77,7 +84,7 @@ public class CorCapaceteFuncaoTests
 
         Assert.Equal(new[] { "Almoxarife", "Carpinteiro" }, lista.Select(s => s.Nome).ToArray());
         Assert.Equal(new SugestaoCorCapaceteDto(carpinteiro.Id, "Carpinteiro", CorCapacete.Branco, CorCapacete.Amarelo,
-            "Operários, serventes, ajudantes, execução"), lista[1]);
+            "Produção e execução"), lista[1]);
         Assert.Null(lista[0].Grupo);
         Assert.Equal(CorCapacete.SemPadrao, lista[0].CorSugerida);
         Assert.Equal(CorCapacete.SemPadrao, lista[0].CorAtual);
@@ -141,8 +148,10 @@ public class CorCapaceteFuncaoTests
         var id = Guid.NewGuid();
 
         Assert.True(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new() { new(id, CorCapacete.Laranja) })).IsValid);
+        Assert.True(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new() { new(id, CorCapacete.Marrom) })).IsValid);
+        Assert.True(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new() { new(id, CorCapacete.Cinza) })).IsValid);
         Assert.True(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new())).IsValid);
-        Assert.False(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new() { new(id, (CorCapacete)7) })).IsValid);
+        Assert.False(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new() { new(id, (CorCapacete)9) })).IsValid);
         Assert.False(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new() { new(id, CorCapacete.Azul), new(id, CorCapacete.Verde) })).IsValid);
         Assert.False(validador.Validate(new AplicarCorCapaceteFuncoesCommand(new() { new(Guid.Empty, CorCapacete.Azul) })).IsValid);
     }

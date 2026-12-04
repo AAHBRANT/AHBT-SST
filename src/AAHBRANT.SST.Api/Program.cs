@@ -200,6 +200,7 @@ await ObraDadosEnquadramentoSeeder.ExecutarAsync(app.Services);
 await PreparacaoOsPgrSeeder.ExecutarAsync(app.Services);
 await RequisitosLegaisNrSeeder.ExecutarAsync(app.Services);
 await RegrasCursoObrigatorioSeeder.ExecutarAsync(app.Services);
+await CapacetesCatalogoSeeder.ExecutarAsync(app.Services);
 await NovidadesSeeder.ExecutarAsync(app.Services);
 await TabelaCboSeeder.ExecutarAsync(app.Services);
 

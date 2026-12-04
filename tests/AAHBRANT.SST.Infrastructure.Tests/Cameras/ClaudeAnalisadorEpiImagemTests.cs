@@ -425,7 +425,7 @@ public class ClaudeAnalisadorEpiImagemTests
         Assert.Contains("cor do capacete", ClaudeAnalisadorEpiImagem.Instrucoes);
         Assert.Contains("faixas refletivas também nas costas", ClaudeAnalisadorEpiImagem.Instrucoes);
         Assert.Contains("oculos (conforme, nao_conforme ou nao_avaliavel", ClaudeAnalisadorEpiImagem.Pedido);
-        Assert.Contains("corCapacete (branco, amarelo, azul, verde, vermelho, laranja, outra ou nao_avaliavel", ClaudeAnalisadorEpiImagem.Pedido);
+        Assert.Contains("corCapacete (branco, amarelo, azul, marrom, verde, vermelho, laranja, cinza, outra ou nao_avaliavel", ClaudeAnalisadorEpiImagem.Pedido);
     }
 
     [Fact]
@@ -537,6 +537,8 @@ public class ClaudeAnalisadorEpiImagemTests
     [InlineData("verde", CorCapacete.Verde)]
     [InlineData("vermelho", CorCapacete.Vermelho)]
     [InlineData("laranja", CorCapacete.Laranja)]
+    [InlineData("marrom", CorCapacete.Marrom)]
+    [InlineData("cinza", CorCapacete.Cinza)]
     [InlineData("AZUL", CorCapacete.Azul)]
     public async Task Analisar_CorDoCapaceteConforme_ViraACorDoPadrao(string cor, CorCapacete esperada)
     {

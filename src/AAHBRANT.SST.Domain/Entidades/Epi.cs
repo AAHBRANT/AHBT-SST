@@ -122,3 +122,18 @@ public class MovimentacaoEstoqueEpi : AuditableEntity
     public EntregaEpi? EntregaEpi { get; set; }
     public string? Observacao { get; set; }
 }
+
+// Capacete do catálogo da obra sugerido para uma função (pela cor do padrão AAHBRANT). A sugestão em si é calculada
+// na hora; só a DECISÃO de quem aprova (técnico ou engenheiro de segurança) fica gravada aqui. Aprovar também cria o
+// vínculo real na matriz de EPI da função (MatrizEpiFuncao); recusar só registra, e o item deixa de ser sugerido.
+public class VinculoCapaceteFuncao : AuditableEntity
+{
+    public Guid ObraId { get; set; }
+    public Obra? Obra { get; set; }
+    public Guid FuncaoId { get; set; }
+    public Funcao? Funcao { get; set; }
+    public Guid CatalogoEpiId { get; set; }
+    public CatalogoEpi? CatalogoEpi { get; set; }
+    public DecisaoVinculoCapacete Decisao { get; set; }
+    public DateTime DecididoEmUtc { get; set; }
+}

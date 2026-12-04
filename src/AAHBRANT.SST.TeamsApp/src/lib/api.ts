@@ -312,9 +312,19 @@ export interface Funcao {
   nome: string;
   cboCodigo?: string | null;
   descricao?: string | null;
-  // Cor do capacete esperada para a função (0 = sem padrão ... 6 = laranja; ver lib/corCapacete).
+  // Cor do capacete esperada para a função (0 = sem padrão ... 8 = cinza; ver lib/corCapacete).
   // Ausente em respostas antigas = 0.
   corCapacete?: number;
+}
+
+export interface CapaceteSugerido {
+  funcaoId: string;
+  funcaoNome: string;
+  cor: number;
+  catalogoEpiId: string;
+  epiNome: string;
+  temFoto: boolean;
+  status: 'pendente' | 'recusado';
 }
 
 export type NovaFuncao = Omit<Funcao, 'id'>;
@@ -6400,6 +6410,19 @@ export const api = {
       request<void>(`/api/funcoes/${funcaoId}/epis`, {
         method: 'PUT',
         body: JSON.stringify({ catalogoEpiIds, obraId: obraId || null }),
+      }),
+    // Capacetes sugeridos pela cor da função, para o técnico/engenheiro de segurança aprovar ou recusar (por obra).
+    listarCapacetesSugeridos: (obraId: string) =>
+      request<CapaceteSugerido[]>(`/api/funcoes/capacetes-sugeridos?obraId=${encodeURIComponent(obraId)}`),
+    aprovarCapaceteSugerido: (funcaoId: string, obraId: string, catalogoEpiId: string) =>
+      request<void>(`/api/funcoes/${funcaoId}/capacete-sugerido/aprovar`, {
+        method: 'POST',
+        body: JSON.stringify({ obraId, catalogoEpiId }),
+      }),
+    recusarCapaceteSugerido: (funcaoId: string, obraId: string, catalogoEpiId: string) =>
+      request<void>(`/api/funcoes/${funcaoId}/capacete-sugerido/recusar`, {
+        method: 'POST',
+        body: JSON.stringify({ obraId, catalogoEpiId }),
       }),
     listarTreinamentosObrigatorios: (funcaoId: string) =>
       request<CursoTreinamento[]>(`/api/funcoes/${funcaoId}/treinamentos-obrigatorios`),

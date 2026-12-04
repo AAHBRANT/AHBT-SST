@@ -50,6 +50,7 @@ public interface IAppDbContext
     DbSet<CatalogoEpi> CatalogoEpis { get; }
     DbSet<EntregaEpi> EntregasEpi { get; }
     DbSet<MatrizEpiFuncao> MatrizEpiFuncoes { get; }
+    DbSet<VinculoCapaceteFuncao> VinculosCapaceteFuncao { get; }
     DbSet<EstoqueEpi> EstoquesEpi { get; }
     DbSet<MovimentacaoEstoqueEpi> MovimentacoesEstoqueEpi { get; }
     DbSet<ReservaEpi> ReservasEpi { get; }
