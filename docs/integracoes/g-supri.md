@@ -186,7 +186,7 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
 | `fornecedor.cpf_cnpj` (só dígitos) | `FornecedorDocumento`; sem fornecedor, `"NAO-INFORMADO"` |
 | `numero_nf` ou `nota_fiscal.numero` | `NumeroNota`; sem nenhum dos dois, `"S/N"` |
 | `data_recebimento` | `RecebidoEm` |
-| `pedido_status == "CANCELADO"` | `Cancelado` |
+| (a API não tem flag de cancelamento no recebimento) | `Cancelado = false` sempre; `pedido_status` não é usado (ver limitações) |
 | `itens[].id` | `ItemId` (texto) |
 | `itens[].insumo_id` | `ProdutoCodigo` e vínculo em `GsupriProduto` |
 | `itens[].descricao` / `unidade` | `Descricao` / `Unidade` |
@@ -206,6 +206,7 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
 | `GNesis__IntervaloPollingMinutos` | `15` | Mínimo efetivo de 5 minutos. |
 | `GNesis__JanelaDias` | `30` | Janela de consulta retroativa a cada rodada. |
 | `GNesis__AplicarRecebimentosAPartirDe` | (ausente) | Obrigatória; ver regras abaixo. |
+| `GNesis__PalavrasChaveDescoberta` | capacete, luva, bota, botina, óculos, protetor, colete, cinto de seguran, máscara, respirador, uniforme, camisa, calça | Itens sem vínculo só aparecem como pendência se a descrição contiver uma destas palavras. O binder de configuração do .NET ACRESCENTA à lista padrão (não substitui), então não é possível remover palavras por `GNesis__PalavrasChaveDescoberta__N`. A busca é por trecho: "luva" também acha "luva PVC soldável"; o admin resolve esse falso positivo vinculando o produto como `IGNORAR`. |
 
 ### Regras de `Simular` e `AplicarRecebimentosAPartirDe`
 
@@ -214,6 +215,14 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
 - `AplicarRecebimentosAPartirDe` é a data da última contagem física (ou ajuste de inventário) do
   estoque. Recebimentos anteriores a ela já estão na contagem e não são aplicados. A data fica
   ausente de propósito no `appsettings.json`: sem ela o polling se recusa a rodar e registra erro.
+- **Data de corte:** `AplicarRecebimentosAPartirDe` não pode ser anterior à última entrada manual
+  de estoque dos produtos vinculados, senão a primeira rodada real soma de novo o que já foi
+  digitado. Na prática, use a data do go-live ou faça recontagem no dia. Informe com offset, por
+  exemplo `2026-12-10T00:00:00-03:00`: sem offset vale o fuso do processo (UTC no Azure).
+- **Janela de 30 dias:** cada rodada relê só os recebimentos com `data_recebimento` dentro de
+  `JanelaDias`. Se uma não conformidade for resolvida, ou um produto/obra for vinculado, depois de
+  a data do recebimento sair dessa janela, a rodada não o relê. Nesse caso use "Reprocessar" no
+  painel ou aumente `JanelaDias` temporariamente.
 
 ### Avisos operacionais
 
@@ -230,3 +239,7 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
   estoque permanece até ajuste manual.
 - Recebimento cujos itens relevantes desaparecem da resposta do G-NESIS é ignorado na rodada, e o
   estoque já aplicado por ele não é estornado automaticamente.
+- Pedido cancelado não estorna estoque automaticamente: o recebimento não tem flag de
+  cancelamento na API e um pedido cancelado após entrega parcial pode ter material fisicamente
+  recebido. Qualquer ajuste é manual. Confirmar essa semântica com a TI e o almoxarifado antes de
+  ligar de verdade.

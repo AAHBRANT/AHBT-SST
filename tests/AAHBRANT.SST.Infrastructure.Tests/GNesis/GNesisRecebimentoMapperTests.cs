@@ -56,10 +56,17 @@ public class GNesisRecebimentoMapperTests
     }
 
     [Fact]
-    public void PedidoCancelado_MarcaCancelado()
+    public void PedidoCancelado_NaoCancelaORecebimento()
     {
         var p = GNesisRecebimentoMapper.Mapear(GNesisFabrica.Recebimento(pedidoStatus: "CANCELADO"), GNesisFabrica.Filtro())!;
-        Assert.True(p.Cancelado);
+        Assert.False(p.Cancelado);
+    }
+
+    [Fact]
+    public void SemDataDeRecebimento_VemNull()
+    {
+        var r = GNesisFabrica.Recebimento() with { DataRecebimento = null };
+        Assert.Null(GNesisRecebimentoMapper.Mapear(r, GNesisFabrica.Filtro()));
     }
 
     [Fact]

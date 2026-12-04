@@ -53,7 +53,7 @@
 | `fornecedor.cpf_cnpj` (só dígitos) | `FornecedorDocumento`; sem fornecedor → `"NAO-INFORMADO"` |
 | `numero_nf` ou `nota_fiscal.numero` | `NumeroNota`; sem nenhum → `"S/N"` |
 | `data_recebimento` | `RecebidoEm` |
-| `pedido_status == "CANCELADO"` | `Cancelado` |
+| — (a API não tem flag de cancelamento no recebimento) | `Cancelado = false` sempre (pedido cancelado após entrega parcial pode ter material recebido; estorno o tiraria do estoque) |
 | `itens[].id` | `ItemId` (texto) |
 | `itens[].insumo_id` | `ProdutoCodigo` → vínculo em `GsupriProduto` |
 | `itens[].descricao` / `unidade` | `Descricao` / `Unidade` |
@@ -434,10 +434,10 @@ public class GNesisRecebimentoMapperTests
     }
 
     [Fact]
-    public void PedidoCancelado_MarcaCancelado()
+    public void PedidoCancelado_NaoCancelaORecebimento()
     {
         var p = GNesisRecebimentoMapper.Mapear(GNesisFabrica.Recebimento(pedidoStatus: "CANCELADO"), GNesisFabrica.Filtro())!;
-        Assert.True(p.Cancelado);
+        Assert.False(p.Cancelado);
     }
 
     [Fact]
@@ -510,7 +510,7 @@ public static class GNesisRecebimentoMapper
             FornecedorDocumento: documento.Length == 0 ? "NAO-INFORMADO" : documento[..Math.Min(20, documento.Length)],
             NumeroNota: nota.Length == 0 ? "S/N" : nota[..Math.Min(50, nota.Length)],
             ChaveNfe: null, RecebidoEm: r.DataRecebimento,
-            Cancelado: string.Equals(r.PedidoStatus, "CANCELADO", StringComparison.OrdinalIgnoreCase),
+            Cancelado: false, // ver comentário no código: cancelamento do pedido não estorna estoque
             Itens: itens.OrderBy(x => x.ItemId, StringComparer.Ordinal).ToList());
     }
 }
@@ -954,13 +954,15 @@ Sem código novo. Cada etapa só avança com confirmação do usuário.
 
 **Pré-requisitos (usuário/TI):**
 - [ ] Confirmar por escrito com a TI que o SST pode consumir a chave da Qualidade (finalidade da seção 1 do guia) e combinar quem avisa o outro sistema antes de rotacionar a chave (vence em 2027-06-03).
-- [ ] Definir `AplicarRecebimentosAPartirDe`: data da última contagem física ou ajuste de inventário de cada estoque.
+- [ ] Definir `AplicarRecebimentosAPartirDe`: não pode ser anterior à última entrada manual de estoque dos produtos vinculados (senão a primeira rodada real soma de novo); na prática, a data do go-live ou recontagem no dia. Informar com offset, ex.: `2026-12-10T00:00:00-03:00` (sem offset vale o fuso do processo, UTC no Azure).
+- [ ] Confirmar com TI/almoxarifado que pedido cancelado não estorna estoque (ajuste manual).
 - [ ] Almoxarifado confirmar a regra: recebido sem não conformidade aberta = liberado para o estoque.
 
 **Etapa A — local, sem efeito em estoque real:**
 - [ ] `dotnet user-secrets set "GNesis:ApiKey" "<chave>" --project src/AAHBRANT.SST.Worker` (a chave nunca vai para arquivo versionado).
 - [ ] Em user-secrets também: `GNesis:Habilitada=true`, `GNesis:Simular=true`, `GNesis:AplicarRecebimentosAPartirDe=<data>`.
 - [ ] Subir o Worker contra o banco local e conferir no log as linhas `[Simulação G-NESIS]` e o resumo da rodada.
+- [ ] Lembrar da janela de 30 dias: não conformidade resolvida, ou produto/obra vinculado, depois de `data_recebimento` sair de `JanelaDias` não é relido; usar "Reprocessar" no painel ou aumentar `JanelaDias` temporariamente.
 
 **Etapa B — servidor em simulação (não altera estoque):**
 - [ ] Mostrar o log da Etapa A ao usuário e pedir autorização de deploy.
@@ -969,6 +971,7 @@ Sem código novo. Cada etapa só avança com confirmação do usuário.
 
 **Etapa C — valendo:**
 - [ ] Confirmar com o usuário a troca para `GNesis__Simular=false` e `IntegracaoGsupri__Habilitada=false`.
+- [ ] Conferir que a data de corte não é anterior à última entrada manual dos produtos vinculados e que `PalavrasChaveDescoberta` só acrescenta à lista padrão (falso positivo como "luva PVC soldável" se resolve vinculando o produto como `IGNORAR`).
 - [ ] Acompanhar a primeira rodada: saldos dos EPIs, pendências no painel e movimentações do tipo "Integração G-SUPRI".
 - [ ] Combinar com o almoxarifado parar a digitação manual de entradas dos produtos vinculados.
 - [ ] No mesmo PR/deploy do go-live, acrescentar entrada no `NovidadesSeeder` (`src/AAHBRANT.SST.Infrastructure/Persistencia/Seed/NovidadesSeeder.cs`) com a próxima versão menor após a maior existente (`grep -o 'Versao: "5\.[0-9]*\.0"' ... | sort -V | tail -1`), categoria `CategoriaNovidade.Novo`: entradas de estoque de EPI/uniforme agora automáticas a partir do G-NESIS.

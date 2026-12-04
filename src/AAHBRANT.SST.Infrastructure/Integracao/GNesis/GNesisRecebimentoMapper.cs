@@ -18,6 +18,9 @@ public static class GNesisRecebimentoMapper
         if (string.IsNullOrWhiteSpace(r.Codigo) || string.IsNullOrWhiteSpace(r.CodigoCc) || string.IsNullOrWhiteSpace(r.PedidoCodigo))
             return null;
 
+        // Sem data não há como aplicar a data de corte nem ordenar: o recebimento é descartado.
+        if (r.DataRecebimento is not { } recebidoEm) return null;
+
         var itens = new List<ItemGsupriPayload>();
         foreach (var i in r.Itens ?? [])
         {
@@ -46,8 +49,10 @@ public static class GNesisRecebimentoMapper
             EventoId: "", RecebimentoId: N(r.Codigo), Versao: 0, PedidoId: r.PedidoCodigo.Trim(), ObraCodigo: N(r.CodigoCc),
             FornecedorDocumento: documento.Length == 0 ? "NAO-INFORMADO" : documento[..Math.Min(20, documento.Length)],
             NumeroNota: nota.Length == 0 ? "S/N" : nota[..Math.Min(50, nota.Length)],
-            ChaveNfe: null, RecebidoEm: r.DataRecebimento,
-            Cancelado: string.Equals(r.PedidoStatus, "CANCELADO", StringComparison.OrdinalIgnoreCase),
+            ChaveNfe: null, RecebidoEm: recebidoEm,
+            // Cancelado fica sempre falso: pedido cancelado depois de entrega parcial pode ter material fisicamente
+            // recebido, e o estorno o tiraria do estoque. O recebimento não tem flag de cancelamento na API.
+            Cancelado: false,
             Itens: itens.OrderBy(x => x.ItemId, StringComparer.Ordinal).ToList());
     }
 }

@@ -27,7 +27,7 @@ public class GNesisRecebimentosSyncService(
         if (desde < corte) desde = corte;
 
         var recebimentos = (await client.ListarRecebimentosAsync(desde, ct))
-            .Where(r => r.DataRecebimento >= corte).OrderBy(r => r.DataRecebimento).ToList();
+            .Where(r => r.DataRecebimento is { } d && d >= corte).OrderBy(r => r.DataRecebimento).ToList();
 
         var produtos = await db.Set<GsupriProduto>().AsNoTracking()
             .Select(p => new { p.CodigoExterno, p.Unidade, p.Categoria }).ToListAsync(ct);

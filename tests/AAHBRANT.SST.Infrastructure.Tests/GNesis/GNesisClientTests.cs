@@ -44,6 +44,27 @@ public class GNesisClientTests
     }
 
     [Fact]
+    public async Task DataRecebimentoNula_Deserializa()
+    {
+        var json = Pagina(1, 1, "REC-1").Replace("\"2026-12-05T14:00:00.000Z\"", "null");
+        var lista = await Criar(new Fake(_ => Json(json))).ListarRecebimentosAsync(DateTimeOffset.UtcNow, default);
+        Assert.Null(Assert.Single(lista).DataRecebimento);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ChaveVazia_LancaExcecaoSemChamarAApi(string chave)
+    {
+        var fake = new Fake(_ => Json(Pagina(1, 1, "REC-1")));
+        var cliente = new GNesisClient(new HttpClient(fake) { BaseAddress = new Uri("https://api.teste") },
+            Options.Create(new GNesisOptions { ApiKey = chave }));
+        var ex = await Assert.ThrowsAsync<GNesisException>(() => cliente.ListarRecebimentosAsync(DateTimeOffset.UtcNow, default));
+        Assert.Equal("Chave de API do G-NESIS não configurada.", ex.Message);
+        Assert.Empty(fake.Chamadas);
+    }
+
+    [Fact]
     public async Task Resposta429_AguardaETentaDeNovo()
     {
         var chamadas = 0;

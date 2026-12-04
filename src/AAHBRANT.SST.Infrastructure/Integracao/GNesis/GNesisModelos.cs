@@ -36,7 +36,7 @@ public record RecebimentoGNesis(
     [property: JsonPropertyName("pedido_codigo")] string PedidoCodigo,
     [property: JsonPropertyName("pedido_status")] string? PedidoStatus,
     [property: JsonPropertyName("fornecedor")] FornecedorResumoGNesis? Fornecedor,
-    [property: JsonPropertyName("data_recebimento")] DateTimeOffset DataRecebimento,
+    [property: JsonPropertyName("data_recebimento")] DateTimeOffset? DataRecebimento,
     [property: JsonPropertyName("numero_nf")] string? NumeroNf,
     [property: JsonPropertyName("nota_fiscal")] NotaFiscalGNesis? NotaFiscal,
     [property: JsonPropertyName("itens")] List<ItemRecebidoGNesis>? Itens,

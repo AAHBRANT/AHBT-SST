@@ -39,8 +39,10 @@ public partial class GNesisClient(HttpClient http, IOptions<GNesisOptions> opcoe
     {
         for (var tentativa = 1; ; tentativa++)
         {
+            var chave = (opcoes.Value.ApiKey ?? "").Trim();
+            if (chave.Length == 0) throw new GNesisException("Chave de API do G-NESIS não configurada.");
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.Add("x-api-key", opcoes.Value.ApiKey);
+            req.Headers.Add("x-api-key", chave);
             using var resp = await http.SendAsync(req, ct);
             if (resp.StatusCode == HttpStatusCode.TooManyRequests && tentativa < 4)
             {
