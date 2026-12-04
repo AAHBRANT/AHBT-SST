@@ -168,3 +168,65 @@ um recebimento após resolução de pendências; é seguro repetir.
 Testes de regras: `dotnet test tests/AAHBRANT.SST.Infrastructure.Tests --filter FullyQualifiedName~Gsupri`.
 Os testes em memória validam regras; transações/concorrência precisam de SQL Server.
 Build da API e TypeScript também devem passar antes da homologação conjunta.
+
+## Origem alternativa: API G-NESIS (busca ativa)
+
+Em vez de esperar o envio do G-SUPRI, o Worker do SST consulta periodicamente a API do G-NESIS
+(`/externo/qualidade/recebimentos`) e entrega cada recebimento ao mesmo serviço de integração
+descrito acima (vínculo de obra e produto, conversão de unidade, liberação e estorno). O polling
+roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a chave configurada.
+
+### Mapeamento de campos
+
+| G-NESIS (`/externo/qualidade/recebimentos`) | Payload de recebimento do SST |
+|---|---|
+| `codigo` | `RecebimentoId` (trim + maiúsculas) |
+| `pedido_codigo` | `PedidoId` (trim) |
+| `codigo_cc` | `ObraCodigo` (trim + maiúsculas) e vínculo em `GsupriObra` |
+| `fornecedor.cpf_cnpj` (só dígitos) | `FornecedorDocumento`; sem fornecedor, `"NAO-INFORMADO"` |
+| `numero_nf` ou `nota_fiscal.numero` | `NumeroNota`; sem nenhum dos dois, `"S/N"` |
+| `data_recebimento` | `RecebidoEm` |
+| `pedido_status == "CANCELADO"` | `Cancelado` |
+| `itens[].id` | `ItemId` (texto) |
+| `itens[].insumo_id` | `ProdutoCodigo` e vínculo em `GsupriProduto` |
+| `itens[].descricao` / `unidade` | `Descricao` / `Unidade` |
+| `itens[].quantidade_recebida` | `QuantidadeRecebida` |
+| Não conformidade `ABERTA` ou `EM_TRATATIVA` do item (ou sem item) | `TemNaoConformidade` |
+| (a API não tem "liberada") | `QuantidadeLiberada = null`: o serviço libera tudo, exceto item com não conformidade (regra já existente no processamento do G-SUPRI) |
+| (gerado pelo SST) | `EventoId = "GNESIS-{recebimento}-V{versao}"`, com `Versao` = última versão guardada + 1 |
+
+### Configuração (`GNesis__*`)
+
+| Chave | Padrão | Observação |
+|---|---|---|
+| `GNesis__Habilitada` | `false` | Liga o polling (também exige a chave). |
+| `GNesis__Simular` | `true` | Só registra em log o que seria aplicado; não altera estoque. |
+| `GNesis__BaseUrl` | `https://api.ahbtec.com.br` | Endereço da API. |
+| `GNesis__ApiKey` | (vazio) | Secret do container do Worker ou user-secrets local. Nunca vai para arquivo versionado. |
+| `GNesis__IntervaloPollingMinutos` | `15` | Mínimo efetivo de 5 minutos. |
+| `GNesis__JanelaDias` | `30` | Janela de consulta retroativa a cada rodada. |
+| `GNesis__AplicarRecebimentosAPartirDe` | (ausente) | Obrigatória; ver regras abaixo. |
+
+### Regras de `Simular` e `AplicarRecebimentosAPartirDe`
+
+- `Simular=true` é o padrão seguro: a rodada lê, mapeia e registra em log, sem tocar no estoque.
+  Só mude para `false` depois de conferir o log da simulação e os vínculos de obra e produto.
+- `AplicarRecebimentosAPartirDe` é a data da última contagem física (ou ajuste de inventário) do
+  estoque. Recebimentos anteriores a ela já estão na contagem e não são aplicados. A data fica
+  ausente de propósito no `appsettings.json`: sem ela o polling se recusa a rodar e registra erro.
+
+### Avisos operacionais
+
+- **Fonte única:** ao ligar o G-NESIS, desligue o recebimento por envio do G-SUPRI
+  (`IntegracaoGsupri__Habilitada=false`). Duas origens alimentando o mesmo estoque podem gerar
+  lançamentos em duplicidade.
+- **Chave compartilhada:** a mesma chave de API é usada pelo G-QUALI. Vencimento, limite de
+  300 requisições por minuto e rotação da chave afetam os dois sistemas; combine com a TI quem
+  avisa o outro antes de rotacionar.
+
+### Limitações conhecidas
+
+- Recebimento apagado no G-NESIS não é estornado automaticamente: o que já foi aplicado ao
+  estoque permanece até ajuste manual.
+- Recebimento cujos itens relevantes desaparecem da resposta do G-NESIS é ignorado na rodada, e o
+  estoque já aplicado por ele não é estornado automaticamente.
