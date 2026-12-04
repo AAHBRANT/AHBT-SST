@@ -1,0 +1,58 @@
+using AAHBRANT.SST.Application.IntegracaoGsupri;
+
+namespace AAHBRANT.SST.Infrastructure.Integracao.GNesis;
+
+public record FiltroGNesis(
+    IReadOnlySet<(string Produto, string Unidade)> Vinculados,
+    IReadOnlySet<(string Produto, string Unidade)> Ignorados,
+    IReadOnlyList<string> PalavrasChave);
+
+// Função pura. Normaliza exatamente como IntegracaoGsupriService (trim + maiúsculas, itens ordenados por ItemId),
+// para que o conteúdo guardado e o novo sejam comparáveis byte a byte e não gerem versão à toa.
+public static class GNesisRecebimentoMapper
+{
+    private static string N(string? s) => (s ?? "").Trim().ToUpperInvariant();
+
+    public static RecebimentoGsupriPayload? Mapear(RecebimentoGNesis r, FiltroGNesis filtro)
+    {
+        if (string.IsNullOrWhiteSpace(r.Codigo) || string.IsNullOrWhiteSpace(r.CodigoCc) || string.IsNullOrWhiteSpace(r.PedidoCodigo))
+            return null;
+
+        // Sem data não há como aplicar a data de corte nem ordenar: o recebimento é descartado.
+        if (r.DataRecebimento is not { } recebidoEm) return null;
+
+        var itens = new List<ItemGsupriPayload>();
+        foreach (var i in r.Itens ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(i.InsumoId) || i.QuantidadeRecebida is not decimal qtd) continue;
+            var produto = N(i.InsumoId); var unidade = N(i.Unidade);
+            if (unidade.Length is 0 or > 10) continue;
+            if (filtro.Ignorados.Contains((produto, unidade))) continue;
+            var descricao = (i.Descricao ?? "").Trim();
+            var relevante = filtro.Vinculados.Contains((produto, unidade)) ||
+                filtro.PalavrasChave.Any(p => descricao.Contains(p, StringComparison.OrdinalIgnoreCase));
+            if (!relevante) continue;
+
+            var temNc = (r.NaoConformidades ?? []).Any(n =>
+                (n.Status is "ABERTA" or "EM_TRATATIVA") && (n.ItemRecebimentoId is null || n.ItemRecebimentoId == i.Id));
+            itens.Add(new ItemGsupriPayload(
+                ItemId: N(i.Id.ToString()), ProdutoCodigo: produto,
+                Descricao: descricao.Length == 0 ? produto : descricao[..Math.Min(500, descricao.Length)],
+                Unidade: unidade, QuantidadeRecebida: Math.Round(Math.Max(0, qtd), 6),
+                QuantidadeLiberada: null, TemNaoConformidade: temNc));
+        }
+        if (itens.Count == 0) return null;
+
+        var documento = new string((r.Fornecedor?.CpfCnpj ?? "").Where(char.IsDigit).ToArray());
+        var nota = (r.NumeroNf ?? r.NotaFiscal?.Numero ?? "").Trim();
+        return new RecebimentoGsupriPayload(
+            EventoId: "", RecebimentoId: N(r.Codigo), Versao: 0, PedidoId: r.PedidoCodigo.Trim(), ObraCodigo: N(r.CodigoCc),
+            FornecedorDocumento: documento.Length == 0 ? "NAO-INFORMADO" : documento[..Math.Min(20, documento.Length)],
+            NumeroNota: nota.Length == 0 ? "S/N" : nota[..Math.Min(50, nota.Length)],
+            ChaveNfe: null, RecebidoEm: recebidoEm,
+            // Cancelado fica sempre falso: pedido cancelado depois de entrega parcial pode ter material fisicamente
+            // recebido, e o estorno o tiraria do estoque. O recebimento não tem flag de cancelamento na API.
+            Cancelado: false,
+            Itens: itens.OrderBy(x => x.ItemId, StringComparer.Ordinal).ToList());
+    }
+}
