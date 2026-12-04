@@ -191,8 +191,8 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
 | `itens[].insumo_id` | `ProdutoCodigo` e vínculo em `GsupriProduto` |
 | `itens[].descricao` / `unidade` | `Descricao` / `Unidade` |
 | `itens[].quantidade_recebida` | `QuantidadeRecebida` |
-| Não conformidade `ABERTA` ou `EM_TRATATIVA` do item (ou sem item) | `TemNaoConformidade` |
-| (a API não tem "liberada") | `QuantidadeLiberada = null`: o serviço libera tudo, exceto item com não conformidade (regra já existente no processamento do G-SUPRI) |
+| Não conformidade `ABERTA` ou `EM_TRATATIVA` do item (ou sem item) | `TemNaoConformidade` (só como registro) |
+| (a API não tem "liberada") | `QuantidadeLiberada = QuantidadeRecebida`: **o recebido entra no estoque mesmo com não conformidade** (decisão do usuário em 04/12/2026) |
 | (gerado pelo SST) | `EventoId = "GNESIS-{recebimento}-V{versao}"`, com `Versao` = última versão guardada + 1 |
 
 ### Configuração (`GNesis__*`)
@@ -220,9 +220,13 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
   digitado. Na prática, use a data do go-live ou faça recontagem no dia. Informe com offset, por
   exemplo `2026-12-10T00:00:00-03:00`: sem offset vale o fuso do processo (UTC no Azure).
 - **Janela de 30 dias:** cada rodada relê só os recebimentos com `data_recebimento` dentro de
-  `JanelaDias`. Se uma não conformidade for resolvida, ou um produto/obra for vinculado, depois de
-  a data do recebimento sair dessa janela, a rodada não o relê. Nesse caso use "Reprocessar" no
-  painel ou aumente `JanelaDias` temporariamente.
+  `JanelaDias`. Se um produto ou uma obra for vinculado depois de a data do recebimento sair dessa
+  janela, a rodada não o relê. Nesse caso use "Reprocessar" no painel ou aumente `JanelaDias`
+  temporariamente. A não conformidade não bloqueia mais a entrada, então resolvê-la depois não
+  muda o saldo.
+- **Não conformidade e EPI:** como o item com não conformidade também entra no estoque, o
+  almoxarifado deve separar fisicamente ou sinalizar o EPI com defeito, para que ele não seja
+  entregue a trabalhadores.
 
 ### Avisos operacionais
 
