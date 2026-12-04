@@ -122,21 +122,19 @@ public class GNesisRecebimentosSyncServiceTests
     }
 
     [Fact]
-    public async Task NaoConformidadeResolvida_GeraVersao2_ELiberaEstoque()
+    public async Task NaoConformidadeResolvidaDepois_NaoAlteraOSaldoJaLancado()
     {
         var (db, _, cliente, _, sync) = await Criar();
         cliente.Itens.Add(GNesisFabrica.Recebimento(ncs: [new(9, "ABERTA", 101)]));
         await sync.SincronizarAsync(Agora, default);
-        Assert.True((await db.EstoquesEpi.SingleOrDefaultAsync())?.Saldo is null or 0);
-        Assert.Equal("Pendente", (await db.Set<GsupriRecebimento>().SingleAsync()).Status);
+        Assert.Equal(120, (await db.EstoquesEpi.SingleAsync()).Saldo);
 
         cliente.Itens.Clear(); cliente.Itens.Add(GNesisFabrica.Recebimento(ncs: [new(9, "RESOLVIDA", 101)]));
-        var r = await sync.SincronizarAsync(Agora.AddMinutes(15), default);
-        Assert.Equal(1, r.Enviados);
+        await sync.SincronizarAsync(Agora.AddMinutes(15), default);
         var rec = await db.Set<GsupriRecebimento>().SingleAsync();
-        Assert.Equal(2, rec.Versao);
         Assert.Equal("Processado", rec.Status);
         Assert.Equal(120, (await db.EstoquesEpi.SingleAsync()).Saldo);
+        Assert.Single(await db.MovimentacoesEstoqueEpi.ToListAsync());
     }
 
     [Fact]
@@ -150,12 +148,12 @@ public class GNesisRecebimentosSyncServiceTests
     }
 
     [Fact]
-    public async Task NaoConformidadeAberta_NaoLiberaEstoque()
+    public async Task NaoConformidadeAberta_AindaEntraNoEstoque()
     {
         var (db, _, cliente, _, sync) = await Criar();
         cliente.Itens.Add(GNesisFabrica.Recebimento(ncs: [new(9, "ABERTA", 101)]));
         await sync.SincronizarAsync(Agora, default);
-        Assert.True((await db.EstoquesEpi.SingleOrDefaultAsync())?.Saldo is null or 0);
-        Assert.Equal("Pendente", (await db.Set<GsupriRecebimento>().SingleAsync()).Status);
+        Assert.Equal(120, (await db.EstoquesEpi.SingleAsync()).Saldo);
+        Assert.Equal("Processado", (await db.Set<GsupriRecebimento>().SingleAsync()).Status);
     }
 }

@@ -35,11 +35,15 @@ public static class GNesisRecebimentoMapper
 
             var temNc = (r.NaoConformidades ?? []).Any(n =>
                 (n.Status is "ABERTA" or "EM_TRATATIVA") && (n.ItemRecebimentoId is null || n.ItemRecebimentoId == i.Id));
+            var quantidade = Math.Round(Math.Max(0, qtd), 6);
+            // Decisão do usuário (04/12/2026): o que foi recebido entra no estoque mesmo com não conformidade.
+            // Por isso a quantidade liberada é sempre a recebida; o indicador de não conformidade segue no
+            // payload só como registro.
             itens.Add(new ItemGsupriPayload(
                 ItemId: N(i.Id.ToString()), ProdutoCodigo: produto,
                 Descricao: descricao.Length == 0 ? produto : descricao[..Math.Min(500, descricao.Length)],
-                Unidade: unidade, QuantidadeRecebida: Math.Round(Math.Max(0, qtd), 6),
-                QuantidadeLiberada: null, TemNaoConformidade: temNc));
+                Unidade: unidade, QuantidadeRecebida: quantidade,
+                QuantidadeLiberada: quantidade, TemNaoConformidade: temNc));
         }
         if (itens.Count == 0) return null;
 

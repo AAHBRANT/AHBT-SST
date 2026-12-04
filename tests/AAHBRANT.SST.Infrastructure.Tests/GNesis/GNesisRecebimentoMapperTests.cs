@@ -18,8 +18,16 @@ public class GNesisRecebimentoMapperTests
         Assert.Equal(0, p.Versao);
         var i = Assert.Single(p.Itens);
         Assert.Equal(("101", "INS-001", "SC", 120m), (i.ItemId, i.ProdutoCodigo, i.Unidade, i.QuantidadeRecebida));
-        Assert.Null(i.QuantidadeLiberada);
+        Assert.Equal(120m, i.QuantidadeLiberada);
         Assert.False(i.TemNaoConformidade);
+    }
+
+    [Fact]
+    public void ItemComNaoConformidadeAberta_AindaTemQuantidadeLiberada()
+    {
+        var p = GNesisRecebimentoMapper.Mapear(GNesisFabrica.Recebimento(qtd: 50, ncs: [new(9, "ABERTA", 101)]), GNesisFabrica.Filtro())!;
+        Assert.True(p.Itens[0].TemNaoConformidade);
+        Assert.Equal(50m, p.Itens[0].QuantidadeLiberada);
     }
 
     [Fact]
