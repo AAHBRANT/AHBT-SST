@@ -34,7 +34,7 @@ public class GNesisRecebimentosSyncService(
         var filtro = new FiltroGNesis(
             produtos.Where(p => p.Categoria != "IGNORAR").Select(p => (p.CodigoExterno, p.Unidade)).ToHashSet(),
             produtos.Where(p => p.Categoria == "IGNORAR").Select(p => (p.CodigoExterno, p.Unidade)).ToHashSet(),
-            o.PalavrasChaveDescoberta);
+            o.PalavrasChaveDescoberta, o.PalavrasExcluidasDescoberta);
 
         int enviados = 0, semMudanca = 0, reprocessados = 0, falhas = 0;
         foreach (var r in recebimentos)

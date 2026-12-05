@@ -5,7 +5,8 @@ namespace AAHBRANT.SST.Infrastructure.Integracao.GNesis;
 public record FiltroGNesis(
     IReadOnlySet<(string Produto, string Unidade)> Vinculados,
     IReadOnlySet<(string Produto, string Unidade)> Ignorados,
-    IReadOnlyList<string> PalavrasChave);
+    IReadOnlyList<string> PalavrasChave,
+    IReadOnlyList<string>? PalavrasExcluidas = null);
 
 // Função pura. Normaliza exatamente como IntegracaoGsupriService (trim + maiúsculas, itens ordenados por ItemId),
 // para que o conteúdo guardado e o novo sejam comparáveis byte a byte e não gerem versão à toa.
@@ -24,13 +25,19 @@ public static class GNesisRecebimentoMapper
         var itens = new List<ItemGsupriPayload>();
         foreach (var i in r.Itens ?? [])
         {
-            if (string.IsNullOrWhiteSpace(i.InsumoId) || i.QuantidadeRecebida is not decimal qtd) continue;
-            var produto = N(i.InsumoId); var unidade = N(i.Unidade);
+            if (i.QuantidadeRecebida is not decimal qtd) continue;
+            var unidade = N(i.Unidade);
             if (unidade.Length is 0 or > 10) continue;
-            if (filtro.Ignorados.Contains((produto, unidade))) continue;
             var descricao = (i.Descricao ?? "").Trim();
+            // Sem insumo_id (compra avulsa de texto livre): usa um código estável gerado da descrição.
+            // Sem descrição também não há como identificar o produto: descarta.
+            string produto;
+            if (!string.IsNullOrWhiteSpace(i.InsumoId)) produto = N(i.InsumoId);
+            else if (descricao.Length > 0) produto = ClassificadorGNesis.CodigoSemInsumo(descricao);
+            else continue;
+            if (filtro.Ignorados.Contains((produto, unidade))) continue;
             var relevante = filtro.Vinculados.Contains((produto, unidade)) ||
-                filtro.PalavrasChave.Any(p => descricao.Contains(p, StringComparison.OrdinalIgnoreCase));
+                ClassificadorGNesis.Relevante(descricao, filtro.PalavrasChave, filtro.PalavrasExcluidas);
             if (!relevante) continue;
 
             var temNc = (r.NaoConformidades ?? []).Any(n =>

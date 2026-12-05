@@ -206,7 +206,8 @@ roda somente no Worker e só é registrado com `GNesis__Habilitada=true` e a cha
 | `GNesis__IntervaloPollingMinutos` | `15` | Mínimo efetivo de 5 minutos. |
 | `GNesis__JanelaDias` | `30` | Janela de consulta retroativa a cada rodada. |
 | `GNesis__AplicarRecebimentosAPartirDe` | (ausente) | Obrigatória; ver regras abaixo. |
-| `GNesis__PalavrasChaveDescoberta` | capacete, luva, bota, botina, óculos, protetor, colete, cinto de seguran, máscara, respirador, uniforme, camisa, calça | Itens sem vínculo só aparecem como pendência se a descrição contiver uma destas palavras. O binder de configuração do .NET ACRESCENTA à lista padrão (não substitui), então não é possível remover palavras por `GNesis__PalavrasChaveDescoberta__N`. A busca é por trecho: "luva" também acha "luva PVC soldável"; o admin resolve esse falso positivo vinculando o produto como `IGNORAR`. |
+| `GNesis__PalavrasChaveDescoberta` | EPI (capacete, luva, bota, botina, óculos, protetor, colete, cinto de segurança, máscara, respirador, avental, perneira, mangote, abafador, talabarte, trava-quedas), uniforme (uniforme, camisa, camiseta, calça, jaleco, bermuda) e EPC (extintor, cone, fita zebrada, guarda-corpo, linha de vida, placa de sinalização, rede de proteção) | Itens sem vínculo só aparecem como pendência se a descrição contiver uma destas palavras. A busca é por **palavra inteira**, sem diferenciar acento nem caixa, aceitando plural simples: "luva" acha "luvas", mas "calça" não acha "calçada" e "bota" não acha "bota-fora". O binder de configuração do .NET ACRESCENTA à lista padrão (não substitui). |
+| `GNesis__PalavrasExcluidasDescoberta` | bota-fora, luva PVC, luva de redução/união/correr/emenda/cobre/aço etc. | Peças de obra com nome parecido com EPI. Têm prioridade sobre as palavras-chave, mas não bloqueiam produto já vinculado. |
 
 ### Regras de `Simular` e `AplicarRecebimentosAPartirDe`
 
@@ -282,3 +283,16 @@ Ações do administrador:
   obra já ativada não volta, porque o vínculo é imutável).
 - **Matriz e Filiais** (centros de custo administrativos) devem ser marcadas como **Não é obra**. A tela
   mostra a etiqueta "parece administrativo" quando o nome contém Matriz ou Filial.
+
+## Itens sem insumo_id e sugestão de destino
+
+- **Item sem `insumo_id`** (compra avulsa em texto livre): se tiver descrição, unidade e uma palavra-chave de EPI,
+  uniforme ou EPC, entra para vínculo com um código gerado da descrição (`SEMCOD:` + 12 hex). A mesma
+  descrição (sem acento, caixa ou espaços extras) gera sempre o mesmo código, então o vínculo feito uma vez
+  vale para as próximas compras. Sem descrição ou sem unidade o item é descartado: não há como identificá-lo.
+  Em 04/12/2026 os 13 itens assim da base real eram tábua, pontalete e itens em branco da obra 069; os pedidos
+  deles também vêm em branco na API, então buscar o pedido não recupera nada.
+- **Sugestão ao vincular:** em Administração > Integrações > G-SUPRI, o botão "Vincular material" pré-seleciona
+  EPI, EPC ou Uniforme pela descrição e só escolhe o produto do catálogo quando há exatamente um com a palavra
+  no nome. É ajuda de preenchimento: o vínculo é permanente e continua sendo salvo pela administração. Nada entra
+  no estoque sem esse vínculo.
