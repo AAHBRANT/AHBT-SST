@@ -266,7 +266,10 @@ Regras da decisão automática (só para o código ainda desconhecido do SST):
 - Qualquer outro: **Pendente**, aguardando o administrador.
 
 Regras de segurança do sync: é idempotente; nunca sobrescreve decisão tomada (humana ou automática);
-só atualiza nome, endereço e status do G-NESIS enquanto o registro está Pendente. Nenhum dado é apagado.
+só atualiza nome, endereço e status do G-NESIS enquanto o registro está Pendente. Depois da decisão, só o
+status acompanha o G-NESIS: se uma obra **Ativada** passar a ARQUIVADO lá, a tela mostra um aviso e a situação
+"arquivada no G-NESIS" (e o Worker registra um warning com o código). Nada é desligado sozinho; a
+administração decide se muda o status da obra. Nenhum dado é apagado.
 
 Ações do administrador:
 

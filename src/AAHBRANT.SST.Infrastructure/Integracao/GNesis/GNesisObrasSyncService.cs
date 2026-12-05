@@ -39,6 +39,7 @@ public class GNesisObrasSyncService(IGNesisClient client, SstDbContext db, ILogg
         var agora = DateTime.UtcNow;
         int novas = 0, pendentes = 0, automaticas = 0, vinculadas = 0, atualizadas = 0;
         var codigosNovos = new List<string>();
+        var codigosArquivados = new List<string>();
 
         foreach (var (codigo, o) in lidas)
         {
@@ -62,8 +63,19 @@ public class GNesisObrasSyncService(IGNesisClient client, SstDbContext db, ILogg
                 }
                 continue;
             }
-            // Decisão já tomada (humana ou automática): não mexe. Só registros Pendentes seguem o G-NESIS.
-            if (registro.Decisao != DecisaoObraGNesis.Pendente) continue;
+            // Decisão já tomada (humana ou automática): não mexe na decisão nem na descrição.
+            // Só o status acompanha o G-NESIS, para avisar quando uma obra ativada for arquivada lá (nada é desligado sozinho).
+            if (registro.Decisao != DecisaoObraGNesis.Pendente)
+            {
+                var statusNovo = Aparar(o.Status, 30)?.ToUpperInvariant() ?? "";
+                if (statusNovo != registro.StatusGNesis)
+                {
+                    if (registro.Decisao == DecisaoObraGNesis.Ativada && statusNovo == "ARQUIVADO") codigosArquivados.Add(codigo);
+                    registro.StatusGNesis = statusNovo;
+                    atualizadas++;
+                }
+                continue;
+            }
             if (vinculos.TryGetValue(codigo, out var vinculoObraId))
             {
                 // Vinculada à mão na aba do G-SUPRI depois que apareceu aqui: reconhece, sem alerta.
@@ -82,6 +94,8 @@ public class GNesisObrasSyncService(IGNesisClient client, SstDbContext db, ILogg
             lidas.Count, novas, pendentes, automaticas, vinculadas, atualizadas);
         if (codigosNovos.Count > 0)
             log.LogInformation("G-NESIS obras aguardando decisão (códigos): {Codigos}.", string.Join(", ", codigosNovos));
+        if (codigosArquivados.Count > 0)
+            log.LogWarning("G-NESIS obras ativadas que passaram a ARQUIVADO no G-NESIS (códigos): {Codigos}.", string.Join(", ", codigosArquivados));
         return new ResultadoObrasGNesisSync(lidas.Count, novas, pendentes, automaticas, vinculadas, atualizadas);
     }
 

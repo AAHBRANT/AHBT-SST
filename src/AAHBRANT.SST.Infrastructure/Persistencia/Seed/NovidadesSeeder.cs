@@ -3575,6 +3575,17 @@ public static class NovidadesSeeder
                     "Centros de custo arquivados ou de teste do G-NESIS apareciam misturados com as obras reais.",
                     "Os arquivados no G-NESIS e os que têm \"teste\" no nome já vêm marcados como \"Não é obra\". Matriz e Filiais ganham a etiqueta \"parece administrativo\" para você marcar com um clique."),
             }),
+        new(
+            Versao: "5.209.0",
+            Titulo: "Aviso quando uma obra ativa é arquivada no G-NESIS",
+            DataPublicacao: new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Obras arquivadas no G-NESIS ganham aviso em Administração > Integrações",
+                    "Se uma obra ativa fosse arquivada no G-NESIS, o SST não percebia e ela continuava aparecendo como em andamento.",
+                    "A aba \"Obras novas do G-NESIS\" agora mostra um aviso com o código e o nome da obra arquivada. Nada é desligado sozinho: você confere se a obra terminou e ajusta o status no cadastro."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

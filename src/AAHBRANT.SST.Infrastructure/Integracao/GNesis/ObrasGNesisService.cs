@@ -107,5 +107,6 @@ public class ObrasGNesisService(SstDbContext db, ICurrentUserService usuario, II
     private static ObraGNesisDto Dto(ObraGNesis o, string? obraCodigo) =>
         new(o.Id, o.CodigoExterno, o.Nome, o.NomeCompleto, o.StatusGNesis,
             string.IsNullOrWhiteSpace(o.Cidade) ? null : string.IsNullOrWhiteSpace(o.Uf) ? o.Cidade : $"{o.Cidade}/{o.Uf}",
-            o.Decisao.ToString(), o.DecisaoAutomatica, o.ObraId, obraCodigo, o.DecididaEmUtc, PareceAdministrativa(o.Nome));
+            o.Decisao.ToString(), o.DecisaoAutomatica, o.ObraId, obraCodigo, o.DecididaEmUtc, PareceAdministrativa(o.Nome),
+            o.Decisao == DecisaoObraGNesis.Ativada && o.StatusGNesis == "ARQUIVADO");
 }
