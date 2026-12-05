@@ -16,6 +16,7 @@ export interface ObraGNesis {
   obraCodigo: string | null;
   decididaEmUtc: string | null;
   pareceAdministrativa: boolean;
+  arquivadaNoGNesis: boolean;
 }
 
 // Decisão administrativa exige conexão; não enfileirar/reexecutar em sincronização offline.

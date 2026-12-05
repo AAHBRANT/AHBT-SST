@@ -13,7 +13,10 @@ export function ObrasNovasGNesisTab() {
 const acoesLinha = { display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' } as const;
 
 function situacao(o: ObraGNesis): string {
-  if (o.decisao === 'Ativada') return `Obra ativa${o.obraCodigo ? ` · ligada a ${o.obraCodigo}` : ''}`;
+  if (o.decisao === 'Ativada') {
+    const ligada = o.obraCodigo ? ` · ligada a ${o.obraCodigo}` : '';
+    return o.arquivadaNoGNesis ? `Obra ativa${ligada} · arquivada no G-NESIS` : `Obra ativa${ligada}`;
+  }
   if (!o.decisaoAutomatica) return 'Não é obra';
   return o.statusGNesis === 'ARQUIVADO' ? 'Não é obra (arquivada no G-NESIS)' : 'Não é obra (marcada automaticamente)';
 }
@@ -50,6 +53,7 @@ function Painel() {
 
   const pendentes = (obras ?? []).filter(o => o.decisao === 'Pendente');
   const decididas = (obras ?? []).filter(o => o.decisao !== 'Pendente');
+  const arquivadas = (obras ?? []).filter(o => o.arquivadaNoGNesis);
   const carregando = obras === null && erro === null;
 
   const colunasPendentes: Coluna<ObraGNesis>[] = [
@@ -66,6 +70,10 @@ function Painel() {
   return <div style={{ display: 'grid', gap: 20 }}>
     {erro && <FeedbackInline tom="erro">{erro}</FeedbackInline>}
     {aviso && <FeedbackInline tom="sucesso">{aviso}</FeedbackInline>}
+    {arquivadas.length > 0 && <FeedbackInline tom="aviso">
+      {arquivadas.length === 1 ? 'Esta obra ativa foi arquivada' : 'Estas obras ativas foram arquivadas'} no G-NESIS: <b>{arquivadas.map(o => `${o.codigo} · ${o.nome}`).join('; ')}</b>.
+      Nada foi desligado no SST. Confirme se a obra terminou e, se for o caso, ajuste o status dela no cadastro de obras.
+    </FeedbackInline>}
     <FeedbackInline tom="info">Toda obra nova cadastrada no G-NESIS aparece aqui uma única vez. Você escolhe <b>Ativar como obra</b> (entra no SST já ligada ao G-NESIS) ou <b>Não é obra</b> (some para sempre, sem apagar nada).</FeedbackInline>
 
     <Card titulo="Aguardando decisão" acoes={<SeloTexto>{pendentes.length}</SeloTexto>}>

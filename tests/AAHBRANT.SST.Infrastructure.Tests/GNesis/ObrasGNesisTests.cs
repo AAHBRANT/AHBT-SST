@@ -1,5 +1,6 @@
 using AAHBRANT.SST.Application.IntegracaoGsupri;
 using AAHBRANT.SST.Domain.Entidades;
+using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Infrastructure.Integracao.GNesis;
 using AAHBRANT.SST.Infrastructure.Integracao.Gsupri;
 using AAHBRANT.SST.Infrastructure.Persistencia;
@@ -119,6 +120,30 @@ public class ObrasGNesisTests
         Assert.Equal("Emissario", decidida.Nome);
         Assert.Equal(DecisaoObraGNesis.NaoEhObra, decidida.Decisao);
         Assert.False(decidida.DecisaoAutomatica);
+    }
+
+    [Fact]
+    public async Task Sync_ObraAtivadaArquivadaNoGNesis_AvisaSemMudarDecisaoNemObra()
+    {
+        var (db, cliente, sync, servico, _) = Criar();
+        cliente.Obras.Add(Cc("056", "Ponte Cerro Branco"));
+        await sync.SincronizarAsync(default);
+        var id = (await Registro(db, "056")).Id;
+        await servico.AtivarAsync(id, default);
+        Assert.False((await servico.ListarAsync(null, default)).Single().ArquivadaNoGNesis);
+
+        cliente.Obras.Clear();
+        cliente.Obras.Add(Cc("056", "Nome Mudou Depois", "ARQUIVADO"));
+        var r = await sync.SincronizarAsync(default);
+
+        Assert.Equal(1, r.Atualizadas);
+        var o = await Registro(db, "056");
+        Assert.Equal(DecisaoObraGNesis.Ativada, o.Decisao);
+        Assert.Equal("Ponte Cerro Branco", o.Nome);
+        var dto = (await servico.ListarAsync(null, default)).Single();
+        Assert.True(dto.ArquivadaNoGNesis);
+        Assert.Equal(StatusObra.EmAndamento, (await db.Obras.SingleAsync(x => x.Codigo == "056")).Status); // nada desligado sozinho
+        Assert.Equal(0, (await sync.SincronizarAsync(default)).Atualizadas); // idempotente
     }
 
     [Fact]
