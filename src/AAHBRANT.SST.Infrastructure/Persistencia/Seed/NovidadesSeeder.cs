@@ -3586,6 +3586,21 @@ public static class NovidadesSeeder
                     "Se uma obra ativa fosse arquivada no G-NESIS, o SST não percebia e ela continuava aparecendo como em andamento.",
                     "A aba \"Obras novas do G-NESIS\" agora mostra um aviso com o código e o nome da obra arquivada. Nada é desligado sozinho: você confere se a obra terminou e ajusta o status no cadastro."),
             }),
+        new(
+            Versao: "5.210.0",
+            Titulo: "Recebimentos do G-NESIS: achar EPI, uniforme e EPC com menos trabalho",
+            DataPublicacao: new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Itens comprados sem código também aparecem para vínculo",
+                    "Um capacete comprado como item avulso, sem código de insumo no G-NESIS, ficava de fora do SST.",
+                    "Se a descrição indicar EPI, uniforme ou EPC, o item aparece em Administração > Integrações > G-SUPRI para você vincular, e o mesmo item das próximas compras já vem reconhecido."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Ao vincular um material, o destino já vem sugerido",
+                    "Era preciso escolher à mão se o material era EPI, EPC ou uniforme.",
+                    "O botão \"Vincular material\" sugere o destino e o produto do catálogo pela descrição. Você confere e salva. Itens de obra com nome parecido, como bota-fora e luva de PVC, deixam de aparecer."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

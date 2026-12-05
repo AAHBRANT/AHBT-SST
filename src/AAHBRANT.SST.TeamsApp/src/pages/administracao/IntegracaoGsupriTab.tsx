@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, DataTable, Field, FeedbackInline, Input, Legenda, Select, Text, type Coluna } from '@ui';
 import { gsupri, type PainelGsupri, type RecebimentoGsupri, type VinculoProdutoGsupri } from '../../lib/gsupri';
+import { sugerirDestino } from '../../lib/gsupriSugestao';
 import { useUsuarioLogado } from '../../lib/UsuarioLogadoContext';
 
 const status: Record<string, string> = { Pendente: 'Com pendências', Processado: 'Processado', Cancelado: 'Cancelado', PendenteRegularizacao: 'Regularização necessária' };
@@ -27,6 +28,7 @@ function Painel() {
   const [obraCodigo, setObraCodigo] = useState('');
   const [obraId, setObraId] = useState('');
   const [produto, setProduto] = useState<VinculoProdutoGsupri>(vazio);
+  const [dica, setDica] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -61,7 +63,7 @@ function Painel() {
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         <Button disabled={ocupado} onClick={() => void executar(async () => {})}>Atualizar</Button>
         <Button disabled={ocupado} onClick={() => { setObraCodigo(''); setObraId(''); setFormulario('obra'); }}>Vincular obra</Button>
-        <Button disabled={ocupado} onClick={() => { setProduto(vazio); setFormulario('produto'); }}>Vincular produto</Button>
+        <Button disabled={ocupado} onClick={() => { setProduto(vazio); setDica(null); setFormulario('produto'); }}>Vincular produto</Button>
       </div>
     </Card>
     {formulario === 'obra' && <Card titulo="Vincular obra do G-SUPRI">
@@ -76,6 +78,7 @@ function Painel() {
       </form>
     </Card>}
     {formulario === 'produto' && <Card titulo="Vincular produto do G-SUPRI">
+      {dica && <FeedbackInline tom="info">{dica}</FeedbackInline>}
       <form onSubmit={e => { e.preventDefault(); void executar(() => gsupri.produto(produto), 'Produto vinculado. Reprocesse os recebimentos pendentes para aplicar o vínculo.'); }}>
         <div style={grade}>
           <Field label="Código do produto no G-SUPRI"><Input aria-label="Código do produto no G-SUPRI" required maxLength={100} value={produto.codigoExterno} onChange={(_, d) => setProduto({ ...produto, codigoExterno: d.value })} /></Field>
@@ -104,7 +107,12 @@ function Painel() {
             { chave: 'quantidadeRecebida', rotulo: 'Recebido' }, { chave: 'quantidadeAplicada', rotulo: 'Aplicado no estoque' },
             { chave: 'pendencia', rotulo: 'Pendência', render: i => i.pendencia ?? '—' },
           ]} acoesLinha={i => !painel?.produtos.some(p => p.codigoExterno === i.produtoCodigo && p.unidade === i.unidade) ?
-            <Button disabled={ocupado} onClick={() => { setProduto({ ...vazio, codigoExterno: i.produtoCodigo, unidade: i.unidade }); setFormulario('produto'); }}>Vincular material</Button> : null} />
+            <Button disabled={ocupado} onClick={() => {
+              const s = sugerirDestino(i.descricao, catalogos);
+              setProduto({ ...vazio, codigoExterno: i.produtoCodigo, unidade: i.unidade, categoria: s?.categoria ?? vazio.categoria, catalogoId: s?.catalogoId ?? null });
+              setDica(s ? `Sugestão automática pela palavra “${s.palavra}” em “${i.descricao}”. Confira o destino e o produto antes de salvar.` : null);
+              setFormulario('produto');
+            }}>Vincular material</Button> : null} />
           <Legenda>“Aplicado” está na unidade de estoque, após a conversão de embalagens.</Legenda>
           <Button disabled={ocupado} onClick={() => void executar(() => gsupri.reprocessar(r.id), 'Recebimento reavaliado. Confira a situação atual na lista.')}>Reprocessar recebimento</Button>
         </div> }} />
