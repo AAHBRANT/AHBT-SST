@@ -63,6 +63,8 @@ import { SyncStatusBadge } from '../components/SyncStatusBadge';
 import { NovidadesModal } from '../components/novidades/NovidadesModal';
 import { FuncionarioNovoModal } from '../components/planos-integracao/FuncionarioNovoModal';
 import { PendenciasAutomaticasModal } from '../components/pendencias/PendenciasAutomaticasModal';
+import { MaterialRecebidoModal } from '../components/material-recebido/MaterialRecebidoModal';
+import { confirmacaoMaterial, type ConfirmacoesMaterial } from '../lib/confirmacaoMaterial';
 import { ID_TOASTER_GLOBAL } from '../lib/toaster';
 import { AvisoErroModal } from '../components/avisos/AvisoErroModal';
 import { BotaoSstIa } from '../components/sst-ia/BotaoSstIa';
@@ -1096,6 +1098,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [novidadesResolvidas]);
 
+  // Pop-up "Material recebido para confirmar": vem depois das pendências de biometria. A lista já chega filtrada pelas
+  // obras do usuário (técnico) ou só com o que está parado há 2 dias ou mais (administração). Falha não bloqueia o uso.
+  const [materiaisParaConfirmar, setMateriaisParaConfirmar] = useState<ConfirmacoesMaterial | null>(null);
+  useEffect(() => {
+    if (!novidadesResolvidas) return;
+    let cancelado = false;
+    confirmacaoMaterial
+      .listar()
+      .then((lista) => {
+        if (!cancelado && lista.obras.some((o) => o.itens.length > 0)) setMateriaisParaConfirmar(lista);
+      })
+      .catch(() => {
+        // Opcional como os demais pop-ups: o material continua pendente e aparece de novo na próxima entrada.
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [novidadesResolvidas]);
+
   function fecharPendenciaAtual() {
     const atual = pendencias[0];
     if (!atual) return;
@@ -1409,6 +1430,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           aoFechar={fecharPendenciaAtual}
           aoAbrirCadastro={abrirCadastroPendencia}
         />
+      )}
+
+      {!novidadePendente && planosIntegracao.length === 0 && pendencias.length === 0 && materiaisParaConfirmar && (
+        <MaterialRecebidoModal dados={materiaisParaConfirmar} aoFechar={() => setMateriaisParaConfirmar(null)} />
       )}
 
       <main className={estilos.content}>

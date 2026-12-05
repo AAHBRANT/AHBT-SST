@@ -14,7 +14,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace AAHBRANT.SST.Infrastructure.Integracao.Gsupri;
 
-public class IntegracaoGsupriService(SstDbContext db, ICurrentUserService usuario, IConfiguration config)
+public partial class IntegracaoGsupriService(SstDbContext db, ICurrentUserService usuario, IConfiguration config)
     : IIntegracaoGsupriService
 {
     private static string Codigo(string? s) => (s ?? "").Trim().ToUpperInvariant();
@@ -75,6 +75,11 @@ public class IntegracaoGsupriService(SstDbContext db, ICurrentUserService usuari
     public async Task<RecebimentoGsupriDto> ReprocessarAsync(Guid id, CancellationToken ct)
     {
         ExigirGlobal();
+        return await ReprocessarCoreAsync(id, ct);
+    }
+
+    private async Task<RecebimentoGsupriDto> ReprocessarCoreAsync(Guid id, CancellationToken ct)
+    {
         await using var tx = db.Database.IsRelational()
             ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
         var r = await CarregarAsync(id, ct);
@@ -87,6 +92,9 @@ public class IntegracaoGsupriService(SstDbContext db, ICurrentUserService usuari
     private async Task<GsupriRecebimento> CarregarAsync(Guid id, CancellationToken ct) =>
         await db.Set<GsupriRecebimento>().Include(r => r.Itens).ThenInclude(i => i.ProdutoVinculo)
             .SingleOrDefaultAsync(r => r.Id == id, ct) ?? throw new KeyNotFoundException("Recebimento não encontrado.");
+
+    // Texto único: a confirmação do técnico localiza os itens pendentes por ele.
+    internal const string PendenciaProdutoSemVinculo = "Produto e unidade aguardam vínculo com o catálogo ou classificação fora do escopo.";
 
     private record Plano(GsupriRecebimentoItem Item, GsupriProduto Produto, int Alvo);
     private record Destino(string Categoria, Guid CatalogoId, string Tamanho);
@@ -123,7 +131,7 @@ public class IntegracaoGsupriService(SstDbContext db, ICurrentUserService usuari
                 .SingleOrDefaultAsync(p => p.CodigoExterno == item.ProdutoCodigo && p.Unidade == item.Unidade, ct);
             if (produto == null)
             {
-                if (!dados.Cancelado) item.Pendencia = "Produto e unidade aguardam vínculo com o catálogo ou classificação fora do escopo.";
+                if (!dados.Cancelado) item.Pendencia = PendenciaProdutoSemVinculo;
                 continue;
             }
             item.ProdutoVinculo = produto; item.ProdutoVinculoId = produto.Id;
@@ -222,6 +230,11 @@ public class IntegracaoGsupriService(SstDbContext db, ICurrentUserService usuari
     public async Task VincularProdutoAsync(VincularProdutoGsupri dados, CancellationToken ct)
     {
         ExigirGlobal();
+        await VincularProdutoCoreAsync(dados, ct);
+    }
+
+    private async Task VincularProdutoCoreAsync(VincularProdutoGsupri dados, CancellationToken ct)
+    {
         var codigo = Codigo(dados.CodigoExterno); var unidade = Codigo(dados.Unidade);
         var categoria = Codigo(dados.Categoria); var tamanho = Codigo(dados.Tamanho);
         if (codigo.Length is 0 or > 100 || unidade.Length is 0 or > 10 || tamanho.Length > 20 ||
