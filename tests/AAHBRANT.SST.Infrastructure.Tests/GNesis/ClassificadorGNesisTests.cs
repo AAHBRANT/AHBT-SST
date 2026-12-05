@@ -99,4 +99,25 @@ public class ClassificadorGNesisTests
             Padrao.PalavrasChaveDescoberta, Padrao.PalavrasExcluidasDescoberta);
         Assert.NotNull(GNesisRecebimentoMapper.Mapear(r, filtro));
     }
+
+    [Theory]
+    [InlineData("Capacete branco classe B", "EPI", "capacete")]
+    [InlineData("Luvas de vaqueta", "EPI", "luva")]
+    [InlineData("Camisa manga longa", "UNIFORME", "camisa")]
+    [InlineData("Calça jeans operacional", "UNIFORME", "calca")]
+    [InlineData("Extintor de pó químico 6 kg", "EPC", "extintor")]
+    [InlineData("Cone de sinalização", "EPC", "cone")]
+    public void SugerirCategoria_ClassificaPelaDescricao(string descricao, string categoria, string palavra)
+    {
+        var s = ClassificadorGNesis.SugerirCategoria(descricao);
+        Assert.Equal((categoria, palavra), (s!.Value.Categoria, s.Value.Palavra));
+    }
+
+    [Theory]
+    [InlineData("Cimento CP II")]
+    [InlineData("Calçada em concreto")]
+    [InlineData("Conexão PVC")]
+    [InlineData(null)]
+    public void SugerirCategoria_SemPalavraConhecida_VemNulo(string? descricao) =>
+        Assert.Null(ClassificadorGNesis.SugerirCategoria(descricao));
 }

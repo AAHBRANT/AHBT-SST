@@ -26,7 +26,7 @@ public static class ClassificadorGNesis
 
     // Palavra inteira, aceitando plural simples ("luva" casa "luvas", mas "calca" não casa "calcada",
     // e "bota" não casa "robota"). Isso evita trazer material de obra que só se parece com EPI.
-    private static bool ContemPalavra(string texto, string palavra)
+    public static bool ContemPalavra(string texto, string palavra)
     {
         if (palavra.Length == 0) return false;
         for (var i = texto.IndexOf(palavra, StringComparison.Ordinal); i >= 0; i = texto.IndexOf(palavra, i + 1, StringComparison.Ordinal))
@@ -54,5 +54,25 @@ public static class ClassificadorGNesis
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(Normalizar(descricao)));
         return "SEMCOD:" + Convert.ToHexString(hash, 0, 6);
+    }
+
+    private static readonly (string Categoria, string[] Palavras)[] PalavrasPorCategoria =
+    [
+        // A ordem importa: uniforme e EPC vêm antes porque "camisa de segurança" e "cone" são mais específicos.
+        ("UNIFORME", ["uniforme", "camisa", "camiseta", "calca", "jaleco", "bermuda"]),
+        ("EPC", ["extintor", "cone", "fita zebrada", "guarda-corpo", "guarda corpo", "linha de vida", "placa de sinalizacao", "rede de protecao"]),
+        ("EPI", ["capacete", "luva", "botina", "bota", "oculos", "protetor", "colete", "cinto de seguranca", "mascara", "respirador",
+            "avental", "perneira", "mangote", "abafador", "talabarte", "trava-quedas", "trava quedas"]),
+    ];
+
+    // Sugestão de destino pela descrição. É só ajuda de preenchimento: quem confirma é o técnico.
+    public static (string Categoria, string Palavra)? SugerirCategoria(string? descricao)
+    {
+        var texto = Normalizar(descricao);
+        if (texto.Length == 0) return null;
+        foreach (var (categoria, palavras) in PalavrasPorCategoria)
+            foreach (var palavra in palavras)
+                if (ContemPalavra(texto, palavra)) return (categoria, palavra);
+        return null;
     }
 }

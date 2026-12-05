@@ -3601,6 +3601,17 @@ public static class NovidadesSeeder
                     "Era preciso escolher à mão se o material era EPI, EPC ou uniforme.",
                     "O botão \"Vincular material\" sugere o destino e o produto do catálogo pela descrição. Você confere e salva. Itens de obra com nome parecido, como bota-fora e luva de PVC, deixam de aparecer."),
             }),
+        new(
+            Versao: "5.211.0",
+            Titulo: "Material recebido pede a sua confirmação ao entrar no sistema",
+            DataPublicacao: new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Pop-up \"Material recebido para confirmar\" para o técnico de segurança da obra",
+                    "Material novo vindo do G-NESIS precisava ser vinculado pela administração, em outra tela, antes de entrar no estoque.",
+                    "Ao entrar no sistema, o técnico da obra vê o material recebido, com o destino já sugerido (EPI, EPC ou uniforme). Ele confere e confirma, e o material entra no estoque na hora. Depois da primeira confirmação, as próximas compras desse produto entram sozinhas. Se ninguém confirmar em 2 dias, a administração passa a ver o aviso."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
