@@ -73,7 +73,8 @@ type Painel = 'item' | 'entrada' | 'transferir' | 'solicitacao' | null;
 
 const estilos: Record<string, CSSProperties> = {
   pagina: { display: 'flex', flexDirection: 'column', gap: tokensUi.espaco.lg },
-  barraTopo: { display: 'flex', flexWrap: 'wrap', gap: tokensUi.espaco.md, alignItems: 'flex-end' },
+  // Rótulos e campos alinhados no topo: a dica do prazo fica abaixo sem empurrar os vizinhos.
+  barraTopo: { display: 'flex', flexWrap: 'wrap', gap: tokensUi.espaco.md, alignItems: 'flex-start' },
   kpis: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: tokensUi.espaco.md },
   lista: { display: 'flex', flexDirection: 'column', gap: tokensUi.espaco.sm },
   linha: {
@@ -468,7 +469,7 @@ export function EstoqueTab() {
             ))}
           </Select>
         </Field>
-        <Field label="Prazo de reposição (dias)" hint="Usado no mínimo sugerido" style={{ width: 200 }}>
+        <Field label="Prazo de reposição (dias)" hint="Usado no mínimo sugerido" style={{ width: 200, flex: '0 0 200px' }}>
           <Input
             type="number"
             min={1}
