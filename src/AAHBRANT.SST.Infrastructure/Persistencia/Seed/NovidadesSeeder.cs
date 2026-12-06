@@ -3658,6 +3658,17 @@ public static class NovidadesSeeder
                     "Era preciso escolher a obra e digitar o prazo de reposição, e o mínimo dos EPIs só era definido clicando em \"Aplicar sugestões\".",
                     "A tela abre na sua obra. O prazo de reposição passa a ser calculado sozinho, pelo tempo entre a ordem de compra e o recebimento dos pedidos da obra no G-NESIS (até lá, 15 dias). O EPI sem mínimo recebe a sugestão automaticamente, e um mínimo ajustado à mão nunca é trocado. Só a busca continua como campo."),
             }),
+        new(
+            Versao: "5.214.0",
+            Titulo: "Prazo de reposição padrão em Administração",
+            DataPublicacao: new DateTime(2026, 12, 6, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Ajuste o prazo de reposição padrão sem depender de atualização do sistema",
+                    "As obras sem histórico de pedidos no G-NESIS usavam sempre 15 dias, valor fixo no sistema.",
+                    "Em Administração > Integrações > Prazo de reposição, o Administrador define o prazo padrão em dias. Ele vale na hora para as obras sem histórico, e a mesma tela mostra o prazo de cada obra, se é calculado ou padrão e quantos pedidos foram medidos."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

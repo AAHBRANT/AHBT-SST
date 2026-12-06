@@ -26,7 +26,8 @@ public class ObterPainelEstoqueEpiQueryHandler : IRequestHandler<ObterPainelEsto
         var obra = await _db.Obras.Where(o => o.Id == request.ObraId).Select(o => new { o.Nome, o.PrazoReposicaoEpiDias, o.PrazoReposicaoEpiCalculadoEmUtc, o.PrazoReposicaoEpiAmostras }).FirstOrDefaultAsync(ct)
             ?? throw new KeyNotFoundException("Obra não encontrada.");
         var itens = await CalculadoraEstoqueEpi.CalcularAsync(_db, request.ObraId, ct);
-        return new EstoqueEpiPainelDto(request.ObraId, obra.Nome, obra.PrazoReposicaoEpiDias, itens,
+        var prazo = PrazoReposicaoEpi.Efetivo(obra.PrazoReposicaoEpiDias, obra.PrazoReposicaoEpiCalculadoEmUtc, await PrazoReposicaoEpi.PadraoAsync(_db, ct));
+        return new EstoqueEpiPainelDto(request.ObraId, obra.Nome, prazo, itens,
             obra.PrazoReposicaoEpiCalculadoEmUtc != null, obra.PrazoReposicaoEpiAmostras);
     }
 }
