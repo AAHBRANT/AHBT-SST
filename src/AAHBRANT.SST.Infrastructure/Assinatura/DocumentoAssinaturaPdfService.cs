@@ -18,9 +18,8 @@ public class DocumentoAssinaturaPdfService : IDocumentoAssinaturaPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(2, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(11));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(11));
 
                 // O motor não conhece a obra de origem (só EntidadeTipo/EntidadeId), e o cabeçalho
                 // padrão caía em "Obra não identificada" — o que num comprovante enviado a cliente ou

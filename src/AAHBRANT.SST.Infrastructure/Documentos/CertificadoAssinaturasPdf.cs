@@ -53,11 +53,11 @@ public static class CertificadoAssinaturasPdf
 
     private static void ConfigurarPagina(PageDescriptor pagina, CertificadoAssinaturasModelo modelo)
     {
-        pagina.Size(PageSizes.A4);
-        pagina.Margin(2, Unit.Centimetre);
-        pagina.DefaultTextStyle(estilo => estilo.FontSize(8.5f));
+        PadraoSgi.Pagina(pagina);
+        pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(8.5f));
         pagina.Header().Column(coluna => CabecalhoDocumentoPadrao.Desenhar(
-            coluna, $"{modelo.NomeDocumento} — Certificado de Assinaturas", modelo.ObraNome, modelo.ObraLogoConteudo));
+            coluna, $"{modelo.NomeDocumento} — Certificado de Assinaturas", modelo.ObraNome, modelo.ObraLogoConteudo,
+            espacoAbaixoCm: 0.4f)); // anexo denso: o resumo precisa caber com a 1ª evidência
         pagina.Footer().Column(coluna => RodapeDocumentoPadrao.Desenhar(
             coluna, modelo.NomeDocumento, protocolo: null, null, modelo.ConteudoHash, modelo.UrlValidacaoPublica, modelo.QrCodePng, temAssinatura: false));
     }

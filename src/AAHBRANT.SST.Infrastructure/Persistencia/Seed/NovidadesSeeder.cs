@@ -3612,6 +3612,25 @@ public static class NovidadesSeeder
                     "Material novo vindo do G-NESIS precisava ser vinculado pela administração, em outra tela, antes de entrar no estoque.",
                     "Ao entrar no sistema, o técnico da obra vê o material recebido, com o destino já sugerido (EPI, EPC ou uniforme). Ele confere e confirma, e o material entra no estoque na hora. Depois da primeira confirmação, as próximas compras desse produto entram sozinhas. Se ninguém confirmar em 2 dias, a administração passa a ver o aviso."),
             }),
+        new(
+            Versao: "5.212.0",
+            Titulo: "Documentos em PDF no padrão SGI da AAHBRANT",
+            DataPublicacao: new DateTime(2026, 12, 6, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Cabeçalho e rodapé institucionais nos documentos gerados",
+                    "Cada PDF do G-SST tinha um cabeçalho e um rodapé diferentes, fora do Manual de Padronização Documental do SGI.",
+                    "Inspeções, APR, PT, DDS, OS, ficha de EPI, CIPA, treinamentos e demais documentos saem com o cabeçalho do SGI (logo, código, data, página, unidade, área e revisão), o rodapé \"Propriedade da AAHBRANT\" e a fonte Montserrat. O PGR continua com o layout próprio."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Relatório de inspeção mais claro",
+                    "Os itens apareciam numa tabela e de novo em blocos, com fotos \"antes\" e \"depois\".",
+                    "Cada item aparece uma vez só, com a situação destacada em cor e as duas fotos obrigatórias logo abaixo."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "DDS diário passa a se chamar Lista de Presença DDS",
+                    "O PDF do DDS diário se chamava \"DDS — Diálogo Diário de Segurança\".",
+                    "O título do PDF agora é \"Lista de Presença DDS\". O DDS semanal sai como \"Registro Semanal de DDS\"."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

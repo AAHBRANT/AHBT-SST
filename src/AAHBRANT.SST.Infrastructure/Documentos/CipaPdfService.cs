@@ -15,12 +15,11 @@ public class CipaPdfService : ICipaPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(2, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(10));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(10));
 
                 pagina.Header().Column(coluna =>
-                    CabecalhoDocumentoPadrao.Desenhar(coluna, "Ata de Eleição da CIPA", modelo.ObraNome, modelo.ObraLogoConteudo));
+                    CabecalhoDocumentoPadrao.Desenhar(coluna, "Ata de Eleição da CIPA", modelo.ObraNome, modelo.ObraLogoConteudo, codigo: modelo.NumeroDocumento));
 
                 pagina.Content().PaddingVertical(12).Column(coluna =>
                 {
@@ -89,9 +88,8 @@ public class CipaPdfService : ICipaPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(2, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(10));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(10));
 
                 pagina.Header().Column(coluna =>
                     CabecalhoDocumentoPadrao.Desenhar(coluna, $"Ata de {modelo.TipoLabel} da CIPA", modelo.ObraNome, modelo.ObraLogoConteudo));

@@ -20,11 +20,10 @@ public class CronogramaMensalDdsPdfService : ICronogramaMensalDdsPdfService
         var dias = modelo.Dias.ToDictionary(d => d.Data);
         return Document.Create(documento => documento.Page(pagina =>
         {
-            pagina.Size(PageSizes.A4.Landscape());
-            pagina.Margin(1.2f, Unit.Centimetre);
-            pagina.DefaultTextStyle(s => s.FontSize(9));
+            PadraoSgi.Pagina(pagina, paisagem: true);
+            pagina.DefaultTextStyle(s => s.FontFamily(PadraoSgi.Fonte).FontSize(9));
             pagina.Header().Column(c => CabecalhoDocumentoPadrao.Desenhar(c,
-                "Cronograma Mensal de Temas de DDS", modelo.ObraNome, modelo.Logo));
+                "Cronograma Mensal de Temas de DDS", modelo.ObraNome, modelo.Logo, codigo: modelo.NumeroDocumento));
             pagina.Content().PaddingVertical(10).Column(c =>
             {
                 c.Spacing(8);

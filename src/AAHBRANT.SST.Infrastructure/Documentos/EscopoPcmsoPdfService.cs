@@ -23,9 +23,8 @@ public class EscopoPcmsoPdfService : IEscopoPcmsoPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(1.8f, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(9.5f));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(9.5f));
 
                 pagina.Header().Column(coluna =>
                     CabecalhoDocumentoPadrao.Desenhar(coluna, "Escopo para Elaboração do PCMSO", e.ObraNome, logoObra));
@@ -76,13 +75,7 @@ public class EscopoPcmsoPdfService : IEscopoPcmsoPdfService
                                   "Devolver o documento concluído para anexação na obra (Saúde Ocupacional › PCMSO).").Justify();
                 });
 
-                pagina.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("G-SST · AAHBRANT · Escopo para elaboração do PCMSO · página ").FontSize(7);
-                    t.CurrentPageNumber().FontSize(7);
-                    t.Span(" de ").FontSize(7);
-                    t.TotalPages().FontSize(7);
-                });
+                pagina.Footer().Column(PadraoSgi.RodapeInstitucional);
             });
         }).GeneratePdf();
     }

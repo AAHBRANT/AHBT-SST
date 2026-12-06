@@ -36,13 +36,12 @@ public class AprPdfService : IAprPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4.Landscape());
-                pagina.Margin(1.1f, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(8));
+                PadraoSgi.Pagina(pagina, paisagem: true);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(8));
 
                 pagina.Header().Column(coluna =>
-                    CabecalhoDocumentoPadrao.Desenhar(coluna, "APR – ANÁLISE PRELIMINAR DE RISCO | REV.02", modelo.ObraNome, modelo.ObraLogoConteudo,
-                        MontarLinhasCabecalhoDireita(modelo), MontarLinhasCabecalhoEsquerda(modelo)));
+                    CabecalhoDocumentoPadrao.Desenhar(coluna, "APR – Análise Preliminar de Risco", modelo.ObraNome, modelo.ObraLogoConteudo,
+                        MontarLinhasCabecalhoDireita(modelo), MontarLinhasCabecalhoEsquerda(modelo), codigo: modelo.NumeroApr, revisao: 2));
 
                 pagina.Content().PaddingVertical(10).Column(coluna =>
                 {

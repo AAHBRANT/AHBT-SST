@@ -22,9 +22,8 @@ public class EntregaEpiPdfService : IFichaEpiPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(2, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(9));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(9));
 
                 pagina.Header().Column(coluna =>
                     CabecalhoDocumentoPadrao.Desenhar(coluna, "Ficha de Controle e Entrega de EPI", modelo.ObraNome, modelo.ObraLogoConteudo));

@@ -30,9 +30,8 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(1.5f, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(9));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(9));
 
                 pagina.Header().Column(coluna =>
                     CabecalhoDocumentoPadrao.Desenhar(coluna, "Relatório de Investigação de Ocorrência", modelo.ObraNome, modelo.ObraLogoConteudo));

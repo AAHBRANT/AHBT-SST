@@ -39,14 +39,13 @@ public class OrdemServicoPdfService : IOrdemServicoPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(1.5f, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(8.5f));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(8.5f));
 
                 pagina.Header().Column(coluna =>
                 {
                     CabecalhoDocumentoPadrao.Desenhar(coluna, "Ordem de Serviço de Segurança e Saúde no Trabalho", c.Obra.Nome,
-                        modelo.ObraLogoConteudo, cabecalhoDireita);
+                        modelo.ObraLogoConteudo, cabecalhoDireita, codigo: modelo.Numero, revisao: modelo.Revisao);
                     coluna.Item().AlignCenter().Text("NR-01, item 1.4.1, alínea \"c\"  •  CLT, art. 157, inciso II").FontSize(7.5f);
                 });
 
