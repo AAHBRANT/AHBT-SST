@@ -45,7 +45,8 @@ const useStyles = makeStyles({
   nomeTexto: { display: 'block', fontWeight: tokens.fontWeightSemibold },
   detalhe: { fontSize: tokens.fontSizeBase200, color: tokens.colorNeutralForeground3 },
   quantidade: { fontWeight: tokens.fontWeightSemibold, fontVariantNumeric: 'tabular-nums' },
-  grade: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px 16px', marginTop: '12px' },
+  grade: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px 16px', marginTop: '12px', '> *': { minWidth: 0 } },
+  selecao: { minWidth: 0, maxWidth: '100%', width: '100%' },
   conta: { marginTop: '12px', fontSize: tokens.fontSizeBase200, color: tokens.colorNeutralForeground2 },
   acoes: { justifyContent: 'space-between', flexWrap: 'wrap' },
   nota: { fontSize: tokens.fontSizeBase200, color: tokens.colorNeutralForeground3, alignSelf: 'center', maxWidth: '220px' },
@@ -161,7 +162,7 @@ export function MaterialRecebidoModal({ dados, aoFechar }: Props) {
                 </Select>
               </Field>
               <Field label="Produto no catálogo">
-                <Select aria-label="Produto no catálogo" value={catalogoId} disabled={ocupado} onChange={(_, d) => setCatalogoId(d.value)}>
+                <Select className={estilos.selecao} aria-label="Produto no catálogo" value={catalogoId} disabled={ocupado} onChange={(_, d) => setCatalogoId(d.value)}>
                   <option value="">Selecione</option>
                   {opcoes.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
                 </Select>
