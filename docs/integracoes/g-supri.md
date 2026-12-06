@@ -324,7 +324,12 @@ O Worker também consulta `GET /externo/qualidade/pedidos?status=EM_ENTREGA,ENTR
   (EPI, EPC ou uniforme) ou descrição com palavra-chave de descoberta. Produto marcado `IGNORAR` nunca entra.
 - Ficam em `PedidosGNesisItens`, uma linha por (pedido, item). O pedido que sai da lista (recebido ou cancelado) é
   fechado (`EmAberto = false`) e apagado fisicamente depois de 120 dias. É uma cópia de leitura, não registro do SST.
-- **Não guarda nem lê preços:** `ordem_compra.valor_total` é ignorado e `/pedidos/detalhe` nunca é chamado (seção 13 do guia).
+- **Não guarda nem lê preços:** `ordem_compra.valor_total` é ignorado (da `ordem_compra` só se lê `data_emissao`) e `/pedidos/detalhe` nunca é chamado (seção 13 do guia).
+- **Prazo de reposição calculado:** cada item guarda a emissão da OC (`ordem_compra.data_emissao`) e a data do 1º
+  recebimento do pedido (lida dos recebimentos importados, pelo `pedidoId`). A cada rodada, a obra com pelo menos 3
+  pedidos recebidos nos últimos 180 dias recebe em `Obras.PrazoReposicaoEpiDias` a mediana (emissão → 1º recebimento),
+  arredondada para cima e limitada a 120 dias. Sem amostras suficientes fica o valor anterior (padrão 15). O prazo
+  alimenta o mínimo sugerido; a tela de estoque não tem mais o campo para digitar.
 - A obra vem do vínculo `codigo_cc → obra` (`GsupriObra`). Pedido de obra sem vínculo não aparece em nenhuma obra.
 - API: `GET /api/integracoes/gnesis/pedidos/obra/{obraId}` (permissão `epi:ver`, escopo pelas obras do usuário).
   Item vinculado vem convertido para a unidade do SST (`× FatorConversao`); item sem vínculo vem como `A_CONFIRMAR`,

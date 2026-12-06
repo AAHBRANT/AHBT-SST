@@ -150,4 +150,28 @@ public class PedidosGNesisTests
         Assert.Null((await db.Set<PedidoGNesisItem>().SingleAsync()).ObraId);
         Assert.Empty((await servico.ListarPorObraAsync(obra.Id, default)).Itens);
     }
+
+    [Fact]
+    public void PrazoMediano_precisa_de_3_pedidos_e_arredonda_para_cima()
+    {
+        Assert.Null(GNesisPedidosSyncService.PrazoMediano([10, 12]));
+        Assert.Equal(12, GNesisPedidosSyncService.PrazoMediano([10, 11.2, 30]));
+        Assert.Equal(11, GNesisPedidosSyncService.PrazoMediano([9, 10, 12, 40]));
+        Assert.Equal(GNesisPedidosSyncService.PrazoMaximoDias, GNesisPedidosSyncService.PrazoMediano([300, 300, 300]));
+    }
+
+    [Fact]
+    public void AmostrasPorObra_uma_por_pedido_e_so_no_periodo()
+    {
+        var obra = Guid.NewGuid();
+        PedidoGNesisItem L(string ped, int emitidoHaDias, int recebidoHaDias) => new()
+        {
+            PedidoCodigo = ped, ObraId = obra,
+            EmitidoEm = new DateTimeOffset(Agora.AddDays(-emitidoHaDias)),
+            PrimeiroRecebimentoEm = new DateTimeOffset(Agora.AddDays(-recebidoHaDias)),
+        };
+        var linhas = new[] { L("P1", 20, 10), L("P1", 20, 10), L("P2", 30, 15), L("P3", 400, 390), new PedidoGNesisItem { PedidoCodigo = "P4", ObraId = obra } };
+        var amostras = GNesisPedidosSyncService.AmostrasPorObra(linhas, Agora);
+        Assert.Equal(new[] { 10d, 15d }, amostras[obra].OrderBy(x => x).Select(x => Math.Round(x)));
+    }
 }

@@ -42,8 +42,10 @@ public record RecebimentoGNesis(
     [property: JsonPropertyName("itens")] List<ItemRecebidoGNesis>? Itens,
     [property: JsonPropertyName("nao_conformidades")] List<NaoConformidadeGNesis>? NaoConformidades);
 
-// GET /externo/qualidade/pedidos. Só status, prazos, itens e fornecedor: o SST NÃO lê ordem_compra (valor_total)
-// nem /pedidos/detalhe (preços). Campos de valor são deliberadamente omitidos aqui.
+// GET /externo/qualidade/pedidos. Só status, prazos, itens e fornecedor: da ordem_compra o SST lê SOMENTE a data de
+// emissão (nunca valor_total) e não chama /pedidos/detalhe (preços). Campos de valor são deliberadamente omitidos aqui.
+public record OrdemCompraResumoGNesis([property: JsonPropertyName("data_emissao")] DateTimeOffset? DataEmissao);
+
 public record CentroCustoResumoGNesis([property: JsonPropertyName("codigo")] string? Codigo);
 
 public record FornecedorPedidoGNesis(
@@ -68,7 +70,8 @@ public record PedidoGNesis(
     [property: JsonPropertyName("prazo_efetivo")] DateTimeOffset? PrazoEfetivo,
     [property: JsonPropertyName("atrasado")] bool? Atrasado,
     [property: JsonPropertyName("fornecedor")] FornecedorPedidoGNesis? Fornecedor,
-    [property: JsonPropertyName("itens")] List<ItemPedidoGNesis>? Itens);
+    [property: JsonPropertyName("itens")] List<ItemPedidoGNesis>? Itens,
+    [property: JsonPropertyName("ordem_compra")] OrdemCompraResumoGNesis? OrdemCompra = null);
 
 public record EnderecoGNesis(
     [property: JsonPropertyName("cep")] string? Cep,

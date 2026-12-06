@@ -16,6 +16,9 @@ public class PedidoGNesisItem : AuditableEntity
     public string Unidade { get; set; } = "";
     public string Descricao { get; set; } = "";
     public string StatusPedido { get; set; } = "";
+    // Emissão da OC (ordem_compra.data_emissao) e 1º recebimento do pedido: medem o prazo real de reposição.
+    public DateTimeOffset? EmitidoEm { get; set; }
+    public DateTimeOffset? PrimeiroRecebimentoEm { get; set; }
     public DateTimeOffset? PrazoOriginal { get; set; }
     public DateTimeOffset? PrazoEfetivo { get; set; }
     // Quantas vezes o prazo foi renegociado (novas_datas).

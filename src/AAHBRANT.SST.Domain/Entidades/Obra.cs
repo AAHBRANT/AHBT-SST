@@ -11,6 +11,9 @@ public class Obra : AuditableEntity
     // Prazo de reposição de EPI desta obra, em dias (especificação 21/10/2026, Módulo 2) — entra na
     // sugestão de estoque mínimo. Configurável por obra; 15 até existir pedido integrado ao GSUPRI.
     public int PrazoReposicaoEpiDias { get; set; } = 15;
+    // Quando o Worker calculou o prazo pelos pedidos do G-NESIS (emissão da OC até o 1º recebimento). Nulo = padrão.
+    public DateTime? PrazoReposicaoEpiCalculadoEmUtc { get; set; }
+    public int PrazoReposicaoEpiAmostras { get; set; }
     public string? Cliente { get; set; }
     public StatusObra Status { get; set; } = StatusObra.Planejada;
 

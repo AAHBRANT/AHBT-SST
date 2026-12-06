@@ -7931,6 +7931,12 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<int>("Origem")
                         .HasColumnType("int");
 
+                    b.Property<int>("PrazoReposicaoEpiAmostras")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PrazoReposicaoEpiCalculadoEmUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("PrazoReposicaoEpiDias")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -8665,6 +8671,9 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<bool>("EmAberto")
                         .HasColumnType("bit");
 
+                    b.Property<DateTimeOffset?>("EmitidoEm")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("FornecedorNome")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -8696,6 +8705,9 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset?>("PrazoOriginal")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("PrimeiroRecebimentoEm")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("ProdutoCodigo")

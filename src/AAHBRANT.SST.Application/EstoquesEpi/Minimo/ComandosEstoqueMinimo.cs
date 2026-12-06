@@ -10,7 +10,9 @@ using Microsoft.EntityFrameworkCore;
 namespace AAHBRANT.SST.Application.EstoquesEpi.Minimo;
 
 // Painel da aba Estoque (especificação 21/10/2026, Módulos 2 e 3).
-public record EstoqueEpiPainelDto(Guid ObraId, string ObraNome, int PrazoReposicaoEpiDias, IReadOnlyList<EstoqueEpiPainelItemDto> Itens);
+// PrazoReposicaoCalculado: o prazo veio dos pedidos do G-NESIS (emissão da OC até o recebimento); senão é o padrão.
+public record EstoqueEpiPainelDto(Guid ObraId, string ObraNome, int PrazoReposicaoEpiDias, IReadOnlyList<EstoqueEpiPainelItemDto> Itens,
+    bool PrazoReposicaoCalculado = false, int PrazoReposicaoAmostras = 0);
 
 public record ObterPainelEstoqueEpiQuery(Guid ObraId) : IRequest<EstoqueEpiPainelDto>;
 
@@ -21,10 +23,11 @@ public class ObterPainelEstoqueEpiQueryHandler : IRequestHandler<ObterPainelEsto
 
     public async Task<EstoqueEpiPainelDto> Handle(ObterPainelEstoqueEpiQuery request, CancellationToken ct)
     {
-        var obra = await _db.Obras.Where(o => o.Id == request.ObraId).Select(o => new { o.Nome, o.PrazoReposicaoEpiDias }).FirstOrDefaultAsync(ct)
+        var obra = await _db.Obras.Where(o => o.Id == request.ObraId).Select(o => new { o.Nome, o.PrazoReposicaoEpiDias, o.PrazoReposicaoEpiCalculadoEmUtc, o.PrazoReposicaoEpiAmostras }).FirstOrDefaultAsync(ct)
             ?? throw new KeyNotFoundException("Obra não encontrada.");
         var itens = await CalculadoraEstoqueEpi.CalcularAsync(_db, request.ObraId, ct);
-        return new EstoqueEpiPainelDto(request.ObraId, obra.Nome, obra.PrazoReposicaoEpiDias, itens);
+        return new EstoqueEpiPainelDto(request.ObraId, obra.Nome, obra.PrazoReposicaoEpiDias, itens,
+            obra.PrazoReposicaoEpiCalculadoEmUtc != null, obra.PrazoReposicaoEpiAmostras);
     }
 }
 

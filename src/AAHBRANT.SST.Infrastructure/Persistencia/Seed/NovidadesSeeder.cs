@@ -3653,6 +3653,10 @@ public static class NovidadesSeeder
                     "Pop-up de material recebido mostra o prazo do pedido",
                     "Ao confirmar o material recebido, o técnico não via de qual pedido ele veio.",
                     "O pop-up mostra o pedido de origem, a data prevista e se o material chegou antes, no dia ou depois do prazo."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Estoque de EPI sem campos para digitar",
+                    "Era preciso escolher a obra e digitar o prazo de reposição, e o mínimo dos EPIs só era definido clicando em \"Aplicar sugestões\".",
+                    "A tela abre na sua obra. O prazo de reposição passa a ser calculado sozinho, pelo tempo entre a ordem de compra e o recebimento dos pedidos da obra no G-NESIS (até lá, 15 dias). O EPI sem mínimo recebe a sugestão automaticamente, e um mínimo ajustado à mão nunca é trocado. Só a busca continua como campo."),
             }),
     };
 
