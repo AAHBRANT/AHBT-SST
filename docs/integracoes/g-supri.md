@@ -296,3 +296,20 @@ Ações do administrador:
   EPI, EPC ou Uniforme pela descrição e só escolhe o produto do catálogo quando há exatamente um com a palavra
   no nome. É ajuda de preenchimento: o vínculo é permanente e continua sendo salvo pela administração. Nada entra
   no estoque sem esse vínculo.
+
+## Pop-up "Material recebido para confirmar" (técnico da obra)
+
+- Material que chega sem vínculo de produto **não entra no estoque** e fica pendente. Ao entrar no SST, o técnico de
+  segurança da obra (e o administrador) vê um pop-up por material, depois dos pop-ups de pendência de biometria.
+- Rotas (`/api/integracoes/gsupri/confirmacoes`, política `trabalhador:ver` + perfil Técnico de Segurança ou Administrador):
+  `GET` lista; `POST confirmar` cria o vínculo e reprocessa os recebimentos daquele produto; `POST nao-e-sst`
+  vincula como IGNORAR. O escopo por obra vem das obras do usuário logado, nunca do corpo da requisição.
+- A sugestão (EPI, EPC ou uniforme; produto do catálogo só quando há exatamente um com a palavra no nome) vem do
+  servidor (`ClassificadorGNesis.SugerirCategoria`). Unidade que não seja UN/PAR/PC pede o fator de conversão;
+  uniforme pede o tamanho.
+- **Administração (acesso global)** só vê o material parado há 2 ou mais dias (`DiasParaCobrarAdministracao`), como
+  cobrança do técnico. Quem confirma fica registrado em `CreatedBy` do vínculo de produto.
+- O vínculo de produto é global e permanente: vale para todas as obras com o mesmo código. Para códigos de insumo isso
+  é por obra (o código começa com o centro de custo). Itens sem código (`SEMCOD:`) são compartilhados entre obras;
+  quando um técnico confirma, o Worker dá entrada nos recebimentos pendentes das outras obras no ciclo seguinte.
+- "Decidir depois" só fecha o pop-up até a próxima entrada. Não há aviso por Telegram nesta versão.

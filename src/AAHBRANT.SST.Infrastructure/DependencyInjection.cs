@@ -44,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SstDbContext>());
         services.AddScoped<AAHBRANT.SST.Application.IntegracaoGsupri.IIntegracaoGsupriService,
             AAHBRANT.SST.Infrastructure.Integracao.Gsupri.IntegracaoGsupriService>();
+        services.AddScoped<AAHBRANT.SST.Application.IntegracaoGsupri.IConfirmacoesMaterialService>(sp =>
+            (AAHBRANT.SST.Infrastructure.Integracao.Gsupri.IntegracaoGsupriService)sp.GetRequiredService<AAHBRANT.SST.Application.IntegracaoGsupri.IIntegracaoGsupriService>());
         services.AddScoped<AAHBRANT.SST.Application.IntegracaoGsupri.IObrasGNesisService,
             AAHBRANT.SST.Infrastructure.Integracao.GNesis.ObrasGNesisService>();
 
