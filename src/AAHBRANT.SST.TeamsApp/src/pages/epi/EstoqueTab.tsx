@@ -51,6 +51,8 @@ import {
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { useObraAtiva } from '../../lib/ObraAtivaContext';
 import { FotoCatalogoEpi } from './FotoCatalogoEpi';
+import { ACaminhoGNesis } from './ACaminhoGNesis';
+import { pedidosGNesis, type PedidosACaminho } from '../../lib/pedidosGNesis';
 
 // Estoque de EPI por obra, redesenhado (especificação 21/10/2026, Módulos 2 e 3). Os números vêm
 // prontos do servidor (painel = CalculadoraEstoqueEpi): disponível já desconta os kits separados para
@@ -173,6 +175,8 @@ export function EstoqueTab() {
   const { obraAtivaId: obraId, definirObraAtiva } = useObraAtiva();
   const [painelBruto, setPainel] = useState<EstoqueEpiPainel | null>(null);
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoReposicaoEpiResumo[]>([]);
+  const [pedidosBrutos, setPedidos] = useState<PedidosACaminho | null>(null);
+  const [erroPedidos, setErroPedidos] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -219,7 +223,13 @@ export function EstoqueTab() {
     setPainel(p);
     setPrazo(String(p.prazoReposicaoEpiDias));
     setSolicitacoes(s);
+    // "A caminho" é complemento: falha do G-NESIS não pode derrubar a aba de estoque.
+    pedidosGNesis
+      .listarPorObra(obraId)
+      .then((r) => { setPedidos(r); setErroPedidos(null); })
+      .catch((e) => { setPedidos(null); setErroPedidos(e instanceof Error ? e.message : 'Pedidos do G-NESIS indisponíveis agora.'); });
   }, [obraId]);
+  const pedidos = obraId && pedidosBrutos?.obraId === obraId ? pedidosBrutos : null;
 
   useEffect(() => {
     if (!obraId) return;
@@ -523,6 +533,18 @@ export function EstoqueTab() {
             Aplicar sugestões
           </Button>
         </div>
+      )}
+
+      {painel && (
+        <ACaminhoGNesis
+          pedidos={pedidos}
+          itensEstoque={painel.itens}
+          erro={erroPedidos}
+          aoAvisarCompras={() => {
+            setFormObservacao('Itens abaixo do mínimo sem pedido a caminho no G-NESIS.');
+            setPainelAberto('solicitacao');
+          }}
+        />
       )}
 
       <Card

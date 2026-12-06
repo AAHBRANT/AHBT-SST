@@ -30,6 +30,20 @@ public class GNesisPollingService(IServiceScopeFactory escopos, IOptions<GNesisO
     {
         if (opcoes.Value.AplicarRecebimentosAPartirDe is not null) await RodadaRecebimentosAsync(ct);
         await RodadaObrasAsync(ct);
+        await RodadaPedidosAsync(ct);
+    }
+
+    // Pedidos em aberto ("EPI a caminho"). Só leitura e exibição: não depende da data de corte do estoque.
+    private async Task RodadaPedidosAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var escopo = escopos.CreateScope();
+            await escopo.ServiceProvider.GetRequiredService<GNesisPedidosSyncService>().SincronizarAsync(DateTime.UtcNow, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (GNesisException ex) { log.LogWarning("G-NESIS indisponível para pedidos nesta rodada: {Mensagem}", ex.Message); }
+        catch (Exception ex) { log.LogError(ex, "Falha na sincronização de pedidos do G-NESIS."); }
     }
 
     private async Task RodadaObrasAsync(CancellationToken ct)

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — EPI a caminho (pedidos G-NESIS) — 06/12/2026</title>
+<style>
+  :root{--marsala:#670000;--marsala-2:#8a1a1a;--bege:#ebe9ad;--txt:#1d1d1f;--sub:#6b6b70;--borda:#e6e3dc;--fundo:#f7f6f2;--verde:#1f7a4d;--ambar:#b26b00;--verm:#b3261e}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:var(--fundo);color:var(--txt)}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 24px 60px}
+  .nota{background:#fff;border:1px dashed var(--marsala);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--sub);margin-bottom:22px}
+  .nota b{color:var(--marsala)}
+  h1{font-size:22px;margin:0 0 4px} .crumb{font-size:12px;color:var(--sub);margin-bottom:18px}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--borda);margin-bottom:18px}
+  .tab{padding:10px 16px;font-size:14px;color:var(--sub);border-bottom:3px solid transparent}
+  .tab.on{color:var(--marsala);border-color:var(--marsala);font-weight:600}
+  .tab .n{background:var(--marsala);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;margin-left:6px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+  .kpi{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:14px 16px}
+  .kpi .l{font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+  .kpi .v{font-size:28px;font-weight:700;margin-top:4px}
+  .kpi.alerta{border-left:4px solid var(--verm)} .kpi.alerta .v{color:var(--verm)}
+  .barra{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;color:var(--sub)}
+  .filtros{display:flex;gap:8px} .chip{border:1px solid var(--borda);background:#fff;border-radius:20px;padding:5px 12px;font-size:12px}
+  .chip.on{background:var(--marsala);color:#fff;border-color:var(--marsala)}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--borda);border-radius:12px;overflow:hidden}
+  th{background:#faf9f5;text-align:left;font-size:12px;color:var(--sub);font-weight:600;padding:10px 14px;border-bottom:1px solid var(--borda)}
+  td{padding:12px 14px;border-bottom:1px solid var(--borda);font-size:14px;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .item b{display:block} .item small{color:var(--sub);font-size:12px}
+  .prog{width:120px;height:6px;background:#eee;border-radius:4px;overflow:hidden;margin-top:6px}
+  .prog i{display:block;height:100%;background:var(--marsala)}
+  .qtd{font-weight:700;font-size:16px}
+  .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px}
+  .t-atr{background:#fde8e6;color:var(--verm)} .t-dia{background:#e5f3ec;color:var(--verde)} .t-par{background:#fff3de;color:var(--ambar)}
+  .prazo small{display:block;color:var(--sub);font-size:11px}
+  .estoque{font-size:12px;color:var(--sub)} .estoque.baixo{color:var(--verm);font-weight:600}
+  h2{font-size:16px;margin:34px 0 10px}
+  .card-obra{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px;max-width:360px;border-top:4px solid var(--marsala)}
+  .card-obra h3{margin:0 0 8px;font-size:15px}
+  .linha{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #f0eee8}
+  .linha:last-child{border:0}
+  .critico{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid #f1c9c5;border-left:5px solid var(--verm);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+  .critico .ic{width:28px;height:28px;border-radius:50%;background:var(--verm);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .critico b{color:var(--verm)} .critico .lst{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:6px;font-size:13px;color:var(--txt)}
+  .critico .lst b{color:var(--txt)}
+  .acao{background:var(--marsala);color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+  .cob{display:block;font-size:11px;margin-top:2px}
+  .cob.ruim{color:var(--verm);font-weight:600} .cob.ok{color:var(--verde)}
+  .fluxo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .passo{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:10px 14px;font-size:13px}
+  .passo.on{border-color:var(--marsala);color:var(--marsala);font-weight:600;background:#fbf4f4}
+  .seta{color:var(--sub)}
+  .popup{background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:18px;max-width:380px;border-top:4px solid var(--marsala);margin-top:14px}
+  .popup h4{margin:0 0 4px;font-size:15px} .popup p{margin:0 0 12px;font-size:13px;color:var(--sub)}
+  .popup .btns{display:flex;gap:8px} .btn{border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;border:1px solid var(--borda)}
+  .btn.p{background:var(--marsala);color:#fff;border-color:var(--marsala)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nota"><b>Mockup para aprovação</b>: nada foi implementado ainda. Os dados vêm de <code>GET /externo/qualidade/pedidos</code>, lidos pelo Worker a cada 15 min, só com pedidos <b>EM_ENTREGA</b> e <b>ENTREGUE_PARCIALMENTE</b> e só itens já vinculados a EPI/EPC/uniforme. <b>Não mostra preço, valor de OC nem NF</b>.</div>
+
+  <div class="crumb">Estoque › EPI › Obra 069 — Residencial Exemplo</div>
+  <h1>Estoque de EPI</h1>
+  <div class="tabs">
+    <div class="tab">Saldo</div><div class="tab">Movimentações</div>
+    <div class="tab on">A caminho <span class="n">4</span></div>
+    <div class="tab">Pendências G-NESIS</div>
+  </div>
+
+  <div class="critico">
+    <div class="ic">!</div>
+    <div style="flex:1">
+      <b>2 itens abaixo do mínimo sem reposição prevista</b>
+      <div class="lst">
+        <span><b>Protetor auricular plug</b> · 12 par · dura ~3 dias</span>
+        <span><b>Óculos incolor</b> · 4 un · dura ~2 dias</span>
+      </div>
+    </div>
+    <span class="acao">Avisar compras</span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Pedidos em entrega</div><div class="v">3</div></div>
+    <div class="kpi"><div class="l">Itens a receber</div><div class="v">4</div></div>
+    <div class="kpi alerta"><div class="l">Atrasados</div><div class="v">1</div></div>
+  </div>
+
+  <div class="barra">
+    <div class="filtros"><span class="chip on">Todos</span><span class="chip">Atrasados</span><span class="chip">EPI</span><span class="chip">EPC</span><span class="chip">Uniforme</span></div>
+    <span>Ordenado por risco · atualizado há 6 min · fonte G-NESIS</span>
+  </div>
+
+  <table>
+    <thead><tr><th>Item</th><th>Falta chegar</th><th>Estoque hoje</th><th>Prazo</th><th>Situação</th><th>Pedido / Fornecedor</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="item"><b>Luva de vaqueta</b><small>EPI · CA 12345</small><div class="prog"><i style="width:40%"></i></div></td>
+        <td><span class="qtd">60</span> par<br><small style="color:#6b6b70">40 de 100 recebidos</small></td>
+        <td class="estoque baixo">8 par · abaixo do mínimo<span class="cob ruim">dura ~2 dias · falta antes de chegar</span></td>
+        <td class="prazo">28/11/2026<small>8 dias de atraso</small></td>
+        <td><span class="tag t-atr">Atrasado</span></td>
+        <td class="estoque">PED-0412<br>Protege EPI Ltda</td>
+      </tr>
+      <tr>
+        <td class="item"><b>Capacete classe B — branco</b><small>EPI · CA 31469</small><div class="prog"><i style="width:0%"></i></div></td>
+        <td><span class="qtd">30</span> un</td>
+        <td class="estoque">22 un<span class="cob ok">dura ~18 dias</span></td>
+        <td class="prazo">10/12/2026<small>em 4 dias · nova data</small></td>
+        <td><span class="tag t-dia">Em dia</span></td>
+        <td class="estoque">PED-0430<br>Segurança Total</td>
+      </tr>
+      <tr>
+        <td class="item"><b>Camisa manga longa — G</b><small>Uniforme</small><div class="prog"><i style="width:50%"></i></div></td>
+        <td><span class="qtd">25</span> un<br><small style="color:#6b6b70">25 de 50 recebidos</small></td>
+        <td class="estoque">14 un<span class="cob ok">dura ~9 dias</span></td>
+        <td class="prazo">12/12/2026<small>em 6 dias</small></td>
+        <td><span class="tag t-par">Entrega parcial</span></td>
+        <td class="estoque">PED-0433<br>Confecções Sul</td>
+      </tr>
+      <tr>
+        <td class="item"><b>Fita zebrada 200 m</b><small>EPC</small><div class="prog"><i style="width:0%"></i></div></td>
+        <td><span class="qtd">10</span> rl</td>
+        <td class="estoque">3 rl<span class="cob ok">dura ~12 dias</span></td>
+        <td class="prazo">12/12/2026<small>em 6 dias</small></td>
+        <td><span class="tag t-dia">Em dia</span></td>
+        <td class="estoque">PED-0433<br>Confecções Sul</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Também no card da obra (Início / Obra)</h2>
+  <div class="card-obra">
+    <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#670000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>EPI a caminho</h3>
+    <div class="linha" style="color:#b3261e;font-weight:600"><span>2 itens sem reposição prevista</span><span>!</span></div>
+    <div class="linha"><span>Luva de vaqueta</span><span><b>60</b> · <span class="tag t-atr">Atrasado</span></span></div>
+    <div class="linha"><span>Capacete classe B</span><span><b>30</b> · 10/12</span></div>
+    <div class="linha"><span>Camisa manga longa G</span><span><b>25</b> · 12/12</span></div>
+    <div class="linha" style="color:#670000;font-weight:600"><span>Ver todos (4)</span><span>›</span></div>
+  </div>
+
+  <h2>Fluxo fechado com o pop-up de confirmação (#428)</h2>
+  <div class="fluxo">
+    <span class="passo">Pedido no G-NESIS</span><span class="seta">→</span>
+    <span class="passo on">A caminho (esta aba)</span><span class="seta">→</span>
+    <span class="passo">Recebido no almoxarifado</span><span class="seta">→</span>
+    <span class="passo">Técnico confirma (pop-up)</span><span class="seta">→</span>
+    <span class="passo">Entra no saldo</span>
+  </div>
+  <div class="popup">
+    <h4>Chegou material da lista "A caminho"</h4>
+    <p>Capacete classe B — branco · 30 un · PED-0430<br>Estava previsto para 10/12, chegou em 09/12.</p>
+    <div class="btns"><span class="btn p">Confirmar recebimento</span><span class="btn">Reportar problema</span></div>
+  </div>
+</div>
+</body>
+</html>

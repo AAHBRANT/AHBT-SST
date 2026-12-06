@@ -18,6 +18,7 @@ public static class GNesisRegistro
         });
         services.AddScoped<GNesisRecebimentosSyncService>();
         services.AddScoped<GNesisObrasSyncService>();
+        services.AddScoped<GNesisPedidosSyncService>();
         var o = secao.Get<GNesisOptions>();
         if (o is { Habilitada: true } && !string.IsNullOrWhiteSpace(o.ApiKey))
             services.AddHostedService<GNesisPollingService>();

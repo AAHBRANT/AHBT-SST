@@ -16,6 +16,9 @@ export interface ItemConfirmacaoMaterial {
   sugestaoPalavra: string | null;
   sugestaoCatalogoId: string | null;
   maisDeUmCandidato: boolean;
+  // Pedido do G-NESIS de origem e o prazo que estava previsto (lista "A caminho"). Nulos sem pedido conhecido.
+  pedidoCodigo?: string | null;
+  previstoPara?: string | null;
 }
 
 export interface ObraConfirmacaoMaterial {

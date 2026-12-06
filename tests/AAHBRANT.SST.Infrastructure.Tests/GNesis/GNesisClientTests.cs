@@ -61,6 +61,22 @@ public class GNesisClientTests
     }
 
     [Fact]
+    public async Task ListarPedidos_PedeSoEmAberto_ENuncaODetalheComPrecos()
+    {
+        const string corpo = "{\"dados\":[{\"codigo\":\"PED-1\",\"centro_custo\":{\"codigo\":\"CC01\"},\"status\":\"EM_ENTREGA\"," +
+            "\"data_prazo\":\"2026-12-10T00:00:00.000Z\",\"novas_datas\":[],\"prazo_efetivo\":\"2026-12-10T00:00:00.000Z\",\"atrasado\":false," +
+            "\"ordem_compra\":{\"codigo\":\"OC-1\",\"valor_total\":15000},\"fornecedor\":{\"cpf_cnpj\":\"1\",\"razao_social_nome\":\"F\",\"nome_fantasia\":null}," +
+            "\"itens\":[{\"id\":101,\"insumo_id\":\"INS-001\",\"descricao\":\"Luva\",\"unidade\":\"PAR\",\"quantidade_pedida\":100,\"quantidade_recebida\":40,\"quantidade_pendente\":60}]}]," +
+            "\"paginacao\":{\"pagina\":1,\"por_pagina\":200,\"total\":1,\"total_paginas\":1}}";
+        var fake = new Fake(_ => Json(corpo));
+        var lista = await Criar(fake).ListarPedidosEmAbertoAsync(default);
+
+        Assert.Equal(60, Assert.Single(Assert.Single(lista).Itens!).QuantidadePendente);
+        Assert.Equal("/externo/qualidade/pedidos", fake.Chamadas[0].Uri.AbsolutePath);
+        Assert.Contains("status=EM_ENTREGA,ENTREGUE_PARCIALMENTE", Uri.UnescapeDataString(fake.Chamadas[0].Uri.Query));
+    }
+
+    [Fact]
     public async Task DataRecebimentoNula_Deserializa()
     {
         var json = Pagina(1, 1, "REC-1").Replace("\"2026-12-05T14:00:00.000Z\"", "null");

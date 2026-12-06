@@ -3631,6 +3631,29 @@ public static class NovidadesSeeder
                     "O PDF do DDS diário se chamava \"DDS — Diálogo Diário de Segurança\".",
                     "O título do PDF agora é \"Lista de Presença DDS\". O DDS semanal sai como \"Registro Semanal de DDS\"."),
             }),
+        new(
+            Versao: "5.213.0",
+            Titulo: "EPI a caminho: pedidos do G-NESIS no estoque da obra",
+            DataPublicacao: new DateTime(2026, 12, 6, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Veja o EPI, EPC e uniforme que está a caminho da obra",
+                    "Não dava para saber, pelo G-SST, se já havia reposição comprada nem quando ela chegaria.",
+                    "Em EPI > Estoque, a seção \"A caminho\" mostra os pedidos em entrega no G-NESIS: quanto falta chegar, o prazo, se está atrasado, quantas vezes o prazo foi adiado e o fornecedor. A lista vem ordenada por risco e é atualizada a cada 15 minutos. Preços não aparecem."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Alerta de EPI abaixo do mínimo sem reposição prevista",
+                    "Um EPI abaixo do mínimo sem nenhum pedido feito só era percebido quando faltava.",
+                    "No topo do estoque aparece a lista dos EPIs abaixo do mínimo que não têm pedido a caminho, com quantos dias o estoque ainda dura. O botão \"Avisar compras\" abre a solicitação de reposição."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Quantos dias o estoque dura",
+                    "O estoque mostrava só a quantidade, sem dizer se aguentaria até o pedido chegar.",
+                    "Cada item a caminho mostra por quantos dias o estoque atual dura, pela média de entregas dos últimos 90 dias, e avisa quando ele acaba antes do material chegar."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Pop-up de material recebido mostra o prazo do pedido",
+                    "Ao confirmar o material recebido, o técnico não via de qual pedido ele veio.",
+                    "O pop-up mostra o pedido de origem, a data prevista e se o material chegou antes, no dia ou depois do prazo."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

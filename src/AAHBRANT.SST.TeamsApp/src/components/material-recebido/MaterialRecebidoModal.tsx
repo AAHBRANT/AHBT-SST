@@ -12,6 +12,14 @@ import {
 // Um material por vez. Confirmar cria o vínculo (permanente) e dá entrada no estoque da obra; "Decidir depois"
 // fecha até a próxima entrada no sistema. A lista vem do servidor, já filtrada pelas obras de quem está logado.
 
+// Liga o pop-up à lista "A caminho": mostra o pedido de origem e se chegou antes, no dia ou depois do previsto.
+function textoPrevisto(pedido: string, previsto: string, recebido: string) {
+  const dia = (d: string) => { const x = new Date(d); return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()); };
+  const diferenca = Math.round((dia(recebido) - dia(previsto)) / 86_400_000);
+  const quando = diferenca === 0 ? 'chegou no dia' : diferenca < 0 ? `chegou ${-diferenca} dia(s) antes` : `chegou ${diferenca} dia(s) depois`;
+  return `Pedido ${pedido} · previsto para ${new Date(previsto).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}, ${quando}`;
+}
+
 const useStyles = makeStyles({
   superficie: { maxWidth: '620px', width: '100%' },
   cabecalho: { display: 'flex', alignItems: 'center', gap: '10px' },
@@ -147,6 +155,9 @@ export function MaterialRecebidoModal({ dados, aoFechar }: Props) {
                   {item.numeroNota ? `NF ${item.numeroNota} · ` : ''}{new Date(item.recebidoEm).toLocaleDateString('pt-BR')}
                   {item.diasAguardando >= 2 ? ` · aguardando há ${item.diasAguardando} dias` : ''}
                 </span>
+                {item.pedidoCodigo && item.previstoPara && (
+                  <span className={estilos.detalhe}>{textoPrevisto(item.pedidoCodigo, item.previstoPara, item.recebidoEm)}</span>
+                )}
               </div>
               <span className={estilos.quantidade}>{formatarQuantidade(item.quantidade)} {item.unidade}</span>
             </div>
