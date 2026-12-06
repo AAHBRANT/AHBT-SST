@@ -45,9 +45,7 @@ public static class CalculadoraEstoqueEpi
     public static async Task<List<EstoqueEpiPainelItemDto>> CalcularAsync(
         IAppDbContext db, Guid obraId, CancellationToken ct, bool comTransferencias = true)
     {
-        var obra = await db.Obras.Where(o => o.Id == obraId).Select(o => new { o.PrazoReposicaoEpiDias }).FirstOrDefaultAsync(ct)
-            ?? throw new KeyNotFoundException("Obra não encontrada.");
-        var prazo = obra.PrazoReposicaoEpiDias > 0 ? obra.PrazoReposicaoEpiDias : 15;
+        var prazo = await PrazoReposicaoEpi.DaObraAsync(db, obraId, ct);
         var agora = DateTime.UtcNow;
 
         var catalogo = await db.CatalogoEpis

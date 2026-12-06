@@ -44,8 +44,7 @@ public class CriarSolicitacaoReposicaoEpiCommandHandler : IRequestHandler<CriarS
 
     public async Task<Guid> Handle(CriarSolicitacaoReposicaoEpiCommand request, CancellationToken ct)
     {
-        var obra = await _db.Obras.Where(o => o.Id == request.ObraId).Select(o => new { o.PrazoReposicaoEpiDias }).FirstOrDefaultAsync(ct)
-            ?? throw new KeyNotFoundException("Obra não encontrada.");
+        var prazoReposicao = await PrazoReposicaoEpi.DaObraAsync(_db, request.ObraId, ct);
         var itens = (await CalculadoraEstoqueEpi.CalcularAsync(_db, request.ObraId, ct, comTransferencias: false))
             .Where(i => SituacaoEstoqueEpi.PedeReposicao(i.Situacao) && i.QuantidadeSugeridaCompra > 0)
             .ToList();
@@ -62,7 +61,7 @@ public class CriarSolicitacaoReposicaoEpiCommandHandler : IRequestHandler<CriarS
             NumeroDocumento = await _geradorNumero.GerarAsync("REP-EPI", ct),
             SolicitanteUsuarioId = usuario?.Id,
             SolicitanteNome = usuario?.Nome ?? "Usuário do sistema",
-            PrazoReposicaoDias = obra.PrazoReposicaoEpiDias,
+            PrazoReposicaoDias = prazoReposicao,
             Observacao = string.IsNullOrWhiteSpace(request.Observacao) ? null : request.Observacao.Trim(),
         };
         foreach (var item in itens)
