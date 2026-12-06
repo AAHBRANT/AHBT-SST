@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import {
   ArrowSwap20Regular,
   BoxArrowLeft20Regular,
@@ -7,6 +7,8 @@ import {
   DocumentPdf20Regular,
   ErrorCircle20Regular,
   Lightbulb20Regular,
+  Building20Regular,
+  Info16Regular,
   Search20Regular,
   Warning20Regular,
   DismissCircle20Regular,
@@ -51,6 +53,8 @@ import {
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { useObraAtiva } from '../../lib/ObraAtivaContext';
 import { FotoCatalogoEpi } from './FotoCatalogoEpi';
+import { ACaminhoGNesis } from './ACaminhoGNesis';
+import { pedidosGNesis, type PedidosACaminho } from '../../lib/pedidosGNesis';
 
 // Estoque de EPI por obra, redesenhado (especificação 21/10/2026, Módulos 2 e 3). Os números vêm
 // prontos do servidor (painel = CalculadoraEstoqueEpi): disponível já desconta os kits separados para
@@ -71,7 +75,22 @@ type Painel = 'item' | 'entrada' | 'transferir' | 'solicitacao' | null;
 
 const estilos: Record<string, CSSProperties> = {
   pagina: { display: 'flex', flexDirection: 'column', gap: tokensUi.espaco.lg },
-  barraTopo: { display: 'flex', flexWrap: 'wrap', gap: tokensUi.espaco.md, alignItems: 'flex-end' },
+  // Sem campos para digitar: obra já escolhida, prazo calculado e a busca como único campo, à direita.
+  barraTopo: { display: 'flex', flexWrap: 'wrap', gap: tokensUi.espaco.md, alignItems: 'center' },
+  obraAtual: { display: 'flex', alignItems: 'center', gap: tokensUi.espaco.sm, fontWeight: 600, fontSize: '15px' },
+  obraIcone: {
+    width: 30, height: 30, borderRadius: tokensUi.raio.md, display: 'grid', placeItems: 'center',
+    background: designTokens.colorPrimary, color: '#fff', flex: 'none',
+  },
+  chipPrazo: {
+    display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '12px', padding: '5px 11px', borderRadius: 999,
+    background: designTokens.colorPageBackground, border: `1px solid ${designTokens.colorCardBorder}`, color: designTokens.colorNeutralMedium, cursor: 'help',
+  },
+  busca: { marginLeft: 'auto', width: 260, maxWidth: '100%' },
+  dicaOk: {
+    display: 'flex', alignItems: 'center', gap: tokensUi.espaco.sm, padding: `${tokensUi.espaco.sm} ${tokensUi.espaco.md}`,
+    borderRadius: tokensUi.raio.md, background: designTokens.colorSuccessWash, border: `1px solid ${designTokens.colorCardBorder}`, fontSize: '13px',
+  },
   kpis: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: tokensUi.espaco.md },
   lista: { display: 'flex', flexDirection: 'column', gap: tokensUi.espaco.sm },
   linha: {
@@ -173,12 +192,18 @@ export function EstoqueTab() {
   const { obraAtivaId: obraId, definirObraAtiva } = useObraAtiva();
   const [painelBruto, setPainel] = useState<EstoqueEpiPainel | null>(null);
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoReposicaoEpiResumo[]>([]);
+  const [pedidosBrutos, setPedidos] = useState<PedidosACaminho | null>(null);
+  const [erroPedidos, setErroPedidos] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<SituacaoEstoqueEpi | null>(null);
   const [busca, setBusca] = useState('');
-  const [prazo, setPrazo] = useState('');
+  const [trocandoObra, setTrocandoObra] = useState(false);
+  // Mínimo automático: aplicado uma vez por obra ao abrir; um mínimo definido à mão nunca é tocado (só itens sem mínimo).
+  const sugestoesTentadas = useRef(new Set<string>());
+  const [autoAplicados, setAutoAplicados] = useState<{ obraId: string; quantidade: number } | null>(null);
+  const [autoFalhou, setAutoFalhou] = useState(false);
 
   const [painelAberto, setPainelAberto] = useState<Painel>(null);
   const [itemId, setItemId] = useState<string | null>(null);
@@ -217,9 +242,14 @@ export function EstoqueTab() {
     if (!obraId) return;
     const [p, s] = await Promise.all([api.estoquesEpi.painel(obraId), api.estoquesEpi.listarSolicitacoesReposicao(obraId)]);
     setPainel(p);
-    setPrazo(String(p.prazoReposicaoEpiDias));
     setSolicitacoes(s);
+    // "A caminho" é complemento: falha do G-NESIS não pode derrubar a aba de estoque.
+    pedidosGNesis
+      .listarPorObra(obraId)
+      .then((r) => { setPedidos(r); setErroPedidos(null); })
+      .catch((e) => { setPedidos(null); setErroPedidos(e instanceof Error ? e.message : 'Pedidos do G-NESIS indisponíveis agora.'); });
   }, [obraId]);
+  const pedidos = obraId && pedidosBrutos?.obraId === obraId ? pedidosBrutos : null;
 
   useEffect(() => {
     if (!obraId) return;
@@ -246,6 +276,22 @@ export function EstoqueTab() {
       .filter((i) => !termo || i.nome.toLowerCase().includes(termo) || (i.certificadoAprovacaoNumero ?? '').toLowerCase().includes(termo))
       .sort((a, b) => ORDEM_SITUACAO[a.situacao] - ORDEM_SITUACAO[b.situacao] || a.nome.localeCompare(b.nome, 'pt-BR'));
   }, [painel, filtro, busca]);
+
+  useEffect(() => {
+    if (!painel || salvando || sugestoesTentadas.current.has(painel.obraId)) return;
+    if (!painel.itens.some((i) => i.estoqueMinimo == null && i.minimoSugerido > 0)) return;
+    sugestoesTentadas.current.add(painel.obraId);
+    const alvo = painel.obraId;
+    api.estoquesEpi
+      .aplicarSugestoes(alvo)
+      .then(async (r) => {
+        setAutoFalhou(false);
+        if (r.aplicados > 0) setAutoAplicados({ obraId: alvo, quantidade: r.aplicados });
+        await recarregar();
+      })
+      // Sem permissão de editar: continua mostrando a sugestão para quem puder aplicar.
+      .catch(() => setAutoFalhou(true));
+  }, [painel, salvando, recarregar]);
 
   const pedemReposicao = (painel?.itens ?? []).filter((i) => (i.situacao === 'abaixoMinimo' || i.situacao === 'zerado') && i.quantidadeSugeridaCompra > 0);
   const semMinimoComSugestao = (painel?.itens ?? []).filter((i) => i.estoqueMinimo == null && i.minimoSugerido > 0).length;
@@ -289,12 +335,6 @@ export function EstoqueTab() {
     setFormObraDestino(outrasObras[0]?.id ?? '');
     setFormCorrecao(false);
     setPainelAberto(tipo);
-  }
-
-  async function salvarPrazo() {
-    const dias = Number(prazo);
-    if (!painel || !dias || dias === painel.prazoReposicaoEpiDias) return;
-    await executar(() => api.estoquesEpi.definirPrazoReposicao(obraId, dias), `Prazo de reposição: ${dias} dias.`);
   }
 
   async function salvarMinimo(valor: number | null) {
@@ -448,8 +488,30 @@ export function EstoqueTab() {
       )}
 
       <div style={estilos.barraTopo}>
-        <Field label="Obra" style={{ minWidth: 240, flex: '1 1 240px' }}>
-          <Select value={obraId} onChange={(_, d) => escolherObra(d.value)}>
+        {obraId && !trocandoObra ? (
+          <>
+            <div style={estilos.obraAtual}>
+              <span style={estilos.obraIcone} aria-hidden="true">
+                <Building20Regular />
+              </span>
+              {painel?.obraNome ?? obras.find((o) => o.id === obraId)?.nome ?? 'Obra'}
+            </div>
+            {obras.length > 1 && (
+              <Button size="small" appearance="transparent" onClick={() => setTrocandoObra(true)}>
+                trocar obra
+              </Button>
+            )}
+          </>
+        ) : (
+          <Select
+            aria-label="Obra"
+            style={{ minWidth: 260 }}
+            value={obraId}
+            onChange={(_, d) => {
+              escolherObra(d.value);
+              if (d.value) setTrocandoObra(false);
+            }}
+          >
             <option value="">Selecione a obra</option>
             {obras.map((o) => (
               <option key={o.id} value={o.id}>
@@ -457,21 +519,29 @@ export function EstoqueTab() {
               </option>
             ))}
           </Select>
-        </Field>
-        <Field label="Prazo de reposição (dias)" hint="Usado no mínimo sugerido" style={{ width: 200 }}>
-          <Input
-            type="number"
-            min={1}
-            max={180}
-            value={prazo}
-            onChange={(_, d) => setPrazo(d.value)}
-            onBlur={salvarPrazo}
-            onKeyDown={(e) => e.key === 'Enter' && salvarPrazo()}
-          />
-        </Field>
-        <Field label="Buscar" style={{ minWidth: 220, flex: '1 1 220px' }}>
-          <Input contentBefore={<Search20Regular />} placeholder="Nome do EPI ou CA" value={busca} onChange={(_, d) => setBusca(d.value)} />
-        </Field>
+        )}
+        {painel && (
+          <span
+            style={estilos.chipPrazo}
+            title={
+              painel.prazoReposicaoCalculado
+                ? `Calculado sozinho: tempo entre a emissão da ordem de compra e o recebimento em ${painel.prazoReposicaoAmostras} pedido(s) desta obra no G-NESIS (últimos 180 dias). Usado no mínimo sugerido.`
+                : 'Padrão de 15 dias enquanto esta obra não tem pelo menos 3 pedidos recebidos no G-NESIS. Depois o sistema calcula sozinho. Usado no mínimo sugerido.'
+            }
+          >
+            Reposição: <b style={{ color: designTokens.colorNeutralDark }}>{painel.prazoReposicaoCalculado ? '~' : ''}{painel.prazoReposicaoEpiDias} dias</b>
+            {painel.prazoReposicaoCalculado ? ' · calculado' : ' · padrão'}
+            <Info16Regular aria-hidden="true" />
+          </span>
+        )}
+        <Input
+          style={estilos.busca}
+          aria-label="Buscar EPI ou CA"
+          contentBefore={<Search20Regular />}
+          placeholder="Buscar EPI ou CA"
+          value={busca}
+          onChange={(_, d) => setBusca(d.value)}
+        />
       </div>
 
       {!obraId && (
@@ -502,7 +572,19 @@ export function EstoqueTab() {
         </div>
       )}
 
-      {semMinimoComSugestao > 0 && (
+      {autoAplicados && autoAplicados.obraId === obraId && (
+        <div style={estilos.dicaOk}>
+          <CheckmarkCircle20Regular aria-hidden="true" style={{ color: designTokens.colorSuccess }} />
+          <span style={{ flex: 1 }}>
+            <b>{autoAplicados.quantidade} EPI(s) ganharam mínimo automático</b> pelo consumo e pelas contratações recentes. Você pode ajustar qualquer um.
+          </span>
+          <Button size="small" appearance="transparent" onClick={() => setAutoAplicados(null)}>
+            Ok
+          </Button>
+        </div>
+      )}
+
+      {autoFalhou && semMinimoComSugestao > 0 && (
         <div style={estilos.dica}>
           <Lightbulb20Regular aria-hidden="true" />
           <span style={{ flex: 1 }}>
@@ -523,6 +605,18 @@ export function EstoqueTab() {
             Aplicar sugestões
           </Button>
         </div>
+      )}
+
+      {painel && (
+        <ACaminhoGNesis
+          pedidos={pedidos}
+          itensEstoque={painel.itens}
+          erro={erroPedidos}
+          aoAvisarCompras={() => {
+            setFormObservacao('Itens abaixo do mínimo sem pedido a caminho no G-NESIS.');
+            setPainelAberto('solicitacao');
+          }}
+        />
       )}
 
       <Card

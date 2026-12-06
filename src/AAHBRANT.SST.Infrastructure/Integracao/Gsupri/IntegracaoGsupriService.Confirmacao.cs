@@ -31,19 +31,26 @@ public partial class IntegracaoGsupriService : IConfirmacoesMaterialService
     {
         var recebimentos = await RecebimentosComMaterialPendente().AsNoTracking().OrderBy(r => r.CreatedAtUtc).ToListAsync(ct);
         var agora = DateTime.UtcNow;
-        var linhas = new List<(Guid ObraId, string Produto, string Unidade, ItemGsupriPayload Item, string Nota, DateTimeOffset Em, DateTime Chegou)>();
+        var linhas = new List<(Guid ObraId, string Produto, string Unidade, ItemGsupriPayload Item, string Nota, DateTimeOffset Em, DateTime Chegou, string Pedido)>();
         foreach (var r in recebimentos)
         {
             var payload = JsonSerializer.Deserialize<RecebimentoGsupriPayload>(r.DadosJson);
             if (payload == null) continue;
             foreach (var local in r.Itens.Where(i => i.ProdutoVinculoId == null && i.Pendencia == PendenciaProdutoSemVinculo))
                 if (payload.Itens.FirstOrDefault(p => p.ItemId == local.ItemExternoId) is { } item)
-                    linhas.Add((r.ObraId!.Value, local.ProdutoCodigo, local.Unidade, item, payload.NumeroNota, payload.RecebidoEm, r.CreatedAtUtc));
+                    linhas.Add((r.ObraId!.Value, local.ProdutoCodigo, local.Unidade, item, payload.NumeroNota, payload.RecebidoEm, r.CreatedAtUtc, payload.PedidoId));
         }
         if (usuario.TemAcessoGlobal)
             linhas = linhas.Where(l => (agora - l.Chegou).TotalDays >= DiasParaCobrarAdministracao).ToList();
 
         var catalogos = await CatalogosAsync(ct);
+        // Prazo previsto pelo pedido do G-NESIS ("A caminho"), mesmo que o pedido já tenha sido fechado.
+        var pedidosCodigos = linhas.Select(l => l.Pedido).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
+        var prazos = pedidosCodigos.Count == 0
+            ? new Dictionary<(string, string, string), DateTimeOffset?>()
+            : (await db.Set<PedidoGNesisItem>().AsNoTracking().Where(p => pedidosCodigos.Contains(p.PedidoCodigo))
+                .Select(p => new { p.PedidoCodigo, p.ProdutoCodigo, p.Unidade, p.PrazoEfetivo }).ToListAsync(ct))
+                .GroupBy(p => (p.PedidoCodigo, p.ProdutoCodigo, p.Unidade)).ToDictionary(g => g.Key, g => g.Max(x => x.PrazoEfetivo));
         var obraIds = linhas.Select(l => l.ObraId).Distinct().ToList();
         var obras = obraIds.Count == 0
             ? new Dictionary<Guid, (string Nome, string Codigo)>()
@@ -70,7 +77,8 @@ public partial class IntegracaoGsupriService : IConfirmacoesMaterialService
                 return new ItemConfirmacaoMaterialDto(p.Key.Produto, p.Key.Unidade, primeiro.Item.Descricao,
                     p.Sum(x => x.Item.QuantidadeRecebida), notas.Count == 1 ? notas[0] : $"{notas.Count} notas",
                     p.Max(x => x.Em), (int)(agora - p.Min(x => x.Chegou)).TotalDays, !UnidadesSimples.Contains(p.Key.Unidade),
-                    sugestao?.Categoria, sugestao?.Palavra, catalogoId, maisDeUm);
+                    sugestao?.Categoria, sugestao?.Palavra, catalogoId, maisDeUm,
+                    primeiro.Pedido, prazos.GetValueOrDefault((primeiro.Pedido, p.Key.Produto, p.Key.Unidade)));
             }).OrderBy(i => i.Descricao, StringComparer.OrdinalIgnoreCase).ToList();
             return new ObraConfirmacaoMaterialDto(g.Key, obra.Nome, obra.Codigo, itens);
         }).OrderBy(o => o.ObraNome, StringComparer.OrdinalIgnoreCase).ToList();

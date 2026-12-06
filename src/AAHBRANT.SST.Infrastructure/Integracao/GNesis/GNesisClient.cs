@@ -12,6 +12,7 @@ public interface IGNesisClient
 {
     Task<IReadOnlyList<RecebimentoGNesis>> ListarRecebimentosAsync(DateTimeOffset desde, CancellationToken ct);
     Task<IReadOnlyList<CentroCustoGNesis>> ListarObrasAsync(CancellationToken ct);
+    Task<IReadOnlyList<PedidoGNesis>> ListarPedidosEmAbertoAsync(CancellationToken ct);
 }
 
 public partial class GNesisClient(HttpClient http, IOptions<GNesisOptions> opcoes) : IGNesisClient
@@ -33,6 +34,14 @@ public partial class GNesisClient(HttpClient http, IOptions<GNesisOptions> opcoe
         var porPagina = Math.Clamp(opcoes.Value.PorPagina, 1, 200);
         return await ListarPaginadoAsync<CentroCustoGNesis>(
             pagina => $"/externo/qualidade/obras?por_pagina={porPagina}&pagina={pagina}", ct);
+    }
+
+    // Pedidos ainda com material a chegar. Somente a lista (sem /pedidos/detalhe, que traz preços).
+    public async Task<IReadOnlyList<PedidoGNesis>> ListarPedidosEmAbertoAsync(CancellationToken ct)
+    {
+        var porPagina = Math.Clamp(opcoes.Value.PorPagina, 1, 200);
+        return await ListarPaginadoAsync<PedidoGNesis>(
+            pagina => $"/externo/qualidade/pedidos?status=EM_ENTREGA,ENTREGUE_PARCIALMENTE&incluir_itens=true&ordenar_por=data_prazo&ordem=asc&por_pagina={porPagina}&pagina={pagina}", ct);
     }
 
     private async Task<List<T>> ListarPaginadoAsync<T>(Func<int, string> rota, CancellationToken ct)

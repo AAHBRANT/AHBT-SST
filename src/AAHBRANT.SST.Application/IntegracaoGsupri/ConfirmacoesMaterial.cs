@@ -6,7 +6,9 @@ namespace AAHBRANT.SST.Application.IntegracaoGsupri;
 public record ItemConfirmacaoMaterialDto(
     string ProdutoCodigo, string Unidade, string Descricao, decimal Quantidade, string? NumeroNota,
     DateTimeOffset RecebidoEm, int DiasAguardando, bool UnidadeComEmbalagem,
-    string? SugestaoCategoria, string? SugestaoPalavra, Guid? SugestaoCatalogoId, bool MaisDeUmCandidato);
+    string? SugestaoCategoria, string? SugestaoPalavra, Guid? SugestaoCatalogoId, bool MaisDeUmCandidato,
+    // Pedido do G-NESIS de onde veio o material e o prazo que estava previsto ("A caminho"). Nulos sem pedido conhecido.
+    string? PedidoCodigo = null, DateTimeOffset? PrevistoPara = null);
 
 public record ObraConfirmacaoMaterialDto(Guid ObraId, string ObraNome, string ObraCodigo, IReadOnlyList<ItemConfirmacaoMaterialDto> Itens);
 

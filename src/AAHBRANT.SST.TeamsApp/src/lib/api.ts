@@ -1230,6 +1230,9 @@ export interface EstoqueEpiPainel {
   obraId: string;
   obraNome: string;
   prazoReposicaoEpiDias: number;
+  // true = medido pelos pedidos do G-NESIS (emissão da OC até o recebimento); false = padrão.
+  prazoReposicaoCalculado: boolean;
+  prazoReposicaoAmostras: number;
   itens: EstoqueEpiPainelItem[];
 }
 export interface SolicitacaoReposicaoEpiResumo {

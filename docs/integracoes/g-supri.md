@@ -313,3 +313,30 @@ Ações do administrador:
   é por obra (o código começa com o centro de custo). Itens sem código (`SEMCOD:`) são compartilhados entre obras;
   quando um técnico confirma, o Worker dá entrada nos recebimentos pendentes das outras obras no ciclo seguinte.
 - "Decidir depois" só fecha o pop-up até a próxima entrada. Não há aviso por Telegram nesta versão.
+
+## EPI a caminho (pedidos em aberto do G-NESIS)
+
+O Worker também consulta `GET /externo/qualidade/pedidos?status=EM_ENTREGA,ENTREGUE_PARCIALMENTE` a cada rodada
+(mesma chave `GNesis__ApiKey`). Só leitura e exibição: **não mexe em estoque** e não depende de
+`AplicarRecebimentosAPartirDe`.
+
+- Entram só itens com saldo a receber (`quantidade_pendente > 0`) que interessam ao SST: produto já vinculado
+  (EPI, EPC ou uniforme) ou descrição com palavra-chave de descoberta. Produto marcado `IGNORAR` nunca entra.
+- Ficam em `PedidosGNesisItens`, uma linha por (pedido, item). O pedido que sai da lista (recebido ou cancelado) é
+  fechado (`EmAberto = false`) e apagado fisicamente depois de 120 dias. É uma cópia de leitura, não registro do SST.
+- **Não guarda nem lê preços:** `ordem_compra.valor_total` é ignorado (da `ordem_compra` só se lê `data_emissao`) e `/pedidos/detalhe` nunca é chamado (seção 13 do guia).
+- **Prazo de reposição calculado:** cada item guarda a emissão da OC (`ordem_compra.data_emissao`) e a data do 1º
+  recebimento do pedido (lida dos recebimentos importados, pelo `pedidoId`). A cada rodada, a obra com pelo menos 3
+  pedidos recebidos nos últimos 180 dias recebe em `Obras.PrazoReposicaoEpiDias` a mediana (emissão → 1º recebimento),
+  arredondada para cima e limitada a 120 dias. Sem amostras suficientes fica o valor anterior (padrão 15). O prazo
+  alimenta o mínimo sugerido; a tela de estoque não tem mais o campo para digitar.
+- A obra vem do vínculo `codigo_cc → obra` (`GsupriObra`). Pedido de obra sem vínculo não aparece em nenhuma obra.
+- API: `GET /api/integracoes/gnesis/pedidos/obra/{obraId}` (permissão `epi:ver`, escopo pelas obras do usuário).
+  Item vinculado vem convertido para a unidade do SST (`× FatorConversao`); item sem vínculo vem como `A_CONFIRMAR`,
+  na unidade do G-NESIS.
+- Tela: EPI > Estoque mostra o alerta "abaixo do mínimo sem reposição prevista" (EPI abaixo do mínimo ou zerado sem
+  pedido de EPI a caminho para o mesmo item do catálogo; "Avisar compras" abre a solicitação de reposição) e a seção
+  "A caminho", ordenada por risco. "Dura ~N dias" = disponível ÷ (consumo dos últimos 90 dias ÷ 90), o mesmo consumo
+  do mínimo sugerido; sem histórico mostra "sem histórico".
+- O pop-up "Material recebido para confirmar" mostra o pedido de origem e o prazo previsto, lido desta tabela (inclusive
+  de pedidos já fechados).

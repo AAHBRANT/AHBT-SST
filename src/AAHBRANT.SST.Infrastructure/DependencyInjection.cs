@@ -48,6 +48,8 @@ public static class DependencyInjection
             (AAHBRANT.SST.Infrastructure.Integracao.Gsupri.IntegracaoGsupriService)sp.GetRequiredService<AAHBRANT.SST.Application.IntegracaoGsupri.IIntegracaoGsupriService>());
         services.AddScoped<AAHBRANT.SST.Application.IntegracaoGsupri.IObrasGNesisService,
             AAHBRANT.SST.Infrastructure.Integracao.GNesis.ObrasGNesisService>();
+        services.AddScoped<AAHBRANT.SST.Application.IntegracaoGsupri.IPedidosGNesisService,
+            AAHBRANT.SST.Infrastructure.Integracao.GNesis.PedidosGNesisService>();
 
         // Precisa estar registrado aqui (não só na Api) — todo composition root que usa
         // SstDbContext depende disso, incluindo o Worker (sem HttpContext/usuário logado; ver

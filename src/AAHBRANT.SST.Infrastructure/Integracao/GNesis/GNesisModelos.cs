@@ -42,6 +42,37 @@ public record RecebimentoGNesis(
     [property: JsonPropertyName("itens")] List<ItemRecebidoGNesis>? Itens,
     [property: JsonPropertyName("nao_conformidades")] List<NaoConformidadeGNesis>? NaoConformidades);
 
+// GET /externo/qualidade/pedidos. Só status, prazos, itens e fornecedor: da ordem_compra o SST lê SOMENTE a data de
+// emissão (nunca valor_total) e não chama /pedidos/detalhe (preços). Campos de valor são deliberadamente omitidos aqui.
+public record OrdemCompraResumoGNesis([property: JsonPropertyName("data_emissao")] DateTimeOffset? DataEmissao);
+
+public record CentroCustoResumoGNesis([property: JsonPropertyName("codigo")] string? Codigo);
+
+public record FornecedorPedidoGNesis(
+    [property: JsonPropertyName("razao_social_nome")] string? RazaoSocialNome,
+    [property: JsonPropertyName("nome_fantasia")] string? NomeFantasia);
+
+public record ItemPedidoGNesis(
+    [property: JsonPropertyName("id")] long Id,
+    [property: JsonPropertyName("insumo_id")] string? InsumoId,
+    [property: JsonPropertyName("descricao")] string? Descricao,
+    [property: JsonPropertyName("unidade")] string? Unidade,
+    [property: JsonPropertyName("quantidade_pedida")] decimal? QuantidadePedida,
+    [property: JsonPropertyName("quantidade_recebida")] decimal? QuantidadeRecebida,
+    [property: JsonPropertyName("quantidade_pendente")] decimal? QuantidadePendente);
+
+public record PedidoGNesis(
+    [property: JsonPropertyName("codigo")] string Codigo,
+    [property: JsonPropertyName("centro_custo")] CentroCustoResumoGNesis? CentroCusto,
+    [property: JsonPropertyName("status")] string? Status,
+    [property: JsonPropertyName("data_prazo")] DateTimeOffset? DataPrazo,
+    [property: JsonPropertyName("novas_datas")] List<DateTimeOffset>? NovasDatas,
+    [property: JsonPropertyName("prazo_efetivo")] DateTimeOffset? PrazoEfetivo,
+    [property: JsonPropertyName("atrasado")] bool? Atrasado,
+    [property: JsonPropertyName("fornecedor")] FornecedorPedidoGNesis? Fornecedor,
+    [property: JsonPropertyName("itens")] List<ItemPedidoGNesis>? Itens,
+    [property: JsonPropertyName("ordem_compra")] OrdemCompraResumoGNesis? OrdemCompra = null);
+
 public record EnderecoGNesis(
     [property: JsonPropertyName("cep")] string? Cep,
     [property: JsonPropertyName("logradouro")] string? Logradouro,

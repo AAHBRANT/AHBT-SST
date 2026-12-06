@@ -20,6 +20,8 @@ public class ObrasGNesisTests
             Task.FromResult<IReadOnlyList<RecebimentoGNesis>>([]);
         public Task<IReadOnlyList<CentroCustoGNesis>> ListarObrasAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<CentroCustoGNesis>>(Obras.ToList());
+        public Task<IReadOnlyList<PedidoGNesis>> ListarPedidosEmAbertoAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<PedidoGNesis>>([]);
     }
 
     private static CentroCustoGNesis Cc(string codigo, string nome = "Obra Exemplo", string status = "ATIVO", EnderecoGNesis? end = null) =>
