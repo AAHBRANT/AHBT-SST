@@ -39,9 +39,8 @@ public class RelatorioFiscalizacaoPdfService : IRelatorioFiscalizacaoPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(2, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(11));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(11));
 
                 pagina.Header().Column(coluna =>
                     CabecalhoDocumentoPadrao.Desenhar(coluna, "Relatório de Fiscalização — Perfil de Vida do Trabalhador", perfil.ObraNome, perfil.ObraLogoConteudo));
@@ -124,15 +123,7 @@ public class RelatorioFiscalizacaoPdfService : IRelatorioFiscalizacaoPdfService
                     }
                 });
 
-                pagina.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("G-SST · Gerado em ").FontSize(8.5f);
-                    t.Span(HorarioBrasilia.Agora.ToString("dd/MM/yyyy HH:mm")).FontSize(8.5f);
-                    t.Span(" · Página ").FontSize(8.5f);
-                    t.CurrentPageNumber().FontSize(8.5f);
-                    t.Span(" de ").FontSize(8.5f);
-                    t.TotalPages().FontSize(8.5f);
-                });
+                pagina.Footer().Column(PadraoSgi.RodapeInstitucional);
             });
         });
     }

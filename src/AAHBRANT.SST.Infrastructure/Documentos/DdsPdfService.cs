@@ -16,12 +16,11 @@ public class DdsPdfService : IDdsPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(2, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(11));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(11));
 
                 pagina.Header().Column(coluna =>
-                    CabecalhoDocumentoPadrao.Desenhar(coluna, "DDS — Diálogo Diário de Segurança", modelo.ObraNome, modelo.ObraLogoConteudo));
+                    CabecalhoDocumentoPadrao.Desenhar(coluna, "Lista de Presença DDS", modelo.ObraNome, modelo.ObraLogoConteudo, codigo: modelo.Protocolo));
 
                 pagina.Content().PaddingVertical(12).Column(coluna =>
                 {

@@ -24,16 +24,16 @@ public class DdsSemanalPdfService : IDdsSemanalPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4.Landscape());
-                pagina.Margin(1.5f, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(9));
+                PadraoSgi.Pagina(pagina, paisagem: true);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(9));
 
                 pagina.Header().Column(coluna =>
                     CabecalhoDocumentoPadrao.Desenhar(
                         coluna,
-                        $"Registro Semanal de DDS — {modelo.TipoLabel}",
+                        "Registro Semanal de DDS",
                         modelo.ObraNome,
-                        modelo.ObraLogoConteudo));
+                        modelo.ObraLogoConteudo,
+                        codigo: modelo.NumeroDocumento));
 
                 pagina.Content().PaddingVertical(10).Column(coluna =>
                 {

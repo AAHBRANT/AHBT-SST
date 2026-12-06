@@ -30,12 +30,11 @@ public class PtPdfService : IPtPdfService
         {
             container.Page(pagina =>
             {
-                pagina.Size(PageSizes.A4);
-                pagina.Margin(1.2f, Unit.Centimetre);
-                pagina.DefaultTextStyle(estilo => estilo.FontSize(8));
+                PadraoSgi.Pagina(pagina);
+                pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(8));
 
                 pagina.Header().Column(coluna =>
-                    CabecalhoDocumentoPadrao.Desenhar(coluna, "PT – PERMISSÃO DE TRABALHO | REV.01", modelo.ObraNome, modelo.ObraLogoConteudo));
+                    CabecalhoDocumentoPadrao.Desenhar(coluna, "PT – Permissão de Trabalho", modelo.ObraNome, modelo.ObraLogoConteudo, codigo: modelo.NumeroPt, revisao: 1));
 
                 pagina.Content().PaddingVertical(10).Column(coluna =>
                 {

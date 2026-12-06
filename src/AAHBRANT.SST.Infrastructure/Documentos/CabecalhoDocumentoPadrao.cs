@@ -25,74 +25,25 @@ internal static class CabecalhoDocumentoPadrao
     private const float LarguraLateralDireitaCompacta = 140;
     private const float LarguraLateralSemMetadados = 84;
 
+    // Desde 06/12/2026 desenha o cabeçalho institucional do SGI (PadraoSgi.Cabecalho): logo AAHBRANT
+    // (aprovada pelo usuário, substitui a regra de 04/09 da logo da obra — logoConteudo fica ignorado),
+    // título, Código, Data, "Página X de Y", Unidade, Área Responsável e Revisão. Metadados laterais
+    // (APR/DDS) viram uma 5ª linha.
     public static void Desenhar(ColumnDescriptor coluna, string tituloDocumento, string? obraNome, byte[]? logoConteudo,
-        IReadOnlyList<string>? linhasCabecalhoDireita = null, IReadOnlyList<string>? linhasCabecalhoEsquerda = null)
+        IReadOnlyList<string>? linhasCabecalhoDireita = null, IReadOnlyList<string>? linhasCabecalhoEsquerda = null,
+        string? codigo = null, DateTime? data = null, int? revisao = null, float espacoAbaixoCm = 1.25f)
     {
-        var temEsquerda = linhasCabecalhoEsquerda is { Count: > 0 };
-        var temDireita = linhasCabecalhoDireita is { Count: > 0 };
-        // Mantém largura simétrica nos dois lados para o título central ficar exatamente no meio da página.
-        var larguraLateral = temEsquerda ? LarguraLateral : temDireita ? LarguraLateralDireitaCompacta : LarguraLateralSemMetadados;
-        var larguraEsquerda = larguraLateral;
-        var larguraDireita = larguraLateral;
-        // Com metadados dos dois lados o miolo central fica bem mais estreito (~127pt contra ~350pt
-        // quando só há metadados curtos à direita) — usa a tabela de fonte mais agressiva pra esse caso.
-        var colunaEstreita = temEsquerda && temDireita;
-        var nomeObra = obraNome ?? "Obra não identificada";
-
-        coluna.Item().Row(linha =>
-        {
-            linha.ConstantItem(larguraEsquerda).AlignMiddle().Row(ladoEsquerdo =>
-            {
-                ladoEsquerdo.ConstantItem(80).Height(52).AlignMiddle().Element(c =>
-                {
-                    if (logoConteudo is not null) c.Image(logoConteudo).FitArea();
-                });
-
-                if (linhasCabecalhoEsquerda is { Count: > 0 })
-                {
-                    ladoEsquerdo.RelativeItem().PaddingLeft(4).Column(esquerda =>
-                    {
-                        foreach (var texto in linhasCabecalhoEsquerda)
-                        {
-                            esquerda.Item().Text(t =>
-                            {
-                                t.Span(texto).FontSize(8).SemiBold();
-                            });
-                        }
-                    });
-                }
-            });
-
-            linha.RelativeItem().AlignCenter().Column(sub =>
-            {
-                sub.Item().AlignCenter().Text(nomeObra).FontSize(FonteNomeObra(nomeObra, colunaEstreita)).Bold().FontColor(CorMarca);
-                sub.Item().AlignCenter().Text(tituloDocumento).FontSize(12).SemiBold();
-            });
-
-            // Metadados de identificação do documento (nº, data, local, referência) sobem pro
-            // cabeçalho, lado direito, empilhados e justificados (pedido do usuário, 04/09 — saíam do
-            // corpo do documento, misturados com OBRA/CONTRATO, ATIVIDADE e MÁQUINAS/EQUIP.). Sem
-            // metadados (documentos que não usam este recurso), o slot vira só um espaçador estreito,
-            // simétrico à logo do lado esquerdo.
-            if (linhasCabecalhoDireita is { Count: > 0 })
-            {
-                linha.ConstantItem(larguraDireita).Column(direita =>
-                {
-                    foreach (var texto in linhasCabecalhoDireita)
-                    {
-                        direita.Item().AlignRight().Text(t =>
-                        {
-                            t.Span(texto).FontSize(8).SemiBold();
-                        });
-                    }
-                });
-            }
-            else
-            {
-                linha.ConstantItem(larguraDireita);
-            }
-        });
-        coluna.Item().PaddingTop(4).LineHorizontal(2).LineColor(CorMarca);
+        var extras = (linhasCabecalhoEsquerda ?? Array.Empty<string>()).Concat(linhasCabecalhoDireita ?? Array.Empty<string>())
+            .Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        var id = new PadraoSgi.Identificacao(
+            tituloDocumento,
+            obraNome,
+            string.IsNullOrWhiteSpace(codigo) ? "Sem numeração" : codigo,
+            data ?? HorarioBrasilia.Agora,
+            obraNome ?? "não informada",
+            "Segurança do Trabalho",
+            (revisao ?? 0).ToString("00"));
+        coluna.Item().Element(c => PadraoSgi.Cabecalho(c, id, extras, espacoAbaixoCm));
     }
 
     // Nomes de obra/contrato mais longos (ex.: "CONSÓRCIO PONTE RIO CUIÁ" ou razões sociais

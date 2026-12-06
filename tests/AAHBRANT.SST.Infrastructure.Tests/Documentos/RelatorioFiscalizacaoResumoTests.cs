@@ -206,7 +206,7 @@ public class RelatorioFiscalizacaoResumoTests
         Assert.Contains("Reconhecimento facial", texto);
         Assert.DoesNotContain("EntregaEpi", texto);
         Assert.DoesNotContain("ReconhecimentoFacial", texto);
-        Assert.Contains("G-SST", texto);
+        Assert.Contains("AAHBRANT ENGENHARIA E CONSTRUÇÕES", texto); // rodapé institucional SGI
     }
 
     [Fact]

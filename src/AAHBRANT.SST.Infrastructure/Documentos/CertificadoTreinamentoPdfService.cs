@@ -76,7 +76,7 @@ public class CertificadoTreinamentoPdfService : ICertificadoTreinamentoPdfServic
         pagina.MarginTop(1.3f, Unit.Centimetre);
         pagina.MarginBottom(1.1f, Unit.Centimetre);
         pagina.PageColor(CorPapel);
-        pagina.DefaultTextStyle(estilo => estilo.FontSize(10).FontColor(CorTexto));
+        pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(10).FontColor(CorTexto));
         pagina.Background().Svg(MolduraSvg);
     }
 
