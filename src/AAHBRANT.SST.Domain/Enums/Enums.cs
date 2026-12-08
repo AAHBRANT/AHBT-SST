@@ -600,7 +600,9 @@ public enum TipoResolucaoAcaoPlano
 {
     Treinamento = 1,
     Inspecao = 2,
-    EntregaEpi = 3
+    EntregaEpi = 3,
+    // Só conclui quando um DDS encerrado (assinado) da obra é vinculado à ação (08/12/2026).
+    Dds = 4
 }
 
 public enum TipoInspecao
@@ -706,7 +708,10 @@ public enum TipoAcaoPlano
 {
     Corretiva = 1,
     Preventiva = 2,
-    Melhoria = 3
+    Melhoria = 3,
+    // Restabelecimento das condições (08/12/2026): recompor o que um terceiro danificou (ex.: barreira
+    // derrubada). Não é corretiva, porque não houve falha da obra a corrigir.
+    Restabelecimento = 4
 }
 
 // Seção 27 da Base de Conhecimento (linhas 666-670) — vocabulário literal de tipo de ocorrência:
@@ -721,7 +726,11 @@ public enum TipoOcorrencia
     DoencaOcupacional = 6,
     // Ocorrência cuja(s) vítima(s) não são funcionários (terceiro, visitante, transeunte...). Exige
     // pelo menos uma pessoa externa (AcidentePessoaExterna) e nenhum funcionário com papel Envolvido.
-    OcorrenciaComPessoaExterna = 7
+    OcorrenciaComPessoaExterna = 7,
+    // Relatório de Registro de Ocorrência (08/12/2026): fato ocorrido FORA da obra, nas proximidades,
+    // com pessoa sem vínculo e sem responsabilidade da obra (ex.: queda de ciclista na vala sinalizada
+    // do Cuiá). Aba própria em Ocorrências; não entra em dias sem acidente nem em nenhum indicador.
+    RegistroOcorrencia = 8
 }
 
 // Vínculo da pessoa externa com a obra/empresa.

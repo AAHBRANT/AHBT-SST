@@ -63,7 +63,7 @@ public static class AcidentePessoasExternasSync
     // funcionário com papel Envolvido (testemunha pode). Os demais tipos não têm essa restrição.
     public static void ValidarRegraDoTipo(TipoOcorrencia tipo, int totalPessoasExternas, int totalFuncionariosEnvolvidos)
     {
-        if (tipo != TipoOcorrencia.OcorrenciaComPessoaExterna) return;
+        if (tipo is not (TipoOcorrencia.OcorrenciaComPessoaExterna or TipoOcorrencia.RegistroOcorrencia)) return;
         if (totalPessoasExternas == 0)
             throw new InvalidOperationException("Informe ao menos uma pessoa externa envolvida na ocorrência.");
         if (totalFuncionariosEnvolvidos > 0)
@@ -74,7 +74,7 @@ public static class AcidentePessoasExternasSync
     // Tipo 7 nunca tem afastamento nem CAT (a vítima não é empregada): gravidade e dias debitados fixos.
     public static void AplicarPadraoDoTipo(Acidente acidente)
     {
-        if (acidente.Tipo != TipoOcorrencia.OcorrenciaComPessoaExterna) return;
+        if (acidente.Tipo is not (TipoOcorrencia.OcorrenciaComPessoaExterna or TipoOcorrencia.RegistroOcorrencia)) return;
         acidente.Gravidade = GravidadeAcidente.SemAfastamento;
         acidente.DiasDebitados = 0;
         acidente.HouveAfastamento = false;

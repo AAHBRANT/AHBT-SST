@@ -34,7 +34,8 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                 pagina.DefaultTextStyle(estilo => estilo.FontFamily(PadraoSgi.Fonte).FontSize(9));
 
                 pagina.Header().Column(coluna =>
-                    CabecalhoDocumentoPadrao.Desenhar(coluna, "Relatório de Investigação de Ocorrência", modelo.ObraNome, modelo.ObraLogoConteudo));
+                    CabecalhoDocumentoPadrao.Desenhar(coluna, modelo.RegistroOcorrencia ? "Relatório de Registro de Ocorrência" : "Relatório de Investigação de Ocorrência",
+                        modelo.ObraNome, modelo.ObraLogoConteudo));
 
                 pagina.Content().PaddingVertical(8).Column(coluna =>
                 {
@@ -50,14 +51,15 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                     var temPessoasExternas = modelo.PessoasExternas is { Count: > 0 };
                     var tituloPessoasExternas = temPessoasExternas ? $"{n++}. Pessoas externas" : null;
                     var tituloDescricao = $"{n++}. Descrição da ocorrência";
-                    var tituloConsequencias = $"{n++}. Consequências";
-                    var tituloAnalise = $"{n++}. Análise e causas";
+                    var registro = modelo.RegistroOcorrencia;
+                    var tituloConsequencias = registro ? null : $"{n++}. Consequências";
+                    var tituloAnalise = registro ? null : $"{n++}. Análise e causas";
                     var temConclusao = !string.IsNullOrWhiteSpace(modelo.ConclusaoInvestigacao);
-                    var tituloConclusao = temConclusao ? $"{n++}. Conclusão da investigação" : null;
-                    var tituloPlano = $"{n++}. Plano de ação";
+                    var tituloConclusao = temConclusao ? $"{n++}. {(registro ? "Parecer" : "Conclusão da investigação")}" : null;
+                    var tituloPlano = $"{n++}. {(registro ? "Plano de ação e evidências" : "Plano de ação")}";
                     var tituloReuniao = modelo.Reuniao is not null ? $"{n++}. Reunião de análise" : null;
                     var tituloFotos = modelo.Fotos.Count > 0 ? $"{n++}. Registro fotográfico" : null;
-                    var tituloResponsaveis = $"{n}. Responsáveis pela investigação";
+                    var tituloResponsaveis = $"{n}. {(registro ? "Responsáveis pelo registro" : "Responsáveis pela investigação")}";
 
                     coluna.Item().Element(c => Secao(c, tituloIdentificacao, corpo => Grade(corpo, new[]
                     {
@@ -77,7 +79,8 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
 
                     coluna.Item().Element(c => Secao(c, tituloDescricao, corpo => Texto(corpo, modelo.Descricao)));
 
-                    coluna.Item().Element(c => Secao(c, tituloConsequencias, corpo => corpo.Column(consequencias =>
+                    if (!registro)
+                    coluna.Item().Element(c => Secao(c, tituloConsequencias!, corpo => corpo.Column(consequencias =>
                     {
                         consequencias.Item().Element(g => Grade(g, new[]
                         {
@@ -94,7 +97,8 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                             consequencias.Item().PaddingTop(6).ShowEntire().Element(m => MapaCorporal(m, modelo.RegioesCorpo));
                     })));
 
-                    coluna.Item().Element(c => Secao(c, tituloAnalise, corpo => corpo.Column(analise =>
+                    if (!registro)
+                    coluna.Item().Element(c => Secao(c, tituloAnalise!, corpo => corpo.Column(analise =>
                     {
                         analise.Item().Element(g => Grade(g, new[] { ("Metodologia", Valor(modelo.Metodologia, "Não definida"), 4) }));
                         analise.Item().Element(t => Texto(t, Valor(modelo.Causas, "Causas ainda não registradas.")));
@@ -103,7 +107,7 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                     if (temConclusao)
                         coluna.Item().Element(c => Secao(c, tituloConclusao!, corpo => Texto(corpo, modelo.ConclusaoInvestigacao!)));
 
-                    coluna.Item().Element(c => Secao(c, tituloPlano, corpo => PlanoAcao(corpo, modelo.Acoes)));
+                    coluna.Item().Element(c => Secao(c, tituloPlano, corpo => PlanoAcao(corpo, modelo.Acoes, mostrarTipo: !registro)));
 
                     // Numeração segue sem buraco quando não houve reunião, fotos ou os blocos opcionais.
                     if (modelo.Reuniao is not null)
@@ -117,7 +121,7 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                 });
 
                 pagina.Footer().Column(coluna => RodapeDocumentoPadrao.Desenhar(
-                    coluna, "Investigação de ocorrência", null, null, modelo.ConteudoHash, modelo.UrlValidacaoPublica, modelo.QrCodePng, modelo.TemAssinatura));
+                    coluna, modelo.RegistroOcorrencia ? "Registro de ocorrência" : "Investigação de ocorrência", null, null, modelo.ConteudoHash, modelo.UrlValidacaoPublica, modelo.QrCodePng, modelo.TemAssinatura));
             });
 
             // 23/11/2026: certificado de assinaturas no fim, igual aos demais documentos assinados.
@@ -257,7 +261,7 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
         });
     }
 
-    private static void PlanoAcao(IContainer container, IReadOnlyList<InvestigacaoOcorrenciaPdfAcaoModelo> acoes)
+    private static void PlanoAcao(IContainer container, IReadOnlyList<InvestigacaoOcorrenciaPdfAcaoModelo> acoes, bool mostrarTipo = true)
     {
         if (acoes.Count == 0)
         {
@@ -271,7 +275,7 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
             {
                 c.ConstantColumn(18);
                 c.RelativeColumn(4);
-                c.RelativeColumn(1.3f);
+                if (mostrarTipo) c.RelativeColumn(1.3f);
                 c.RelativeColumn(2);
                 c.RelativeColumn(1.3f);
                 c.RelativeColumn(1.4f);
@@ -279,7 +283,10 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
 
             tabela.Header(cabecalho =>
             {
-                foreach (var titulo in new[] { "#", "Ação", "Tipo", "Responsável", "Prazo", "Situação" })
+                var titulos = mostrarTipo
+                    ? new[] { "#", "Ação", "Tipo", "Responsável", "Prazo", "Situação" }
+                    : new[] { "#", "Ação", "Responsável", "Prazo", "Situação" };
+                foreach (var titulo in titulos)
                     cabecalho.Cell().Background(CorFaixa).BorderBottom(0.5f).BorderColor(CorLinha).Padding(4)
                         .Text(titulo.ToUpper(PtBr)).FontSize(7).SemiBold().FontColor(CorRotulo);
             });
@@ -295,8 +302,10 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                     c.Item().Text(acao.Descricao);
                     if (!string.IsNullOrWhiteSpace(acao.Fundamentacao))
                         c.Item().Text($"Fundamentação: {acao.Fundamentacao}").FontSize(7).FontColor(CorRotulo);
+                    if (!string.IsNullOrWhiteSpace(acao.Evidencia))
+                        c.Item().PaddingTop(2).Text($"Evidência: {acao.Evidencia}").FontSize(7.5f).SemiBold().FontColor(CorRotulo);
                 });
-                Celula(tabela).Text(acao.Tipo);
+                if (mostrarTipo) Celula(tabela).Text(acao.Tipo);
                 Celula(tabela).Text(Valor(acao.ResponsavelNome, "—"));
                 Celula(tabela).Text(acao.Prazo?.ToString("dd/MM/yyyy") ?? "—");
                 Celula(tabela).AlignLeft().Background(corSituacao).PaddingHorizontal(4).PaddingVertical(1)

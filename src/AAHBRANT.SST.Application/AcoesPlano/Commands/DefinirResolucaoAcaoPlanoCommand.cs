@@ -27,7 +27,7 @@ public static class VinculoResolucaoAcaoPlano
         switch (tipo)
         {
             case null:
-                throw new InvalidOperationException("Escolha como a ação se resolve: treinamento, inspeção ou entrega de EPI. A conclusão manual não existe mais.");
+                throw new InvalidOperationException("Escolha como a ação se resolve: treinamento, inspeção, DDS ou entrega de EPI. A conclusão manual não existe mais.");
             case TipoResolucaoAcaoPlano.Treinamento:
                 if (cursoId is null || !await db.CursosTreinamento.AnyAsync(c => c.Id == cursoId, ct))
                     throw new InvalidOperationException("Escolha o curso do treinamento que resolve esta ação.");
@@ -37,6 +37,8 @@ public static class VinculoResolucaoAcaoPlano
                     throw new InvalidOperationException("Escolha o tipo de inspeção que resolve esta ação.");
                 if (tipoInspecao == TipoInspecao.Tema && (temaId is null || !await db.TemasInspecao.AnyAsync(t => t.Id == temaId, ct)))
                     throw new InvalidOperationException("Escolha o tema de inspeção (ex.: Andaime) que resolve esta ação.");
+                break;
+            case TipoResolucaoAcaoPlano.Dds:
                 break;
             case TipoResolucaoAcaoPlano.EntregaEpi:
                 if (epiId is null || !await db.CatalogoEpis.AnyAsync(c => c.Id == epiId, ct))

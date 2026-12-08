@@ -115,17 +115,73 @@ public class ResolucaoVinculadaAcaoPlanoTests
         Assert.Equal(1, await ResolucaoVinculadaAcaoPlano.ConcluirAtendidasAsync(c.Db, new[] { c.Acidente.Id }, default));
     }
 
-    [Fact]
-    public async Task ConcluirManual_AcaoVinculada_AceitaComDescricao()
+    // 08/12/2026: ação que se resolve por inspeção ou DDS só conclui vinculando o documento (sem prova não conclui).
+    [Theory]
+    [InlineData(TipoResolucaoAcaoPlano.Inspecao)]
+    [InlineData(TipoResolucaoAcaoPlano.Dds)]
+    public async Task ConcluirManual_AcaoQueExigeEvidencia_Recusa(TipoResolucaoAcaoPlano tipo)
     {
         var c = await CenarioAsync();
-        var acao = Acao(c.Acidente, TipoResolucaoAcaoPlano.Inspecao, tipoInspecao: TipoInspecao.Andaimes);
+        var acao = Acao(c.Acidente, tipo, tipoInspecao: tipo == TipoResolucaoAcaoPlano.Inspecao ? TipoInspecao.Andaimes : null);
+        c.Db.Add(acao);
+        await c.Db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ConcluirAcaoPlanoCommandHandler(c.Db).Handle(new ConcluirAcaoPlanoCommand(acao.Id, "feito", null), default));
+        Assert.NotEqual(StatusControleRisco.Concluido, (await c.Db.AcoesPlano.SingleAsync(a => a.Id == acao.Id)).Status);
+    }
+
+    [Fact]
+    public async Task ConcluirManual_AcaoDeTreinamento_AceitaComDescricao()
+    {
+        var c = await CenarioAsync();
+        var curso = new CursoTreinamento { Nome = "NR-35" };
+        c.Db.Add(curso);
+        var acao = Acao(c.Acidente, TipoResolucaoAcaoPlano.Treinamento, curso: curso.Id);
         c.Db.Add(acao);
         await c.Db.SaveChangesAsync();
 
         await new ConcluirAcaoPlanoCommandHandler(c.Db).Handle(new ConcluirAcaoPlanoCommand(acao.Id, "feito", null), default);
 
         Assert.Equal(StatusControleRisco.Concluido, (await c.Db.AcoesPlano.SingleAsync(a => a.Id == acao.Id)).Status);
+    }
+
+    [Fact]
+    public async Task VincularEvidencia_SoAceitaInspecaoConcluidaDaMesmaObra_EConclui()
+    {
+        var c = await CenarioAsync();
+        var acao = Acao(c.Acidente, TipoResolucaoAcaoPlano.Inspecao, tipoInspecao: TipoInspecao.Obra);
+        var emAndamento = Inspecao(c.Obra.Id, TipoInspecao.Obra, StatusInspecao.EmAndamento);
+        var outraObra = Inspecao(Guid.NewGuid(), TipoInspecao.Obra, StatusInspecao.Concluida);
+        var assinada = Inspecao(c.Obra.Id, TipoInspecao.Obra, StatusInspecao.Concluida);
+        c.Db.AddRange(acao, emAndamento, outraObra, assinada);
+        await c.Db.SaveChangesAsync();
+        var handler = new VincularEvidenciaAcaoPlanoCommandHandler(c.Db);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new(acao.Id, emAndamento.Id, null, null), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new(acao.Id, outraObra.Id, null, null), default));
+
+        await handler.Handle(new(acao.Id, assinada.Id, null, c.Tecnico.Id), default);
+        var salva = await c.Db.AcoesPlano.SingleAsync(a => a.Id == acao.Id);
+        Assert.Equal(StatusControleRisco.Concluido, salva.Status);
+        Assert.Equal(assinada.Id, salva.EvidenciaInspecaoId);
+        Assert.Equal(c.Tecnico.Id, salva.ConcluidoPorUsuarioId);
+    }
+
+    [Fact]
+    public async Task ListarEvidencias_BloqueiaInspecaoNaoAssinada()
+    {
+        var c = await CenarioAsync();
+        var acao = Acao(c.Acidente, TipoResolucaoAcaoPlano.Inspecao, tipoInspecao: TipoInspecao.Obra);
+        var emAndamento = Inspecao(c.Obra.Id, TipoInspecao.Obra, StatusInspecao.EmAndamento);
+        var assinada = Inspecao(c.Obra.Id, TipoInspecao.Obra, StatusInspecao.Concluida);
+        c.Db.AddRange(acao, emAndamento, assinada);
+        await c.Db.SaveChangesAsync();
+
+        var lista = await new ListarEvidenciasDisponiveisAcaoPlanoQueryHandler(c.Db).Handle(new(acao.Id, "Inspecao"), default);
+
+        Assert.True(lista.Single(x => x.Id == assinada.Id).Selecionavel);
+        Assert.False(lista.Single(x => x.Id == emAndamento.Id).Selecionavel);
     }
 
     [Fact]

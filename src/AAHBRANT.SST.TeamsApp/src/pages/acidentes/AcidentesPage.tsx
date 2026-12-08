@@ -118,7 +118,8 @@ const tomPorStatusAcidente: Record<number, Tom> = {
   [StatusAcidente.AguardandoLaudo]: 'info',
 };
 
-const ehPessoaExterna = (tipo: number) => tipo === TipoOcorrencia.PessoaExterna;
+// Registro de ocorrência (fora da obra) segue a mesma regra: vítima é pessoa externa, funcionário só como testemunha.
+const ehPessoaExterna = (tipo: number) => tipo === TipoOcorrencia.PessoaExterna || tipo === TipoOcorrencia.RegistroOcorrencia;
 
 const normalizarNome = (nome: string) =>
   nome.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
@@ -135,7 +136,10 @@ export function AcidentesPage({ tipoFixo }: { tipoFixo?: number } = {}) {
   const [obras, setObras] = useState<Obra[]>([]);
   const [trabalhadores, setTrabalhadores] = useState<Trabalhador[]>([]);
   const [atividades, setAtividades] = useState<Atividade[]>([]);
-  const [nova, setNova] = useState<NovoAcidente>(novaInicial());
+  // Aba "Relatório de Registro de Ocorrência" (tipoFixo = 8): o formulário já nasce e fica nesse tipo.
+  const registroOcorrencia = tipoFixo === TipoOcorrencia.RegistroOcorrencia;
+  const inicial = (): NovoAcidente => (registroOcorrencia ? { ...novaInicial(), tipo: TipoOcorrencia.RegistroOcorrencia } : novaInicial());
+  const [nova, setNova] = useState<NovoAcidente>(inicial);
   // Suporta abrir a tela já filtrada por tipo via URL (?tipo=3) — legado, de quando "Acidentes",
   // "Incidentes" e "Quase-acidentes" eram itens de menu apontando pra essa mesma tela. Hoje viraram
   // abas de OcorrenciasPage, que passa tipoFixo diretamente (sem depender de querystring).
@@ -183,7 +187,9 @@ export function AcidentesPage({ tipoFixo }: { tipoFixo?: number } = {}) {
   // "Ocorrência com pessoa externa" não tem funcionário envolvido (quem estava presente é testemunha) nem
   // afastamento/CAT/dias: ao escolher esse tipo, os funcionários marcados passam a testemunhas e os campos
   // de afastamento voltam ao padrão. Só existe na criação.
-  function mudarTipo(tipo: number) {
+  function mudarTipo(tipoPedido: number) {
+    // Na aba de registro de ocorrência o tipo não muda (nem pela IA do relato).
+    const tipo = registroOcorrencia ? TipoOcorrencia.RegistroOcorrencia : tipoPedido;
     if (!ehPessoaExterna(tipo)) {
       if (ehPessoaExterna(nova.tipo) && testemunhasAutomaticas.length > 0) {
         const voltam = testemunhasAutomaticas;
@@ -548,7 +554,7 @@ export function AcidentesPage({ tipoFixo }: { tipoFixo?: number } = {}) {
               }
             : undefined,
       });
-      setNova(novaInicial());
+      setNova(inicial());
       setCamposIa(new Set());
       setEditados(new Set());
       setAvisosIa([]);
@@ -596,21 +602,23 @@ export function AcidentesPage({ tipoFixo }: { tipoFixo?: number } = {}) {
     <div>
       {erro && <FeedbackInline tom="erro" aoFechar={() => setErro(null)}>{erro}</FeedbackInline>}
 
-      <Abas
-        nivel="interno"
-        abas={[
-          { valor: 'ocorrencias', rotulo: 'Acidentes & Incidentes' },
-          { valor: 'hht', rotulo: 'HHT Mensal' },
-        ]}
-        valor={aba}
-        aoMudar={setAba}
-      />
+      {!registroOcorrencia && (
+        <Abas
+          nivel="interno"
+          abas={[
+            { valor: 'ocorrencias', rotulo: 'Acidentes & Incidentes' },
+            { valor: 'hht', rotulo: 'HHT Mensal' },
+          ]}
+          valor={aba}
+          aoMudar={setAba}
+        />
+      )}
 
       {aba === 'hht' && <HhtMensalTab obras={obras} />}
 
       {aba === 'ocorrencias' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <Card titulo="Registrar acidente / incidente">
+          <Card titulo={registroOcorrencia ? 'Registrar ocorrência fora da obra' : 'Registrar acidente / incidente'}>
             {/* minmax(0, 1fr): sem isso o grid cresce com o texto do aviso em vez de quebrar a linha. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, marginBottom: 16 }}>
               <div id="oco-campo-obra" style={{ maxWidth: 420 }}>
@@ -665,8 +673,10 @@ export function AcidentesPage({ tipoFixo }: { tipoFixo?: number } = {}) {
               <FormGrid>
                 <Campo span={2}>
                   <Field label={rotulo('Tipo', 'tipo')} required>
-                    <Select select={{ style: estiloCampo('tipo') }} value={String(nova.tipo)} onChange={(_, d) => mudarTipo(Number(d.value))}>
-                      {Object.entries(tipoOcorrenciaLabel).map(([valor, rotulo]) => (
+                    <Select select={{ style: estiloCampo('tipo') }} value={String(nova.tipo)} onChange={(_, d) => mudarTipo(Number(d.value))} disabled={registroOcorrencia}>
+                      {Object.entries(tipoOcorrenciaLabel)
+                        .filter(([valor]) => (Number(valor) === TipoOcorrencia.RegistroOcorrencia) === registroOcorrencia)
+                        .map(([valor, rotulo]) => (
                         <option key={valor} value={valor}>
                           {rotulo}
                         </option>
@@ -905,14 +915,16 @@ export function AcidentesPage({ tipoFixo }: { tipoFixo?: number } = {}) {
           </Card>
 
           <Card
-            titulo="Acidentes e incidentes"
+            titulo={registroOcorrencia ? 'Relatórios de registro de ocorrência' : 'Acidentes e incidentes'}
             acoes={
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
                 {tipoFixo == null && (
                   <Field label="Tipo">
                     <Select value={filtroTipo} onChange={(_, d) => setFiltroTipo(d.value)}>
                       <option value="">Todos</option>
-                      {Object.entries(tipoOcorrenciaLabel).map(([valor, rotulo]) => (
+                      {Object.entries(tipoOcorrenciaLabel)
+                        .filter(([valor]) => Number(valor) !== TipoOcorrencia.RegistroOcorrencia)
+                        .map(([valor, rotulo]) => (
                         <option key={valor} value={valor}>
                           {rotulo}
                         </option>

@@ -18,8 +18,12 @@ public class ListarAcidentesQueryHandler : IRequestHandler<ListarAcidentesQuery,
     {
         var query = _db.Acidentes.AsNoTracking().AsQueryable();
 
+        // Registro de ocorrência (fora da obra) só aparece na aba própria, pedido com tipo=8. Sem filtro de
+        // tipo ele fica de fora: assim nenhum painel, contador de dias sem acidente ou indicador o conta.
         if (request.Tipo.HasValue)
             query = query.Where(a => a.Tipo == request.Tipo.Value);
+        else
+            query = query.Where(a => a.Tipo != TipoOcorrencia.RegistroOcorrencia);
 
         if (request.Status.HasValue)
             query = query.Where(a => a.Status == request.Status.Value);

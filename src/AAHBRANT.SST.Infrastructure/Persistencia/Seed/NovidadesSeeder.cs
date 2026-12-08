@@ -3669,6 +3669,21 @@ public static class NovidadesSeeder
                     "As obras sem histórico de pedidos no G-NESIS usavam sempre 15 dias, valor fixo no sistema.",
                     "Em Administração > Integrações > Prazo de reposição, o Administrador define o prazo padrão em dias. Ele vale na hora para as obras sem histórico, e a mesma tela mostra o prazo de cada obra, se é calculado ou padrão e quantos pedidos foram medidos."),
             }),
+        new(
+            Versao: "5.215.0",
+            Titulo: "Relatório de Registro de Ocorrência e evidência no plano de ação",
+            DataPublicacao: new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Aba Relatório de Registro de Ocorrência",
+                    "Um fato ocorrido fora da obra, nas proximidades, com pessoa sem vínculo, era lançado como acidente e zerava os dias sem acidente da obra.",
+                    "Em Ocorrências, a nova aba Relatório de Registro de Ocorrência guarda esses registros. Eles não entram nos dias sem acidente nem em nenhum indicador, e o PDF sai com o título próprio, sem CAT, afastamento ou análise de causas."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Plano de ação com a prova da conclusão",
+                    "A ação aparecia como concluída sem mostrar qual inspeção ou DDS a resolveu.",
+                    "Na linha da ação, use Selecionar inspeção ou Selecionar DDS: só entram documentos finalizados e assinados da obra. A linha mostra o documento com o botão Abrir, e o PDF da ocorrência traz cada um completo como anexo."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

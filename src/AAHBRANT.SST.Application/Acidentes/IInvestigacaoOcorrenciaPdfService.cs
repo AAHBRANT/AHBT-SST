@@ -12,7 +12,9 @@ public record InvestigacaoOcorrenciaPdfAcaoModelo(
     string? ResponsavelNome,
     DateTime? Prazo,
     string Situacao,
-    bool Concluida);
+    bool Concluida,
+    // Documento que prova a conclusão e o anexo onde ele está no fim do PDF (08/12/2026).
+    string? Evidencia = null);
 
 public record InvestigacaoOcorrenciaPdfFotoModelo(
     byte[] Conteudo,
@@ -83,7 +85,10 @@ public record InvestigacaoOcorrenciaPdfModelo(
     IReadOnlyList<InvestigacaoOcorrenciaPdfSignatarioModelo>? Signatarios = null,
     string? HashAssinatura = null,
     // Certificado de Assinaturas Eletrônicas (evidência de cada assinatura), anexado no fim do PDF.
-    AAHBRANT.SST.Application.Assinatura.CertificadoAssinaturasModelo? Certificado = null);
+    AAHBRANT.SST.Application.Assinatura.CertificadoAssinaturasModelo? Certificado = null,
+    // Relatório de Registro de Ocorrência (fora da obra, 08/12/2026): outro título, sem consequências
+    // trabalhistas (CAT/afastamento) nem "análise e causas"; a conclusão sai como "Parecer".
+    bool RegistroOcorrencia = false);
 
 public record InvestigacaoOcorrenciaPdfSignatarioModelo(
     string Nome,

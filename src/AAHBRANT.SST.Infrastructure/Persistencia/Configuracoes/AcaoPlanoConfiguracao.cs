@@ -28,6 +28,8 @@ public class AcaoPlanoConfiguracao : IEntityTypeConfiguration<AcaoPlano>
 
         // Índice composto é o principal caminho de acesso: "todas as ações desta NC/Acidente/...".
         builder.HasIndex(a => new { a.OrigemTipo, a.OrigemId });
+        builder.HasIndex(a => a.EvidenciaInspecaoId);
+        builder.HasIndex(a => a.EvidenciaDdsId);
         builder.HasQueryFilter(a => a.Ativo);
 
         // Faltava aqui, mesmo bug já corrigido em DocumentoGestaoConfiguracao: "Cannot insert an
