@@ -3669,6 +3669,17 @@ public static class NovidadesSeeder
                     "As obras sem histórico de pedidos no G-NESIS usavam sempre 15 dias, valor fixo no sistema.",
                     "Em Administração > Integrações > Prazo de reposição, o Administrador define o prazo padrão em dias. Ele vale na hora para as obras sem histórico, e a mesma tela mostra o prazo de cada obra, se é calculado ou padrão e quantos pedidos foram medidos."),
             }),
+        new(
+            Versao: "5.215.0",
+            Titulo: "Baixar a semana de DDS direto da lista",
+            DataPublicacao: new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Relatório Semanal e listas de presença em um PDF só",
+                    "Na lista de DDS, o botão PDF baixava só o documento semanal; as listas de presença de cada dia ficavam dentro do detalhe da semana.",
+                    "Na semana concluída, o botão \"Baixar semana\" gera um PDF com o Relatório Semanal e, em seguida, a lista de presença de cada dia com as assinaturas. O arquivo vem com o nome da semana, por exemplo \"DDS - Semana 30-11 a 04-12-2026\". Na semana em andamento, o ícone ao lado de \"Continuar\" baixa os dias já registrados."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

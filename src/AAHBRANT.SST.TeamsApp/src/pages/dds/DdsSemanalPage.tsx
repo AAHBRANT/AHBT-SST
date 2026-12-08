@@ -23,7 +23,7 @@ import {
   type Coluna,
   type Tom,
 } from '@ui';
-import { Add24Regular, CalendarLtr20Regular, DocumentPdf24Regular, Open24Regular, Play24Regular, Search20Regular } from '@fluentui/react-icons';
+import { Add24Regular, ArrowDownload24Regular, CalendarLtr20Regular, DocumentPdf24Regular, Open24Regular, Play24Regular, Search20Regular } from '@fluentui/react-icons';
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { FotoTrabalhador } from '../../components/FotoTrabalhador';
 import {
@@ -73,6 +73,17 @@ function passaNoFiltro(s: DdsSemanal, f: FiltroSemana): boolean {
   if (f === 'passou') return semanaPassouSemConcluir(s);
   if (f === 'concluidas') return s.status === StatusDdsSemanal.Concluida;
   return true;
+}
+
+// "DDS - Semana 30-11 a 04-12-2026 - Ponte Rio Cuiá.pdf" (barra não vale em nome de arquivo).
+function nomeArquivoSemana(s: DdsSemanal, prefixo = 'DDS'): string {
+  const fmt = (iso: string) => {
+    const d = diaLocal(iso);
+    return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const ano = diaLocal(s.dataFimSemana).getFullYear();
+  const obra = (s.obraNome ?? '').replace(/[\/:*?"<>|]/g, '').trim();
+  return `${prefixo} - Semana ${fmt(s.dataInicioSemana)} a ${fmt(s.dataFimSemana)}-${ano}${obra ? ` - ${obra}` : ''}.pdf`;
 }
 
 // "05 a 09/10/2026" quando o mês é o mesmo; "28/09 a 02/10/2026" quando muda.
@@ -239,7 +250,22 @@ export function DdsSemanalPage() {
     setPainelAberto(true);
   }
   function abrirPdf(s: DdsSemanal) {
-    void visualizar({ titulo: 'PDF da semana de DDS', nomeArquivo: `dds-semanal-${s.id}.pdf`, obter: () => api.ddsSemanal.baixarPdf(s.id) });
+    void visualizar({ titulo: 'Relatório Semanal de DDS', nomeArquivo: nomeArquivoSemana(s, 'Relatório Semanal'), obter: () => api.ddsSemanal.baixarPdf(s.id) });
+  }
+  // 06/12/2026 "Baixar semana": um PDF com o Relatório Semanal e, depois, a lista de presença de cada
+  // dia (cada uma com suas assinaturas). Semana em andamento leva só os dias já registrados.
+  async function baixarSemana(s: DdsSemanal) {
+    try {
+      const blob = await api.ddsSemanal.baixarSemanaCompleta(s.id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeArquivoSemana(s);
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : 'Falha ao gerar o PDF da semana.');
+    }
   }
 
   const colunas: Coluna<DdsSemanal>[] = [
@@ -504,6 +530,7 @@ export function DdsSemanalPage() {
           // Ação principal (25/11/2026): em andamento → Continuar (é o próprio detalhe); concluída → PDF + Abrir.
           acoesLinha={(s) =>
             s.status === StatusDdsSemanal.EmAndamento ? (
+              <>
               <BotaoAcao
                 tom="ver"
                 icon={<Play24Regular />}
@@ -515,20 +542,46 @@ export function DdsSemanalPage() {
               >
                 Continuar
               </BotaoAcao>
+              {navigator.onLine && s.totalDiasRegistrados > 0 && (
+                <BotaoAcao
+                  tom="ver"
+                  icon={<ArrowDownload24Regular />}
+                  aria-label="Baixar o que já foi registrado na semana"
+                  title="Baixar o que já foi registrado"
+                  onClick={(evento) => {
+                    evento.stopPropagation();
+                    void baixarSemana(s);
+                  }}
+                />
+              )}
+              </>
             ) : (
               <>
                 {navigator.onLine && (
-                  <BotaoAcao
-                    tom="baixar"
-                    icon={<DocumentPdf24Regular />}
-                    aria-label="Abrir o PDF da semana de DDS"
-                    onClick={(evento) => {
-                      evento.stopPropagation();
-                      abrirPdf(s);
-                    }}
-                  >
-                    PDF
-                  </BotaoAcao>
+                  <>
+                    <BotaoAcao
+                      tom="baixar"
+                      icon={<ArrowDownload24Regular />}
+                      aria-label="Baixar a semana: Relatório Semanal e listas de presença em um PDF"
+                      title="Relatório Semanal + listas de presença dos dias, em um PDF"
+                      onClick={(evento) => {
+                        evento.stopPropagation();
+                        void baixarSemana(s);
+                      }}
+                    >
+                      Baixar semana
+                    </BotaoAcao>
+                    <BotaoAcao
+                      tom="ver"
+                      icon={<DocumentPdf24Regular />}
+                      aria-label="Abrir só o Relatório Semanal de DDS"
+                      title="Só o Relatório Semanal"
+                      onClick={(evento) => {
+                        evento.stopPropagation();
+                        abrirPdf(s);
+                      }}
+                    />
+                  </>
                 )}
                 <BotaoAcao
                   tom="ver"
