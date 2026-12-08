@@ -517,7 +517,7 @@ export function TrabalhadoresTab({
               <Legenda>
                 {t.matricula ? `Mat. ${t.matricula} · ` : ''}
                 {nomeFuncao(t.funcaoId)}
-                <EtiquetaCbo cbo={t.cboCodigo} />
+                <EtiquetaCbo cbo={t.cboCodigo || funcoes.find((f) => f.id === t.funcaoId)?.cboCodigo} />
               </Legenda>
               {telaEstreita && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
