@@ -81,6 +81,13 @@ public class ConcluirAcaoPlanoCommandHandler : IRequestHandler<ConcluirAcaoPlano
         if (acao.Status == StatusControleRisco.Concluido)
             throw new InvalidOperationException("Esta ação já está concluída.");
 
+        // 08/12/2026: ação que se resolve por inspeção ou DDS só conclui com o documento vinculado
+        // (finalizado e assinado) — "concluída" sem prova não existe mais para elas.
+        if (acao.TipoResolucao is TipoResolucaoAcaoPlano.Inspecao or TipoResolucaoAcaoPlano.Dds)
+            throw new InvalidOperationException(acao.TipoResolucao == TipoResolucaoAcaoPlano.Dds
+                ? "Esta ação só conclui vinculando o DDS realizado (encerrado e assinado). Use \"Selecionar DDS\"."
+                : "Esta ação só conclui vinculando a inspeção realizada (finalizada e assinada). Use \"Selecionar inspeção\".");
+
         // 03/11/2026: toda ação pode ser marcada como resolvida à mão, inclusive as automáticas e as sem
         // vínculo — desde que o usuário descreva COMO foi resolvida (fica registrado com quem e quando).
         // Se o fato vinculado acontecer depois, a ação já está concluída e permanece como está.
@@ -116,6 +123,8 @@ public class ReabrirAcaoPlanoCommandHandler : IRequestHandler<ReabrirAcaoPlanoCo
         acao.DescricaoConclusao = null;
         acao.DataValidacao = null;
         acao.ValidadoPorUsuarioId = null;
+        acao.EvidenciaInspecaoId = null;
+        acao.EvidenciaDdsId = null;
         await _db.SaveChangesAsync(ct);
     }
 }

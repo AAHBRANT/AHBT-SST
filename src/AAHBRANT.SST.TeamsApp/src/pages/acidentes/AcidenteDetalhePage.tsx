@@ -37,6 +37,7 @@ import {
 import { Eye24Regular, Save24Regular, Signature24Regular } from '@fluentui/react-icons';
 import { MapaCorporal } from '../../components/mapaCorporal/MapaCorporal';
 import { CartaoReuniaoAnalise } from './CartaoReuniaoAnalise';
+import { SeletorEvidenciaAcao } from './SeletorEvidenciaAcao';
 import { LembreteProvidenciasObito } from './BlocoPessoasExternas';
 import { formatarCpf } from '../../lib/cpf';
 import { formatarTelefone } from './pessoaExterna';
@@ -58,6 +59,8 @@ import {
   VinculoPessoaExterna,
   tipoAcaoPlanoLabel,
   tipoOcorrenciaLabel,
+  TipoAcaoPlano,
+  TipoResolucaoAcaoPlano,
   StatusAcaoPlano,
   StatusAcidente,
   StatusDocumentoAssinatura,
@@ -134,6 +137,8 @@ export function AcidenteDetalhePage() {
   // "Resolvido": qualquer ação pode ser marcada como resolvida à mão, descrevendo como foi resolvida.
   const [acaoResolvendo, setAcaoResolvendo] = useState<AcaoPlano | null>(null);
   const [comoResolvido, setComoResolvido] = useState('');
+  // Vincular inspeção/DDS que prova a conclusão (08/12/2026).
+  const [acaoEvidencia, setAcaoEvidencia] = useState<{ acao: AcaoPlano; tipo: 'Inspecao' | 'Dds' } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [processando, setProcessando] = useState(false);
   const { visualizar, dialogoVisualizador } = useVisualizadorPdf();
@@ -490,7 +495,9 @@ export function AcidenteDetalhePage() {
   }
 
   const a = detalhe.acidente;
-  const secaoOcorrencia = 'acidentes';
+  // Registro de ocorrência (fora da obra, 08/12/2026): aba própria, reunião opcional, sem análise de causas.
+  const registro = a.tipo === TipoOcorrencia.RegistroOcorrencia;
+  const secaoOcorrencia = registro ? 'registro-ocorrencia' : 'acidentes';
 
   const fotosObrigatorias = a.exigeTresFotos === true;
   const pessoasExternas = a.pessoasExternas ?? [];
@@ -509,6 +516,21 @@ export function AcidenteDetalhePage() {
       habilitada: true,
       aoExecutar: retomarInvestigacao,
     });
+  } else if (registro && a.status !== StatusAcidente.Concluido) {
+    // Registro de ocorrência: sem investigação; finaliza direto quando as ações têm evidência.
+    acoes.push({
+      chave: 'avancar-status',
+      rotulo: 'Finalizar registro',
+      finalizacao: true,
+      pendencias: [
+        ...(fotosObrigatorias ? pendenciasGrade(detalhe.fotos ?? []) : []),
+        ...(detalhe.acoesPlano.some((acao) => acao.status !== StatusAcaoPlano.Concluido) ? ['Vincule a inspeção ou o DDS de cada ação do plano.'] : []),
+      ],
+      descricao: 'Finaliza o registro. Depois disso o plano de ação não muda mais.',
+      tom: 'primario',
+      habilitada: true,
+      aoExecutar: avancarStatus,
+    });
   } else if (a.status !== StatusAcidente.Concluido) {
     acoes.push({
       chave: 'avancar-status',
@@ -516,7 +538,7 @@ export function AcidenteDetalhePage() {
       finalizacao: a.status === StatusAcidente.EmInvestigacao,
       pendencias: a.status === StatusAcidente.EmInvestigacao ? [
         ...(fotosObrigatorias ? pendenciasGrade(detalhe.fotos ?? []) : []),
-        ...(detalhe.reuniao?.realizadaEm ? [] : ['Registre a reunião de análise como realizada.']),
+        ...(detalhe.reuniao?.realizadaEm || detalhe.acidente.tipo === TipoOcorrencia.RegistroOcorrencia ? [] : ['Registre a reunião de análise como realizada.']),
         ...(detalhe.acoesPlano.some(acao => acao.status !== StatusAcaoPlano.Concluido) ? ['Conclua as ações do plano que estão pendentes.'] : []),
       ] : [],
       descricao: 'Confira se as ações do plano em aberto já foram concluídas antes de avançar.',
@@ -566,13 +588,30 @@ export function AcidenteDetalhePage() {
       render: (acao) => (
         <div style={{ display: 'grid', gap: 2 }}>
           <span>
-            <StatusChip tom={acao.tipoResolucaoAutomatica ? 'info' : 'atencao'}>{acao.tipoResolucaoAutomatica ? 'Automática' : 'Sem vínculo'}</StatusChip>
+            <StatusChip tom={acao.tipoResolucaoAutomatica || acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds ? 'info' : 'atencao'}>
+              {acao.tipoResolucaoAutomatica ? 'Automática' : acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds ? 'Vincular DDS' : 'Sem vínculo'}
+            </StatusChip>
           </span>
-          {acao.status === StatusAcaoPlano.Concluido && acao.descricaoConclusao ? (
+          {acao.evidenciaResumo ? (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', background: 'var(--colorNeutralBackground3)', borderRadius: 6, padding: '4px 8px' }}>
+              <Legenda>Evidência: {acao.evidenciaResumo}</Legenda>
+              <Button
+                appearance="subtle"
+                size="small"
+                onClick={() =>
+                  navigate(acao.evidenciaInspecaoId ? `/prevencao/inspecoes/${acao.evidenciaInspecaoId}` : `/prevencao/dds/dia/${acao.evidenciaDdsId}`)
+                }
+              >
+                Abrir
+              </Button>
+            </div>
+          ) : acao.status === StatusAcaoPlano.Concluido && acao.descricaoConclusao ? (
             <Legenda>Como foi resolvido: "{acao.descricaoConclusao}"</Legenda>
           ) : acao.tipoResolucaoAutomatica ? (
             <Legenda>{acao.resolucaoAutomatica}</Legenda>
-          ) : acao.status === StatusAcaoPlano.Concluido ? null : (
+          ) : acao.status === StatusAcaoPlano.Concluido ? null : acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds ? (
+            <Legenda>Conclui ao vincular o DDS realizado (encerrado e assinado).</Legenda>
+          ) : (
             <Legenda>Defina como se resolve (Alterar) ou marque como Resolvido.</Legenda>
           )}
         </div>
@@ -644,7 +683,9 @@ export function AcidenteDetalhePage() {
       cabecalho={{
         titulo: `${tipoOcorrenciaLabel[a.tipo]} — ${a.local}`,
         status: (
-          <StatusChip tom={tomPorStatusAcidente[a.status] ?? 'neutro'}>{statusAcidenteLabel[a.status]}</StatusChip>
+          <StatusChip tom={tomPorStatusAcidente[a.status] ?? 'neutro'}>
+            {registro ? (a.status === StatusAcidente.Concluido ? 'Finalizado' : 'Registrado') : statusAcidenteLabel[a.status]}
+          </StatusChip>
         ),
         voltarPara: `/ocorrencias?secao=${secaoOcorrencia}`,
         rotuloVoltar: 'Voltar para Ocorrências',
@@ -848,6 +889,7 @@ export function AcidenteDetalhePage() {
         usuarios={usuarios}
         somenteLeitura={a.status === StatusAcidente.Concluido}
         aoAtualizar={carregar}
+        opcional={registro}
       />
 
       <Card titulo={a.tipo === 1 ? 'Fotos do local do acidente' : 'Fotos do local'}>
@@ -885,6 +927,7 @@ export function AcidenteDetalhePage() {
         </Card>
       )}
 
+      {!registro && (
       <Card titulo="Investigação (Seção 28 — análise de causas)">
         <FormSection titulo="Dados da Investigação" numero={1} primeira>
           <FormGrid>
@@ -931,6 +974,7 @@ export function AcidenteDetalhePage() {
           </Button>
         </FormRodape>
       </Card>
+      )}
 
       <Card titulo="Nova ação do plano">
         <FormSection titulo="Nova Ação do Plano" numero={1} primeira>
@@ -941,7 +985,10 @@ export function AcidenteDetalhePage() {
                   value={String(novaAcao.tipo)}
                   onChange={(_, d) => setNovaAcao({ ...novaAcao, tipo: Number(d.value) })}
                 >
-                  {Object.entries(tipoAcaoPlanoLabel).map(([valor, rotulo]) => (
+                  {Object.entries(tipoAcaoPlanoLabel)
+                    // Registro de ocorrência (fora da obra): não há falha da obra, então não há ação corretiva.
+                    .filter(([valor]) => !(a.tipo === TipoOcorrencia.RegistroOcorrencia && Number(valor) === TipoAcaoPlano.Corretiva))
+                    .map(([valor, rotulo]) => (
                     <option key={valor} value={valor}>
                       {rotulo}
                     </option>
@@ -1018,18 +1065,51 @@ export function AcidenteDetalhePage() {
           acoesLinha={(acao) => {
             if (a.status === StatusAcidente.Concluido) return null;
             const concluida = acao.status === StatusAcaoPlano.Concluido || !!acao.dataValidacao;
+            // Qual documento prova esta ação: inspeção, DDS ou (sem vínculo definido) qualquer um dos dois.
+            const tipoEvidencia: 'Inspecao' | 'Dds' | null =
+              acao.tipoResolucao === TipoResolucaoAcaoPlano.Inspecao ? 'Inspecao'
+              : acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds || acao.tipoResolucaoAutomatica === 'Dds' ? 'Dds'
+              : null;
+            const aceitaInspecao = tipoEvidencia === 'Inspecao' || (tipoEvidencia === null && !acao.tipoResolucao);
+            const aceitaDds = tipoEvidencia === 'Dds' || (tipoEvidencia === null && !acao.tipoResolucao);
+            // Ação que se resolve por inspeção/DDS só conclui vinculando o documento (sem "Resolvido" à mão).
+            const exigeEvidencia = tipoEvidencia !== null;
             if (concluida)
               return (
-                <Button appearance="subtle" onClick={() => void reabrirAcao(acao)} disabled={processando}>
-                  Reabrir
-                </Button>
+                <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                  {(acao.evidenciaInspecaoId || acao.evidenciaDdsId) && (
+                    <Button
+                      appearance="subtle"
+                      size="small"
+                      onClick={() => setAcaoEvidencia({ acao, tipo: acao.evidenciaDdsId ? 'Dds' : 'Inspecao' })}
+                      disabled={processando}
+                    >
+                      Trocar
+                    </Button>
+                  )}
+                  <Button appearance="subtle" onClick={() => void reabrirAcao(acao)} disabled={processando}>
+                    Reabrir
+                  </Button>
+                </div>
               );
             const podeAlterar = acao.tipoResolucaoAutomatica !== 'Dds' && acao.tipoResolucaoAutomatica !== 'Reuniao';
             return (
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              {aceitaInspecao && (
+                <Button appearance="primary" size="small" onClick={() => setAcaoEvidencia({ acao, tipo: 'Inspecao' })} disabled={processando}>
+                  Selecionar inspeção
+                </Button>
+              )}
+              {aceitaDds && (
+                <Button appearance="primary" size="small" onClick={() => setAcaoEvidencia({ acao, tipo: 'Dds' })} disabled={processando}>
+                  Selecionar DDS
+                </Button>
+              )}
+              {!exigeEvidencia && (
               <Button appearance="secondary" size="small" onClick={() => abrirResolver(acao)} disabled={processando}>
                 Resolvido
               </Button>
+              )}
               {podeAlterar && (
               <Button
                 appearance={acao.tipoResolucao ? 'subtle' : 'primary'}
@@ -1046,6 +1126,16 @@ export function AcidenteDetalhePage() {
         />
       </Card>
       {dialogoConfirmacao}
+      <SeletorEvidenciaAcao
+        acao={acaoEvidencia?.acao ?? null}
+        tipo={acaoEvidencia?.tipo ?? 'Inspecao'}
+        aoFechar={() => setAcaoEvidencia(null)}
+        aoVincular={async () => {
+          setAcaoEvidencia(null);
+          await carregar();
+          sucessoToast('Evidência vinculada e ação concluída.');
+        }}
+      />
       <Dialog open={!!acaoResolvendo} onOpenChange={(_, d) => { if (!d.open) setAcaoResolvendo(null); }}>
         <DialogSurface>
           <DialogBody>

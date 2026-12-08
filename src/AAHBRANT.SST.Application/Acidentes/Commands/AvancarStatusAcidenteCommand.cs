@@ -64,6 +64,13 @@ public class AvancarStatusAcidenteCommandHandler : IRequestHandler<AvancarStatus
         if (acidente.Status == StatusAcidente.AguardandoLaudo)
             throw new InvalidOperationException("A investigação está aguardando o laudo. Retome a investigação antes de concluir.");
 
+        // Registro de ocorrência (fora da obra, 08/12/2026): não há investigação — a empresa não tem o que
+        // investigar. Passa direto de Registrado para Concluído (finalizado), com as mesmas conferências
+        // de fotos e de ações do plano concluídas com evidência.
+        var registro = acidente.Tipo == TipoOcorrencia.RegistroOcorrencia;
+        if (registro && acidente.Status == StatusAcidente.Registrado)
+            acidente.Status = StatusAcidente.EmInvestigacao;
+
         if (acidente.Status == StatusAcidente.EmInvestigacao)
         {
             if (ExigeTresFotos(acidente))
@@ -76,7 +83,8 @@ public class AvancarStatusAcidenteCommandHandler : IRequestHandler<AvancarStatus
             }
             var reuniaoRealizada = await _db.ReunioesAnaliseOcorrencia.AnyAsync(
                 r => r.AcidenteId == acidente.Id && r.RealizadaEm != null, ct);
-            if (!reuniaoRealizada)
+            // Registro de ocorrência (fora da obra, sem responsabilidade da obra): reunião é opcional (08/12/2026).
+            if (!reuniaoRealizada && acidente.Tipo != TipoOcorrencia.RegistroOcorrencia)
                 throw new InvalidOperationException(
                     "Registre a reunião de análise como realizada antes de finalizar a investigação.");
 
@@ -100,7 +108,7 @@ public class AvancarStatusAcidenteCommandHandler : IRequestHandler<AvancarStatus
             var temAcaoVinculada = await _db.AcoesPlano.AnyAsync(
                 a => a.OrigemTipo == nameof(Domain.Entidades.Acidente) && a.OrigemId == acidente.Id
                      && !acaoDaReuniao.Contains(a.Id), ct);
-            if (!temAcaoVinculada && conclusao is null && string.IsNullOrWhiteSpace(acidente.ConclusaoInvestigacao))
+            if (!registro && !temAcaoVinculada && conclusao is null && string.IsNullOrWhiteSpace(acidente.ConclusaoInvestigacao))
                 throw new InvalidOperationException(
                     "Sem ações no plano, informe a justificativa da conclusão da investigação.");
             if (conclusao is not null)

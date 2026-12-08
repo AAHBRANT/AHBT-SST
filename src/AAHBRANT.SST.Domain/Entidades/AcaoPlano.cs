@@ -63,6 +63,13 @@ public class AcaoPlano : AuditableEntity
     public Guid? ResolucaoCatalogoEpiId { get; set; }
     public CatalogoEpi? ResolucaoCatalogoEpi { get; set; }
 
+    // Prova da conclusão (08/12/2026): a inspeção ou o DDS específico, finalizado e assinado, que
+    // resolveu a ação. Aparece na linha do plano com botão para abrir e sai anexado no PDF da ocorrência.
+    // Sem navegação de propósito: o documento vinculado pode sair do escopo/ser inativado e o vínculo
+    // não pode virar INNER JOIN que esconde a ação.
+    public Guid? EvidenciaInspecaoId { get; set; }
+    public Guid? EvidenciaDdsId { get; set; }
+
     public DateTime? DataValidacao { get; set; }
     public Guid? ValidadoPorUsuarioId { get; set; }
     public Usuario? ValidadoPorUsuario { get; set; }

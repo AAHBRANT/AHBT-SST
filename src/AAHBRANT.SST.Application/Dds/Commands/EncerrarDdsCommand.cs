@@ -76,6 +76,7 @@ public class EncerrarDdsCommandHandler : IRequestHandler<EncerrarDdsCommand>
             {
                 acao.Status = StatusControleRisco.Concluido;
                 acao.DataConclusao = dds.EncerradoEm;
+                acao.EvidenciaDdsId ??= dds.Id;
             }
         }
 

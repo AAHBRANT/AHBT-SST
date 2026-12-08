@@ -19,7 +19,7 @@ namespace AAHBRANT.SST.Application.AcoesPlano;
 // encerrada — idempotente.
 public static class ResolucaoVinculadaAcaoPlano
 {
-    public record Avaliacao(bool Atendida, string Texto, string Aguardando, string? Progresso);
+    public record Avaliacao(bool Atendida, string Texto, string Aguardando, string? Progresso, Guid? InspecaoId = null);
 
     // Avalia as ações vinculadas pendentes ou não das ocorrências informadas.
     public static async Task<Dictionary<Guid, Avaliacao>> AvaliarAsync(
@@ -102,8 +102,9 @@ public static class ResolucaoVinculadaAcaoPlano
                         && i.ResponsavelUsuarioId == acao.ResponsavelUsuarioId);
                     if (acao.ResolucaoTipoInspecao == TipoInspecao.Tema)
                         consulta = consulta.Where(i => i.ItemInspecionavel != null && i.ItemInspecionavel.TemaInspecaoId == acao.ResolucaoTemaInspecaoId);
-                    var feita = await consulta.AnyAsync(ct);
-                    avaliacao = new Avaliacao(feita, $"Quando {responsavel} finalizar a inspeção de {tipo} nesta obra", $"Aguardando inspeção de {tipo} por {responsavel}", null);
+                    // A inspeção encontrada vira a evidência da ação (08/12/2026): a linha mostra qual foi.
+                    var inspecaoId = await consulta.OrderBy(i => i.Data).Select(i => (Guid?)i.Id).FirstOrDefaultAsync(ct);
+                    avaliacao = new Avaliacao(inspecaoId is not null, $"Quando {responsavel} finalizar a inspeção de {tipo} nesta obra", $"Aguardando inspeção de {tipo} por {responsavel}", null, inspecaoId);
                     break;
                 }
                 case TipoResolucaoAcaoPlano.EntregaEpi:
@@ -153,6 +154,7 @@ public static class ResolucaoVinculadaAcaoPlano
         {
             acao.Status = StatusControleRisco.Concluido;
             acao.DataConclusao = DateTime.UtcNow;
+            acao.EvidenciaInspecaoId ??= avaliacoes[acao.Id].InspecaoId;
             var texto = avaliacoes[acao.Id].Texto;
             acao.DescricaoConclusao = texto.StartsWith("Ao ", StringComparison.Ordinal)
                 ? "Concluída automaticamente ao " + texto[3..] + "."

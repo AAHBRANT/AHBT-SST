@@ -4108,12 +4108,15 @@ export const TipoAcaoPlano = {
   Corretiva: 1,
   Preventiva: 2,
   Melhoria: 3,
+  // Recompor o que um terceiro danificou (ex.: barreira derrubada): não é corretiva, não houve falha da obra.
+  Restabelecimento: 4,
 } as const;
 
 export const tipoAcaoPlanoLabel: Record<number, string> = {
   1: 'Corretiva',
   2: 'Preventiva',
   3: 'Melhoria',
+  4: 'Restabelecimento',
 };
 
 // Reaproveita o mesmo enum de StatusControleRisco (Pendente/EmAndamento/Concluido/Vencido) do
@@ -4198,10 +4201,24 @@ export interface AcaoPlano {
   resolucaoCatalogoEpiId?: string | null;
   progressoResolucao?: string | null;
   rotuloAguardando?: string | null;
+  // Documento que prova a conclusão (08/12/2026): botão Abrir na linha e anexo no PDF.
+  evidenciaInspecaoId?: string | null;
+  evidenciaDdsId?: string | null;
+  evidenciaResumo?: string | null;
 }
 
-// Como uma ação do plano se conclui sozinha (nulo = manual).
-export const TipoResolucaoAcaoPlano = { Treinamento: 1, Inspecao: 2, EntregaEpi: 3 } as const;
+// Como uma ação do plano se conclui (nulo = manual). Dds (08/12/2026): só conclui vinculando o DDS.
+export const TipoResolucaoAcaoPlano = { Treinamento: 1, Inspecao: 2, EntregaEpi: 3, Dds: 4 } as const;
+
+// Inspeção ou DDS da obra que pode (ou ainda não pode) ser vinculado como evidência de uma ação.
+export interface EvidenciaDisponivel {
+  id: string;
+  tipo: 'Inspecao' | 'Dds';
+  resumo: string;
+  data: string;
+  selecionavel: boolean;
+  motivo?: string | null;
+}
 
 export interface NaoConformidadeDetalhe {
   naoConformidade: NaoConformidade;
@@ -4245,6 +4262,10 @@ export const TipoOcorrencia = {
   // Vítima que não é funcionária (terceiro, visitante, transeunte). Só existe na criação: não entra no
   // CAT nem nos indicadores de frequência/gravidade da NBR 14280.
   PessoaExterna: 7,
+  // Relatório de Registro de Ocorrência (08/12/2026): fato fora da obra, nas proximidades, com pessoa sem
+  // vínculo e sem responsabilidade da obra. Aba própria; a API só devolve com tipo=8, então nenhum
+  // painel, contador de dias sem acidente ou indicador conta esse registro.
+  RegistroOcorrencia: 8,
 } as const;
 
 export const tipoOcorrenciaLabel: Record<number, string> = {
@@ -4255,6 +4276,7 @@ export const tipoOcorrenciaLabel: Record<number, string> = {
   5: 'Ato inseguro',
   6: 'Doença ocupacional',
   7: 'Ocorrência com pessoa externa',
+  8: 'Registro de ocorrência',
 };
 
 // Vínculo da pessoa externa com a obra, resultado para ela e papel do funcionário na ocorrência.
@@ -8314,6 +8336,10 @@ export const api = {
     concluirAcao: (acaoId: string, descricaoConclusao: string) =>
       request<void>(`/api/acidentes/acoes-plano/${acaoId}/concluir`, { method: 'POST', body: JSON.stringify({ descricaoConclusao }) }),
     reabrirAcao: (acaoId: string) => request<void>(`/api/acidentes/acoes-plano/${acaoId}/reabrir`, { method: 'POST' }),
+    evidenciasDisponiveis: (acaoId: string, tipo: 'Inspecao' | 'Dds') =>
+      request<EvidenciaDisponivel[]>(`/api/acidentes/acoes-plano/${acaoId}/evidencias-disponiveis?tipo=${tipo}`),
+    vincularEvidencia: (acaoId: string, alvo: { inspecaoId?: string; ddsId?: string }) =>
+      request<void>(`/api/acidentes/acoes-plano/${acaoId}/evidencia`, { method: 'POST', body: JSON.stringify(alvo) }),
     // Reabre as ações concluídas sem o fato que as resolve (ex.: concluídas à mão). Devolve quantas reabriu.
     reabrirAcoesSemExecucao: (id: string) =>
       request<{ reabertas: number }>(`/api/acidentes/${id}/acoes-plano/reabrir-sem-execucao`, { method: 'POST' }),

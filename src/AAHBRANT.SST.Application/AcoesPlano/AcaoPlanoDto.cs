@@ -37,4 +37,10 @@ public class AcaoPlanoDto
     public Guid? ResolucaoCatalogoEpiId { get; set; }
     public string? ProgressoResolucao { get; set; }
     public string? RotuloAguardando { get; set; }
+
+    // Documento que prova a conclusão (08/12/2026): o id (botão Abrir) e o resumo da linha
+    // ("Inspeção nº 12 · Barreira e isolamento · 05/12/2026 · Fulano").
+    public Guid? EvidenciaInspecaoId { get; set; }
+    public Guid? EvidenciaDdsId { get; set; }
+    public string? EvidenciaResumo { get; set; }
 }

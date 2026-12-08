@@ -55,6 +55,12 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("EvidenciaDdsId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EvidenciaInspecaoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Fundamentacao")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -117,6 +123,10 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ConcluidoPorUsuarioId");
+
+                    b.HasIndex("EvidenciaDdsId");
+
+                    b.HasIndex("EvidenciaInspecaoId");
 
                     b.HasIndex("ResolucaoCatalogoEpiId");
 

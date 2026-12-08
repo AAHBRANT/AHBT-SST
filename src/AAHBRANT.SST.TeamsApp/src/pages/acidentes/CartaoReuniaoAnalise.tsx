@@ -55,9 +55,11 @@ export interface CartaoReuniaoAnaliseProps {
   usuarios: Usuario[];
   somenteLeitura: boolean;
   aoAtualizar: () => Promise<void>;
+  // Registro de ocorrência (fora da obra): a reunião não é exigida para finalizar.
+  opcional?: boolean;
 }
 
-export function CartaoReuniaoAnalise({ acidenteId, reuniao, usuarios, somenteLeitura, aoAtualizar }: CartaoReuniaoAnaliseProps) {
+export function CartaoReuniaoAnalise({ acidenteId, reuniao, usuarios, somenteLeitura, aoAtualizar, opcional = false }: CartaoReuniaoAnaliseProps) {
   const [modo, setModo] = useState<Modo>('ver');
   const [data, setData] = useState('');
   const [hora, setHora] = useState('');
@@ -75,7 +77,7 @@ export function CartaoReuniaoAnalise({ acidenteId, reuniao, usuarios, somenteLei
 
   const realizada = !!reuniao?.realizadaEm;
   const [tom, rotulo]: [Tom, string] = !reuniao
-    ? ['atencao', 'Pendente']
+    ? (opcional ? ['neutro', 'Opcional'] : ['atencao', 'Pendente'])
     : realizada
       ? ['ok', 'Realizada']
       : reuniao.situacao === SituacaoReuniaoTeams.Criada
@@ -289,8 +291,10 @@ export function CartaoReuniaoAnalise({ acidenteId, reuniao, usuarios, somenteLei
   } else if (!reuniao) {
     conteudo = (
       <>
-        <FeedbackInline tom="aviso">
-          Obrigatória em toda ocorrência. A investigação só pode ser finalizada depois que a reunião for registrada como realizada.
+        <FeedbackInline tom={opcional ? 'info' : 'aviso'}>
+          {opcional
+            ? 'Opcional neste registro. Se a reunião for feita, a ata (o texto do que aconteceu) entra no PDF.'
+            : 'Obrigatória em toda ocorrência. A investigação só pode ser finalizada depois que a reunião for registrada como realizada.'}
         </FeedbackInline>
         {!somenteLeitura && (
           <div>

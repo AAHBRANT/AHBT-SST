@@ -184,6 +184,21 @@ public class AcidentesController : ControllerBase
         return NoContent();
     }
 
+    // Evidência da ação (08/12/2026): lista inspeções/DDS da obra e vincula o escolhido, concluindo a ação.
+    [Authorize(Policy = "acidente:ver")]
+    [HttpGet("acoes-plano/{acaoId:guid}/evidencias-disponiveis")]
+    public async Task<IActionResult> EvidenciasDisponiveis(Guid acaoId, [FromQuery] string tipo, CancellationToken ct)
+        => Ok(await _mediator.Send(new AAHBRANT.SST.Application.AcoesPlano.ListarEvidenciasDisponiveisAcaoPlanoQuery(acaoId, tipo ?? "Inspecao"), ct));
+
+    [Authorize(Policy = "acidente:editar")]
+    [HttpPost("acoes-plano/{acaoId:guid}/evidencia")]
+    public async Task<IActionResult> VincularEvidencia(Guid acaoId, VincularEvidenciaAcaoPlanoBody body, CancellationToken ct)
+    {
+        await _mediator.Send(new AAHBRANT.SST.Application.AcoesPlano.VincularEvidenciaAcaoPlanoCommand(
+            acaoId, body.InspecaoId, body.DdsId, await UsuarioAtualIdAsync(ct)), ct);
+        return NoContent();
+    }
+
     [Authorize(Policy = "acidente:editar")]
     [HttpPut("acoes-plano/{acaoId:guid}/resolucao")]
     public async Task<IActionResult> DefinirResolucaoAcao(Guid acaoId, DefinirResolucaoAcaoPlanoBody body, CancellationToken ct)
@@ -385,5 +400,6 @@ public record RemarcarReuniaoAnaliseBody(DateTime Inicio, int DuracaoMinutos);
 public record ReuniaoAnaliseRealizadaBody(DateTime RealizadaEm, List<string>? Presentes, string? Ata);
 
 public record ConcluirAcaoPlanoBody(string? DescricaoConclusao);
+public record VincularEvidenciaAcaoPlanoBody(Guid? InspecaoId, Guid? DdsId);
 
 public record DefinirResolucaoAcaoPlanoBody(TipoResolucaoAcaoPlano? TipoResolucao, Guid? CursoTreinamentoId, TipoInspecao? TipoInspecao, Guid? CatalogoEpiId, Guid? TemaInspecaoId = null);

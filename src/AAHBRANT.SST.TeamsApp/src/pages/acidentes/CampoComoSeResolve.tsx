@@ -45,7 +45,7 @@ export function resolucaoDoVinculo(v: VinculoSugerido | null | undefined): Resol
 
 // Mensagem de pendência ou null quando o vínculo está completo.
 export function pendenciaResolucao(r: ResolucaoEmEdicao): string | null {
-  if (r.tipoResolucao === null) return 'Escolha como a ação se resolve (treinamento, inspeção ou entrega de EPI).';
+  if (r.tipoResolucao === null) return 'Escolha como a ação se resolve (treinamento, inspeção, DDS ou entrega de EPI).';
   if (r.tipoResolucao === TipoResolucaoAcaoPlano.Treinamento && !r.cursoTreinamentoId) return 'Escolha o curso do treinamento.';
   if (r.tipoResolucao === TipoResolucaoAcaoPlano.Inspecao && !r.tipoInspecao) return 'Escolha a inspeção.';
   if (r.tipoResolucao === TipoResolucaoAcaoPlano.Inspecao && Number(r.tipoInspecao) === TipoInspecao.Tema && !r.temaInspecaoId)
@@ -81,8 +81,9 @@ const AJUDA: Record<number, string> = {
   [TipoResolucaoAcaoPlano.Treinamento]:
     'Só uma turma deste curso, concluída a partir da data da ocorrência e com os envolvidos presentes, resolve a ação. Treinamento de outro curso não conta.',
   [TipoResolucaoAcaoPlano.Inspecao]:
-    'Resolve quando o responsável designado nesta ação finalizar a inspeção escolhida, nesta obra, depois de a ação ser criada. Inspeção de outra pessoa não conta.',
+    'Resolve quando o responsável designado nesta ação finalizar a inspeção escolhida, nesta obra, depois de a ação ser criada (inspeção de outra pessoa não conta), ou quando você vincular a inspeção específica, finalizada e assinada, na linha da ação.',
   [TipoResolucaoAcaoPlano.EntregaEpi]: 'Resolve quando a entrega deste EPI for assinada por cada envolvido da ocorrência.',
+  [TipoResolucaoAcaoPlano.Dds]: 'Resolve quando você vincular o DDS realizado (encerrado e assinado) na linha da ação.',
 };
 
 const PREFIXO_TEMA = 'tema:';
@@ -147,6 +148,7 @@ export function CampoComoSeResolve({ valor, aoMudar }: CampoComoSeResolveProps) 
             <option value={TipoResolucaoAcaoPlano.Treinamento}>Treinamento concluído</option>
             <option value={TipoResolucaoAcaoPlano.Inspecao}>Inspeção finalizada</option>
             <option value={TipoResolucaoAcaoPlano.EntregaEpi}>Entrega de EPI assinada</option>
+            <option value={TipoResolucaoAcaoPlano.Dds}>DDS realizado</option>
           </Select>
         </Field>
       </Campo>

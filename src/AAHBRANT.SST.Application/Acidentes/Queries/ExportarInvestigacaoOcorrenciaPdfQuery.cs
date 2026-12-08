@@ -20,10 +20,12 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
     private readonly IRegistradorRastreabilidadeService _rastreabilidade;
     private readonly IImagemBiometricaCriptografia? _cripto;
     private readonly IQrCodeDocumentoService? _qrCode;
+    private readonly AAHBRANT.SST.Application.Dds.IPdfMesclador? _mesclador;
 
     public ExportarInvestigacaoOcorrenciaPdfQueryHandler(IMediator mediator, IAppDbContext db, IInvestigacaoOcorrenciaPdfService pdf, IRegistradorRastreabilidadeService rastreabilidade,
-        IImagemBiometricaCriptografia? cripto = null, IQrCodeDocumentoService? qrCode = null)
+        IImagemBiometricaCriptografia? cripto = null, IQrCodeDocumentoService? qrCode = null, AAHBRANT.SST.Application.Dds.IPdfMesclador? mesclador = null)
     {
+        _mesclador = mesclador;
         _cripto = cripto;
         _qrCode = qrCode;
         _mediator = mediator;
@@ -62,6 +64,18 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
             : a.TrabalhadorNome is not null ? new List<string> { a.TrabalhadorNome } : new List<string>();
 
         var hoje = DateTime.UtcNow.Date;
+        // Evidências vinculadas viram anexos (A, B, C...) no fim do PDF, na ordem do plano (08/12/2026).
+        var anexos = new List<(char Letra, Guid? InspecaoId, Guid? DdsId)>();
+        var letraPorAcao = new Dictionary<Guid, char>();
+        foreach (var acao in detalhe.AcoesPlano.Where(x => x.EvidenciaInspecaoId != null || x.EvidenciaDdsId != null))
+        {
+            var existente = anexos.FirstOrDefault(x => x.InspecaoId == acao.EvidenciaInspecaoId && x.DdsId == acao.EvidenciaDdsId);
+            if (existente.Letra != default) { letraPorAcao[acao.Id] = existente.Letra; continue; }
+            var letra = (char)('A' + anexos.Count);
+            anexos.Add((letra, acao.EvidenciaInspecaoId, acao.EvidenciaDdsId));
+            letraPorAcao[acao.Id] = letra;
+        }
+
         var acoes = detalhe.AcoesPlano.Select(acao =>
         {
             var concluida = acao.Status == StatusControleRisco.Concluido;
@@ -70,7 +84,8 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
                 : acao.Prazo is { } prazo && prazo.Date < hoje ? "Vencida"
                 : acao.Status == StatusControleRisco.EmAndamento ? "Em andamento" : "Pendente";
             return new InvestigacaoOcorrenciaPdfAcaoModelo(
-                acao.Descricao, acao.Fundamentacao, DescreverTipoAcao(acao.Tipo), acao.ResponsavelUsuarioNome, acao.Prazo, situacao, concluida);
+                acao.Descricao, acao.Fundamentacao, DescreverTipoAcao(acao.Tipo), acao.ResponsavelUsuarioNome, acao.Prazo, situacao, concluida,
+                letraPorAcao.TryGetValue(acao.Id, out var letraAnexo) ? $"{acao.EvidenciaResumo} — Anexo {letraAnexo}" : null);
         }).ToList();
 
         var reuniao = detalhe.Reuniao is { } r
@@ -135,7 +150,9 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
             a.Local,
             a.AtividadeNome,
             envolvidos,
-            DescreverStatus(a.Status),
+            a.Tipo == TipoOcorrencia.RegistroOcorrencia
+                ? (a.Status == StatusAcidente.Concluido ? "Finalizado" : "Registrado")
+                : DescreverStatus(a.Status),
             a.DataConclusaoInvestigacao,
             a.Descricao,
             DescreverGravidade(a.Gravidade),
@@ -163,9 +180,24 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
             a.ConclusaoInvestigacao,
             signatarios,
             documentoAssinado?.ConteudoHash,
-            certificado);
+            certificado,
+            a.Tipo == TipoOcorrencia.RegistroOcorrencia);
 
         var pdf = _pdf.Gerar(modelo);
+
+        // Anexos: o PDF completo de cada inspeção/DDS vinculado (itens, fotos e assinaturas), na ordem das letras.
+        if (anexos.Count > 0 && _mesclador is not null)
+        {
+            var partes = new List<byte[]> { pdf };
+            foreach (var anexo in anexos)
+            {
+                var bytes = anexo.InspecaoId is { } inspecaoId
+                    ? await _mediator.Send(new AAHBRANT.SST.Application.Inspecoes.Queries.ExportarInspecaoPdfQuery(inspecaoId), ct)
+                    : await _mediator.Send(new AAHBRANT.SST.Application.Dds.Queries.ExportarDdsPdfQuery(anexo.DdsId!.Value), ct);
+                if (bytes is { Length: > 0 }) partes.Add(bytes);
+            }
+            pdf = _mesclador.Mesclar(partes);
+        }
         await _rastreabilidade.RegistrarArquivoAsync(rastreio.DocumentoId, pdf, ct);
         return pdf;
     }
@@ -222,6 +254,7 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
         TipoAcaoPlano.Corretiva => "Corretiva",
         TipoAcaoPlano.Preventiva => "Preventiva",
         TipoAcaoPlano.Melhoria => "Melhoria",
+        TipoAcaoPlano.Restabelecimento => "Restabelecimento",
         _ => tipo.ToString(),
     };
 }

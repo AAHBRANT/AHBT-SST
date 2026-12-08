@@ -107,8 +107,11 @@ public class ObterAcidenteDetalheQueryHandler : IRequestHandler<ObterAcidenteDet
                 ResolucaoTipoInspecao = a.ResolucaoTipoInspecao,
                 ResolucaoTemaInspecaoId = a.ResolucaoTemaInspecaoId,
                 ResolucaoCatalogoEpiId = a.ResolucaoCatalogoEpiId,
+                EvidenciaInspecaoId = a.EvidenciaInspecaoId,
+                EvidenciaDdsId = a.EvidenciaDdsId,
             })
             .ToListAsync(ct);
+        await AcoesPlano.EvidenciaAcaoPlano.PreencherResumosAsync(_db, acoesPlano, ct);
 
         var automaticas = await AcoesPlano.Commands.ResolucaoAutomaticaAcaoPlano.CarregarAsync(_db, acoesPlano.Select(a => a.Id).ToList(), ct);
         foreach (var acao in acoesPlano)

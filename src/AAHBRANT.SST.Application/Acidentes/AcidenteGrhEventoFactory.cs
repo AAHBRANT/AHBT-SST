@@ -32,6 +32,9 @@ public static class AcidenteGrhEventoFactory
 
         if (acidente.Tipo == TipoOcorrencia.OcorrenciaComPessoaExterna && ids.Count == 0)
             return null;
+        // Registro de ocorrência fora da obra não é evento de funcionário: nada vai ao G-RH.
+        if (acidente.Tipo == TipoOcorrencia.RegistroOcorrencia)
+            return null;
 
         var cpfPorId = await db.Trabalhadores.IgnoreQueryFilters().AsNoTracking()
             .Where(t => ids.Contains(t.Id))

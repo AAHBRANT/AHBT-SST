@@ -108,6 +108,7 @@ public static class TipoOcorrenciaRotulo
         TipoOcorrencia.AtoInseguro => "Ato inseguro",
         TipoOcorrencia.DoencaOcupacional => "Doença ocupacional",
         TipoOcorrencia.OcorrenciaComPessoaExterna => "Ocorrência com pessoa externa",
+        TipoOcorrencia.RegistroOcorrencia => "Registro de ocorrência",
         _ => tipo.ToString(),
     };
 }
