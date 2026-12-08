@@ -1077,7 +1077,7 @@ export function AcidenteDetalhePage() {
             if (concluida)
               return (
                 <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                  {(acao.evidenciaInspecaoId || acao.evidenciaDdsId) && (
+                  {(acao.evidenciaInspecaoId || acao.evidenciaDdsId) ? (
                     <Button
                       appearance="subtle"
                       size="small"
@@ -1086,6 +1086,19 @@ export function AcidenteDetalhePage() {
                     >
                       Trocar
                     </Button>
+                  ) : (
+                    <>
+                      {aceitaInspecao && (
+                        <Button appearance="primary" size="small" onClick={() => setAcaoEvidencia({ acao, tipo: 'Inspecao' })} disabled={processando}>
+                          Vincular inspeção
+                        </Button>
+                      )}
+                      {aceitaDds && (
+                        <Button appearance="primary" size="small" onClick={() => setAcaoEvidencia({ acao, tipo: 'Dds' })} disabled={processando}>
+                          Vincular DDS
+                        </Button>
+                      )}
+                    </>
                   )}
                   <Button appearance="subtle" onClick={() => void reabrirAcao(acao)} disabled={processando}>
                     Reabrir

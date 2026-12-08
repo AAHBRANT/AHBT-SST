@@ -171,10 +171,21 @@ public class VincularEvidenciaAcaoPlanoCommandHandler : IRequestHandler<Vincular
             resumo = (await EvidenciaAcaoPlano.ResumirDdsAsync(_db, new[] { ddsId }, ct)).GetValueOrDefault(ddsId) ?? "DDS";
         }
 
+        const string prefixo = "Concluída com a evidência vinculada:";
+        var textoEvidencia = $"{prefixo} {resumo}.";
+        // Ação que já estava concluída com descrição própria (ex.: registros antigos): mantém o texto e acrescenta a evidência.
+        var anterior = acao.DescricaoConclusao?.Trim();
+        if (!string.IsNullOrEmpty(anterior))
+        {
+            var corte = anterior.IndexOf(prefixo, StringComparison.Ordinal);
+            if (corte >= 0) anterior = anterior[..corte].Trim();
+        }
+        acao.DescricaoConclusao = string.IsNullOrEmpty(anterior) ? textoEvidencia : $"{anterior}\n{textoEvidencia}";
+
+        if (acao.Status != StatusControleRisco.Concluido || acao.DataConclusao is null)
+            acao.DataConclusao = DateTime.UtcNow;
         acao.Status = StatusControleRisco.Concluido;
-        acao.DataConclusao = DateTime.UtcNow;
-        acao.ConcluidoPorUsuarioId = request.UsuarioAtualId;
-        acao.DescricaoConclusao = $"Concluída com a evidência vinculada: {resumo}.";
+        acao.ConcluidoPorUsuarioId ??= request.UsuarioAtualId;
         await _db.SaveChangesAsync(ct);
     }
 }
