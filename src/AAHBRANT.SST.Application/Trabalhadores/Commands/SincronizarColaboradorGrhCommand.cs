@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AAHBRANT.SST.Application.Assinatura;
+using AAHBRANT.SST.Application.Cbo;
 using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.PlanosIntegracao;
@@ -135,8 +136,9 @@ public class SincronizarColaboradorGrhCommandHandler : IRequestHandler<Sincroniz
         }
 
         var funcao = await _db.Funcoes.FirstOrDefaultAsync(f => f.Nome == request.CargoNome, ct);
-        // O CBO da função não vem mais do RH: a fonte é a tabela oficial da CBO, escolhida no PGR (decisão do usuário,
-        // 29/10/2026). CargoCboCodigo segue no contrato do evento, mas não é gravado.
+        // O CBO da função não vem do RH: a fonte é a tabela oficial da CBO, escolhida no PGR (decisão do usuário,
+        // 29/10/2026). O CargoCboCodigo vai para o colaborador (08/12/2026): a função é padrão ("Motorista") e o
+        // CBO de cada pessoa diz o tipo real.
         if (funcao is null)
         {
             funcao = new Funcao { Nome = request.CargoNome };
@@ -189,6 +191,7 @@ public class SincronizarColaboradorGrhCommandHandler : IRequestHandler<Sincroniz
             if (obra is not null) trabalhador.ObraId = obra.Id;
         }
 
+        trabalhador.CboCodigo = CboDoTrabalhador.Normalizar(request.CargoCboCodigo);
         trabalhador.Pis = request.Pis;
         trabalhador.Ctps = request.Ctps;
         trabalhador.DataNascimento = request.DataNascimento;

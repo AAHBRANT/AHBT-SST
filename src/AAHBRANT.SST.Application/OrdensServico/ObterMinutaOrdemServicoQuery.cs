@@ -61,7 +61,7 @@ public class ObterMinutaOrdemServicoQueryHandler : IRequestHandler<ObterMinutaOr
                 Cpf = CpfMascarador.Formatar(t.Cpf ?? string.Empty),
                 CpfMascarado = MascararCpf(t.Cpf),
                 Funcao = funcao?.Nome ?? string.Empty,
-                Cbo = funcao?.CboCodigo,
+                Cbo = AAHBRANT.SST.Application.Cbo.CboDoTrabalhador.Resolver(t.CboCodigo, funcao?.CboCodigo),
                 DataAdmissao = t.DataAdmissao,
             },
         };

@@ -30,6 +30,7 @@ public class ObterTrabalhadorPorIdQueryHandler : IRequestHandler<ObterTrabalhado
                 DataAdmissao = t.DataAdmissao,
                 DataDemissao = t.DataDemissao,
                 Turno = t.Turno,
+                CboCodigo = t.CboCodigo,
                 TemFoto = t.FotoConteudo != null,
                 TemBiometria = _db.TemplatesBiometricoFutronic.Any(tb => tb.TrabalhadorId == t.Id)
             })

@@ -87,7 +87,8 @@ public class ExportarFichaEpiTrabalhadorQueryHandler : IRequestHandler<ExportarF
         var linhasDevolucao = new List<LinhaDevolucaoEpiPdf>();
         // Selos das linhas (05/11): funcionário = função · CBO; responsável (técnico logado) = registro
         // do perfil de instrutor (MTE/CREA).
-        var cboFuncao = string.IsNullOrWhiteSpace(trabalhador.Funcao?.CboCodigo) ? null : Cbo.CodigoCbo.Formatar(trabalhador.Funcao!.CboCodigo!);
+        var cboAtual = Cbo.CboDoTrabalhador.Resolver(trabalhador.CboCodigo, trabalhador.Funcao?.CboCodigo);
+        var cboFuncao = cboAtual is null ? null : Cbo.CodigoCbo.Formatar(cboAtual);
         // O selo de cada assinatura traz a função que o trabalhador exercia quando assinou, e não a
         // atual: quem trocou de função continua com as entregas antigas registradas na função da época.
         var trocasFuncao = await Trabalhadores.HistoricoFuncao.CarregarAsync(_db, new[] { trabalhador.Id }, ct);

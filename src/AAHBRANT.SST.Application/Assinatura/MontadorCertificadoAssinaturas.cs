@@ -34,7 +34,7 @@ public static class MontadorCertificadoAssinaturas
             {
                 t.Id, t.Nome, t.Matricula,
                 Funcao = t.Funcao != null ? t.Funcao.Nome : null,
-                Cbo = t.Funcao != null ? t.Funcao.CboCodigo : null,
+                Cbo = t.CboCodigo != null && t.CboCodigo != "" ? t.CboCodigo : t.Funcao != null ? t.Funcao.CboCodigo : null,
                 t.TermoAceiteAssinaturaEletronicaEm, t.ConsentimentoBiometriaEm,
             })
             .ToListAsync(ct);

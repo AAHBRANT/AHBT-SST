@@ -16,6 +16,8 @@ public class TrabalhadorDto
     public DateTime DataAdmissao { get; set; }
     public DateTime? DataDemissao { get; set; }
     public string? Turno { get; set; }
+    // CBO do colaborador vindo do G-RH (08/12/2026); vazio = usar o da função.
+    public string? CboCodigo { get; set; }
     public bool TemFoto { get; set; }
     public bool TemBiometria { get; set; }
 }

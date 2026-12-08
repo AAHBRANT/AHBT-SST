@@ -26,6 +26,11 @@ public class Trabalhador : AuditableEntity
     public string? Matricula { get; set; }
     public string? Rg { get; set; }
 
+    // CBO do colaborador, vindo do cargo no G-RH (08/12/2026). A função segue o nome padrão do PGR
+    // ("Motorista"), mas cada pessoa tem o CBO do tipo real (caminhão 7825-10, munck 7825-15, carro 7823-05).
+    // Documentos usam este CBO e só caem no CBO da função quando ele está vazio (ver CboDoTrabalhador).
+    public string? CboCodigo { get; set; }
+
     // LGPD: valor armazenado é sempre o CPF criptografado (AES-256-GCM via CpfCriptografiaConversor,
     // aplicado na configuração do EF Core). Nunca gravar/ler este campo fora do EF Core.
     public string Cpf { get; set; } = string.Empty;
