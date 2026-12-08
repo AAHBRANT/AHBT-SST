@@ -38,6 +38,58 @@ public class SincronizarColaboradorGrhCommandHandlerTests
         TamanhoCalcadoEpi: "41");
 
     [Fact]
+    public async Task Trava_ObraComPgr_CargoForaDoPgr_TrabalhadorNovoNaoEntraENaoCriaFuncao()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Codigo = "OBRA-1", Nome = "Ponte Rio Cuiá" };
+        db.Obras.Add(obra);
+        db.Ghes.Add(new Ghe { ObraId = obra.Id, Numero = 1, Setor = "Estrutura" });
+        await db.SaveChangesAsync();
+
+        var handler = new SincronizarColaboradorGrhCommandHandler(db, CpfHash);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Porteiro"), default));
+        Assert.False(await db.Funcoes.AnyAsync(f => f.Nome == "Porteiro"));
+    }
+
+    [Fact]
+    public async Task Trava_ObraComPgr_CargoForaDoPgr_TrabalhadorExistenteMantemFuncao()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Codigo = "OBRA-1", Nome = "Ponte Rio Cuiá" };
+        var pedreiro = new Funcao { Nome = "Pedreiro" };
+        db.Obras.Add(obra);
+        db.Funcoes.Add(pedreiro);
+        db.Ghes.Add(new Ghe { ObraId = obra.Id, Numero = 1, Setor = "Estrutura" });
+        await db.SaveChangesAsync();
+        var handler = new SincronizarColaboradorGrhCommandHandler(db, CpfHash);
+        var id = await handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Pedreiro"), default);
+
+        await handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Porteiro"), default);
+
+        var t = await db.Trabalhadores.SingleAsync(x => x.Id == id);
+        Assert.Equal(pedreiro.Id, t.FuncaoId);
+        Assert.False(await db.Funcoes.AnyAsync(f => f.Nome == "Porteiro"));
+    }
+
+    [Fact]
+    public async Task CargoVariacao_UsaFuncaoPadrao()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Codigo = "OBRA-1", Nome = "Ponte Rio Cuiá" };
+        var motorista = new Funcao { Nome = "Motorista" };
+        db.Obras.Add(obra);
+        db.Funcoes.Add(motorista);
+        db.Ghes.Add(new Ghe { ObraId = obra.Id, Numero = 1, Setor = "Estrutura" });
+        await db.SaveChangesAsync();
+
+        var handler = new SincronizarColaboradorGrhCommandHandler(db, CpfHash);
+        var id = await handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Motorista De Caminhão Basculante"), default);
+
+        Assert.Equal(motorista.Id, (await db.Trabalhadores.SingleAsync(x => x.Id == id)).FuncaoId);
+    }
+
+    [Fact]
     public async Task Handle_TrabalhadorNovo_CriaComObraEFuncaoExistentes()
     {
         var db = DbContextFactory.Criar();
@@ -134,6 +186,40 @@ public class SincronizarColaboradorGrhCommandHandlerTests
             .Handle(Comando("38062559890", "Adriano Manoel da Silva", "Ponte Rio Cuiá", "Pedreiro"), default);
 
         Assert.Equal("7152-10", (await db.Funcoes.SingleAsync(f => f.Nome == "Pedreiro")).CboCodigo);
+    }
+
+    [Fact]
+    public async Task Handle_CboDoCargo_VaiParaOColaboradorENaoParaAFuncao()
+    {
+        // 08/12/2026: função padrão "Motorista" para todos; o CBO de cada pessoa diz o tipo real.
+        var db = DbContextFactory.Criar();
+        db.Obras.Add(new Obra { Codigo = "OBRA-1", Nome = "Ponte Rio Cuiá" });
+        db.Funcoes.Add(new Funcao { Nome = "Motorista", CboCodigo = "7825-10" });
+        await db.SaveChangesAsync();
+
+        var id = await new SincronizarColaboradorGrhCommandHandler(db, CpfHash)
+            .Handle(Comando("38062559890", "Adriano Manoel da Silva", "Ponte Rio Cuiá", "Motorista") with { CargoCboCodigo = "782515" }, default);
+
+        var trabalhador = await db.Trabalhadores.Include(t => t.Funcao).SingleAsync(t => t.Id == id);
+        Assert.Equal("7825-15", trabalhador.CboCodigo);
+        Assert.Equal("7825-10", trabalhador.Funcao!.CboCodigo);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("abc", null)]
+    [InlineData("7825-10", "7825-10")]
+    [InlineData("782510 - Motorista de caminhão", "7825-10")]
+    public void CboDoTrabalhador_Normalizar(string? entrada, string? esperado)
+        => Assert.Equal(esperado, AAHBRANT.SST.Application.Cbo.CboDoTrabalhador.Normalizar(entrada));
+
+    [Fact]
+    public void CboDoTrabalhador_Resolver_UsaOdoColaboradorEDepoisODaFuncao()
+    {
+        Assert.Equal("7825-15", AAHBRANT.SST.Application.Cbo.CboDoTrabalhador.Resolver("7825-15", "7825-10"));
+        Assert.Equal("7825-10", AAHBRANT.SST.Application.Cbo.CboDoTrabalhador.Resolver(null, "7825-10"));
+        Assert.Null(AAHBRANT.SST.Application.Cbo.CboDoTrabalhador.Resolver("", null));
     }
 
     [Fact]

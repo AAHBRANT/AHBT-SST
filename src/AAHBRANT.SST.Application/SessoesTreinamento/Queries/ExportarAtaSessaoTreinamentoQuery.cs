@@ -45,7 +45,7 @@ public class ExportarAtaSessaoTreinamentoQueryHandler : IRequestHandler<Exportar
                 p.Trabalhador!.Nome,
                 p.Trabalhador.Matricula,
                 p.Trabalhador.Funcao != null ? p.Trabalhador.Funcao.Nome : null,
-                p.Trabalhador.Funcao != null ? p.Trabalhador.Funcao.CboCodigo : null,
+                p.Trabalhador.CboCodigo != null && p.Trabalhador.CboCodigo != "" ? p.Trabalhador.CboCodigo : p.Trabalhador.Funcao != null ? p.Trabalhador.Funcao.CboCodigo : null,
                 p.Trabalhador.TermoAceiteAssinaturaEletronicaEm,
                 p.Trabalhador.ConsentimentoBiometriaEm,
                 p.PresencaConfirmadaEm,

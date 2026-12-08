@@ -3684,6 +3684,21 @@ public static class NovidadesSeeder
                     "A ação aparecia como concluída sem mostrar qual inspeção ou DDS a resolveu.",
                     "Na linha da ação, use Selecionar inspeção ou Selecionar DDS: só entram documentos finalizados e assinados da obra. A linha mostra o documento com o botão Abrir, e o PDF da ocorrência traz cada um completo como anexo."),
             }),
+        new(
+            Versao: "5.216.0",
+            Titulo: "Funções padrão do PGR e CBO de cada colaborador",
+            DataPublicacao: new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "CBO de cada colaborador ao lado da função",
+                    "A mesma função aparecia com nomes diferentes em cada obra (vários tipos de Motorista), e o CBO era um só por função.",
+                    "A função agora tem um nome só em todas as obras, como Motorista. O CBO do cargo de cada pessoa vem do G-RH, aparece numa etiqueta no perfil e na lista de colaboradores e sai na OS, na Ficha de EPI, no certificado e na ata."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Só funções do PGR nas obras com PGR",
+                    "A sincronização com o G-RH criava funções novas quando o cargo não existia no PGR.",
+                    "Nas obras com PGR, o cargo do G-RH entra pelo nome padrão da função. Se o cargo não existir no PGR, nenhuma função é criada: quem já está cadastrado mantém a função atual, e quem é novo só entra depois que o RH ajustar o cargo."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

@@ -891,13 +891,17 @@ public class AprovarGeracaoPgrCommandHandler : IRequestHandler<AprovarGeracaoPgr
                 if (cbo is not null) porId.CboCodigo = cbo;
                 return porId;
             }
-            var chave = FuncaoSstClassifier.Normalizar(f.Nome);
+            // Nome padrão em todas as obras (08/12/2026): "Motorista Operador de Munck" vira "Motorista". Variação
+            // não troca o CBO da função padrão — o CBO de cada pessoa vem do G-RH.
+            var nomePadrao = FuncaoPadrao.Nome(f.Nome);
+            var variacao = FuncaoPadrao.EhVariacao(f.Nome);
+            var chave = FuncaoSstClassifier.Normalizar(nomePadrao);
             if (funcoesPorNome.TryGetValue(chave, out var existente))
             {
-                if (cbo is not null) existente.CboCodigo = cbo;
+                if (cbo is not null && (!variacao || string.IsNullOrWhiteSpace(existente.CboCodigo))) existente.CboCodigo = cbo;
                 return existente;
             }
-            var nova = new Funcao { Nome = f.Nome.Trim(), CboCodigo = cbo };
+            var nova = new Funcao { Nome = nomePadrao, CboCodigo = cbo };
             _db.Funcoes.Add(nova);
             funcoesPorNome[chave] = nova;
             return nova;
@@ -926,7 +930,16 @@ public class AprovarGeracaoPgrCommandHandler : IRequestHandler<AprovarGeracaoPgr
             {
                 var funcaoDoGhe = Resolver(f);
                 funcoesDaGeracao[FuncaoSstClassifier.Normalizar(f.Nome)] = funcaoDoGhe;
-                ghe.Funcoes.Add(new GheFuncao { Funcao = funcaoDoGhe, DescricaoAtividades = f.Descricao?.Trim() });
+                // O tipo real da variação fica na descrição do GHE ("Motorista Operador de Munck: Opera o guindauto...").
+                var descricao = FuncaoPadrao.EhVariacao(f.Nome) && !string.IsNullOrWhiteSpace(f.Descricao)
+                    ? $"{f.Nome.Trim()}: {f.Descricao.Trim()}" : f.Descricao?.Trim();
+                if (ghe.Funcoes.FirstOrDefault(x => x.Funcao == funcaoDoGhe) is { } jaNoGhe)
+                {
+                    // Duas variações no mesmo GHE (ex.: basculante e munck) viram uma linha só, com as duas descrições.
+                    if (!string.IsNullOrWhiteSpace(descricao)) jaNoGhe.DescricaoAtividades = string.Join(" ", new[] { jaNoGhe.DescricaoAtividades, descricao }.Where(d => !string.IsNullOrWhiteSpace(d)));
+                    continue;
+                }
+                ghe.Funcoes.Add(new GheFuncao { Funcao = funcaoDoGhe, DescricaoAtividades = descricao });
             }
 
             foreach (var a in gg.Atividades)

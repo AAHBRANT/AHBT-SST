@@ -1,3 +1,4 @@
+import { EtiquetaCbo } from '../../components/pessoas/EtiquetaCbo';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Avatar,
@@ -152,6 +153,7 @@ export function FichaTrabalhadorLateral({
           </h1>
           <div className={tipo.corpo} style={{ color: designTokens.colorNeutralMedium }}>
             {perfil.funcaoNome}
+            <EtiquetaCbo cbo={perfil.cbo} prefixo />
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', marginTop: tokensUi.espaco.sm }}>
             <StatusChip tom={tomAptidao[perfil.statusAptidao] ?? 'neutro'}>{perfil.statusAptidao}</StatusChip>

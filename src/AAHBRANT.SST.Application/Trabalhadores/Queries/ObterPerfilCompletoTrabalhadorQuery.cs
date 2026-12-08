@@ -44,7 +44,9 @@ public record PerfilCompletoTrabalhadorDto(
     Guid? EmpresaId,
     string? EmpresaRazaoSocial,
     Guid? ContratoId,
-    string? NumeroContrato);
+    string? NumeroContrato,
+    // CBO do colaborador (G-RH) ou, se vazio, o da função (08/12/2026).
+    string? Cbo = null);
 
 public record FrequenciaTrocaEpiDto(Guid CatalogoEpiId, string CatalogoEpiNome, int QuantidadeTrocas);
 
@@ -121,6 +123,7 @@ public class ObterPerfilCompletoTrabalhadorQueryHandler : IRequestHandler<ObterP
                 t.Matricula,
                 t.Cpf,
                 t.Rg,
+                t.CboCodigo,
                 t.ObraId,
                 t.FuncaoId,
                 t.Vinculo,
@@ -139,10 +142,12 @@ public class ObterPerfilCompletoTrabalhadorQueryHandler : IRequestHandler<ObterP
             .Where(o => o.Id == trabalhador.ObraId)
             .Select(o => new { o.Nome, o.LogoConteudo })
             .FirstOrDefaultAsync(ct);
-        var funcaoNome = await _db.Funcoes.IgnoreQueryFilters()
+        var funcaoDados = await _db.Funcoes.IgnoreQueryFilters()
             .Where(f => f.Id == trabalhador.FuncaoId)
-            .Select(f => f.Nome)
+            .Select(f => new { f.Nome, f.CboCodigo })
             .FirstOrDefaultAsync(ct);
+        var funcaoNome = funcaoDados?.Nome;
+        var cbo = AAHBRANT.SST.Application.Cbo.CboDoTrabalhador.Resolver(trabalhador.CboCodigo, funcaoDados?.CboCodigo);
 
         // Empresa/Contrato só existem para Terceirizado — mesmo motivo do IgnoreQueryFilters() acima
         // para Obra/Funcao: a empresa/contrato pode ter sido inativada depois, o perfil ainda deve abrir.
@@ -345,6 +350,7 @@ public class ObterPerfilCompletoTrabalhadorQueryHandler : IRequestHandler<ObterP
             trabalhador.EmpresaId,
             empresaRazaoSocial,
             trabalhador.ContratoId,
-            numeroContrato);
+            numeroContrato,
+            cbo);
     }
 }

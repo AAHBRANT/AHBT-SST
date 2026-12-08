@@ -1,3 +1,4 @@
+import { EtiquetaCbo } from '../../components/pessoas/EtiquetaCbo';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -516,6 +517,7 @@ export function TrabalhadoresTab({
               <Legenda>
                 {t.matricula ? `Mat. ${t.matricula} · ` : ''}
                 {nomeFuncao(t.funcaoId)}
+                <EtiquetaCbo cbo={t.cboCodigo} />
               </Legenda>
               {telaEstreita && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>

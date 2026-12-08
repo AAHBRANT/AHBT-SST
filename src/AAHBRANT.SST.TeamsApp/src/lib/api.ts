@@ -172,6 +172,8 @@ export interface Trabalhador {
   setorId?: string | null;
   equipeId?: string | null;
   funcaoId: string;
+  /** CBO do cargo no G-RH (08/12/2026). */
+  cboCodigo?: string | null;
   nome: string;
   matricula: string | null;
   cpf: string;
@@ -5106,6 +5108,8 @@ export interface PerfilCompletoTrabalhador {
   obraNome: string;
   funcaoId: string;
   funcaoNome: string;
+  /** CBO da pessoa (G-RH) ou, sem ele, o da função. */
+  cbo?: string | null;
   vinculo: number;
   dataAdmissao: string;
   temFoto: boolean;
