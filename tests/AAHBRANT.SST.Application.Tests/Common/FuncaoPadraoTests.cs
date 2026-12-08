@@ -12,6 +12,8 @@ public class FuncaoPadraoTests
     [InlineData("Greidista / Nivelador", "Greidista")]
     [InlineData("Auxiliar Administrativo", "Auxiliar Administrativo de Obras")]
     [InlineData("Montador e Desmontador de Andaimes", "Montador De Andaimes")]
+    [InlineData("Op. De Maquina Nivel 3", "Operador De Maquina Nivel 3")]
+    [InlineData("Operador De Maquina Nivel 3", "Operador De Maquina Nivel 3")]
     [InlineData("Pedreiro", "Pedreiro")]
     [InlineData("Motoristas Externos", "Motoristas Externos")]
     public void Nome_DevolveOPadrao(string entrada, string esperado) => Assert.Equal(esperado, FuncaoPadrao.Nome(entrada));

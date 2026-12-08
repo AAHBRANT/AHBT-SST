@@ -17,6 +17,9 @@ public static class FuncaoPadrao
     {
         var chave = FuncaoSstClassifier.Normalizar(nome);
         if (chave == "motorista" || chave.StartsWith("motorista ")) return "Motorista";
+        // "Op. De Maquina Nivel 3" → "Operador De Maquina Nivel 3" (CBO 7151-25, decidido em 08/12/2026).
+        foreach (var abrev in new[] { "op. de maquina ", "op de maquina " })
+            if (chave.StartsWith(abrev)) return "Operador De Maquina " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(chave[abrev.Length..]);
         return Variacoes.TryGetValue(chave, out var padrao) ? padrao : nome.Trim();
     }
 
