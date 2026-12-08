@@ -38,6 +38,58 @@ public class SincronizarColaboradorGrhCommandHandlerTests
         TamanhoCalcadoEpi: "41");
 
     [Fact]
+    public async Task Trava_ObraComPgr_CargoForaDoPgr_TrabalhadorNovoNaoEntraENaoCriaFuncao()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Codigo = "OBRA-1", Nome = "Ponte Rio Cuiá" };
+        db.Obras.Add(obra);
+        db.Ghes.Add(new Ghe { ObraId = obra.Id, Numero = 1, Setor = "Estrutura" });
+        await db.SaveChangesAsync();
+
+        var handler = new SincronizarColaboradorGrhCommandHandler(db, CpfHash);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Porteiro"), default));
+        Assert.False(await db.Funcoes.AnyAsync(f => f.Nome == "Porteiro"));
+    }
+
+    [Fact]
+    public async Task Trava_ObraComPgr_CargoForaDoPgr_TrabalhadorExistenteMantemFuncao()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Codigo = "OBRA-1", Nome = "Ponte Rio Cuiá" };
+        var pedreiro = new Funcao { Nome = "Pedreiro" };
+        db.Obras.Add(obra);
+        db.Funcoes.Add(pedreiro);
+        db.Ghes.Add(new Ghe { ObraId = obra.Id, Numero = 1, Setor = "Estrutura" });
+        await db.SaveChangesAsync();
+        var handler = new SincronizarColaboradorGrhCommandHandler(db, CpfHash);
+        var id = await handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Pedreiro"), default);
+
+        await handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Porteiro"), default);
+
+        var t = await db.Trabalhadores.SingleAsync(x => x.Id == id);
+        Assert.Equal(pedreiro.Id, t.FuncaoId);
+        Assert.False(await db.Funcoes.AnyAsync(f => f.Nome == "Porteiro"));
+    }
+
+    [Fact]
+    public async Task CargoVariacao_UsaFuncaoPadrao()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Codigo = "OBRA-1", Nome = "Ponte Rio Cuiá" };
+        var motorista = new Funcao { Nome = "Motorista" };
+        db.Obras.Add(obra);
+        db.Funcoes.Add(motorista);
+        db.Ghes.Add(new Ghe { ObraId = obra.Id, Numero = 1, Setor = "Estrutura" });
+        await db.SaveChangesAsync();
+
+        var handler = new SincronizarColaboradorGrhCommandHandler(db, CpfHash);
+        var id = await handler.Handle(Comando("38062559890", "Fulano", "Ponte Rio Cuiá", "Motorista De Caminhão Basculante"), default);
+
+        Assert.Equal(motorista.Id, (await db.Trabalhadores.SingleAsync(x => x.Id == id)).FuncaoId);
+    }
+
+    [Fact]
     public async Task Handle_TrabalhadorNovo_CriaComObraEFuncaoExistentes()
     {
         var db = DbContextFactory.Criar();

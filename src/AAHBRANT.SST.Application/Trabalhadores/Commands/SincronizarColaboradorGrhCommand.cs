@@ -135,16 +135,6 @@ public class SincronizarColaboradorGrhCommandHandler : IRequestHandler<Sincroniz
             return trabalhador.Id;
         }
 
-        var funcao = await _db.Funcoes.FirstOrDefaultAsync(f => f.Nome == request.CargoNome, ct);
-        // O CBO da função não vem do RH: a fonte é a tabela oficial da CBO, escolhida no PGR (decisão do usuário,
-        // 29/10/2026). O CargoCboCodigo vai para o colaborador (08/12/2026): a função é padrão ("Motorista") e o
-        // CBO de cada pessoa diz o tipo real.
-        if (funcao is null)
-        {
-            funcao = new Funcao { Nome = request.CargoNome };
-            _db.Funcoes.Add(funcao);
-        }
-
         // Incidente real (22/09): o G-RH manda o nome da obra com acentuação normal ("Consórcio
         // Ponte Rio Cuiá"), mas o cadastro correspondente no SST foi digitado sem acento e em
         // caixa alta ("CONSORCIO PONTE RIO CUIA") — comparação por igualdade exata nunca batia,
@@ -156,6 +146,33 @@ public class SincronizarColaboradorGrhCommandHandler : IRequestHandler<Sincroniz
             var nomeNormalizado = NormalizarNomeObra(request.ObraNome);
             var todasObras = await _db.Obras.ToListAsync(ct);
             obra = todasObras.FirstOrDefault(o => NormalizarNomeObra(o.Nome) == nomeNormalizado);
+        }
+
+        // Cargo do G-RH vira o nome padrão do PGR ("Motorista De Caminhão Basculante" → "Motorista").
+        var nomePadrao = FuncaoPadrao.Nome(request.CargoNome);
+        var funcao = await _db.Funcoes.FirstOrDefaultAsync(f => f.Nome == nomePadrao, ct)
+            ?? await _db.Funcoes.FirstOrDefaultAsync(f => f.Nome == request.CargoNome, ct);
+        // O CBO da função não vem do RH: a fonte é a tabela oficial da CBO, escolhida no PGR (decisão do usuário,
+        // 29/10/2026). O CargoCboCodigo vai para o colaborador (08/12/2026): a função é padrão ("Motorista") e o
+        // CBO de cada pessoa diz o tipo real.
+        if (funcao is null)
+        {
+            // Trava (08/12/2026, regra do usuário): em obra com PGR só valem as funções do PGR. O sync não cria
+            // função nova: quem já existe mantém a função atual; quem é novo não entra até o RH ajustar o cargo.
+            var obraTemPgr = obra is not null && await _db.Ghes.AnyAsync(g => g.ObraId == obra.Id, ct);
+            if (obraTemPgr)
+            {
+                if (trabalhador is null)
+                    throw new InvalidOperationException(
+                        $"Cargo '{request.CargoNome}' não existe no PGR da obra '{obra!.Nome}' — o RH precisa ajustar o cargo de '{request.Nome}' no G-RH para uma função do PGR.");
+                _logger.LogWarning("G-RH: cargo '{Cargo}' fora do PGR da obra {ObraId}; trabalhador {TrabalhadorId} mantém a função atual.",
+                    request.CargoNome, obra!.Id, trabalhador.Id);
+            }
+            else
+            {
+                funcao = new Funcao { Nome = request.CargoNome };
+                _db.Funcoes.Add(funcao);
+            }
         }
 
         var obraAnteriorId = trabalhador?.ObraId;
@@ -171,7 +188,7 @@ public class SincronizarColaboradorGrhCommandHandler : IRequestHandler<Sincroniz
             trabalhador = new Trabalhador
             {
                 ObraId = obra.Id,
-                FuncaoId = funcao.Id,
+                FuncaoId = funcao!.Id,
                 Nome = request.Nome,
                 Matricula = request.Matricula,
                 Cpf = request.Cpf,
@@ -183,7 +200,7 @@ public class SincronizarColaboradorGrhCommandHandler : IRequestHandler<Sincroniz
         else
         {
             trabalhador.Ativo = true; // reativa se veio de um soft-delete local
-            trabalhador.FuncaoId = funcao.Id;
+            if (funcao is not null) trabalhador.FuncaoId = funcao.Id;
             trabalhador.Nome = request.Nome;
             trabalhador.Matricula = request.Matricula;
             trabalhador.DataAdmissao = request.DataAdmissao;
