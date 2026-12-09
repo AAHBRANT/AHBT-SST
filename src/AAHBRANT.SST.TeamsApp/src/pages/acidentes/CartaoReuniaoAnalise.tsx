@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Button,
   Campo,
@@ -57,9 +57,11 @@ export interface CartaoReuniaoAnaliseProps {
   aoAtualizar: () => Promise<void>;
   // Registro de ocorrência (fora da obra): a reunião não é exigida para finalizar.
   opcional?: boolean;
+  // Muda de valor quando a tela pede para abrir o agendamento (nova ação "Como comprovar: Reunião").
+  pedidoAgendar?: number;
 }
 
-export function CartaoReuniaoAnalise({ acidenteId, reuniao, usuarios, somenteLeitura, aoAtualizar, opcional = false }: CartaoReuniaoAnaliseProps) {
+export function CartaoReuniaoAnalise({ acidenteId, reuniao, usuarios, somenteLeitura, aoAtualizar, opcional = false, pedidoAgendar = 0 }: CartaoReuniaoAnaliseProps) {
   const [modo, setModo] = useState<Modo>('ver');
   const [data, setData] = useState('');
   const [hora, setHora] = useState('');
@@ -92,6 +94,11 @@ export function CartaoReuniaoAnalise({ acidenteId, reuniao, usuarios, somenteLei
     setErro(null);
     setModo('agendar');
   }
+
+  useEffect(() => {
+    if (pedidoAgendar > 0 && !reuniao && !somenteLeitura) abrirAgendar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedidoAgendar]);
 
   function abrirRemarcar() {
     if (!reuniao) return;
