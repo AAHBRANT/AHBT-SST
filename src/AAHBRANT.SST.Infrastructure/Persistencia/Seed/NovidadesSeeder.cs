@@ -3736,6 +3736,17 @@ public static class NovidadesSeeder
                     "O ícone do app era só o colete, diferente dos outros sistemas da AAHBRANT.",
                     "Agora o G-SST usa o A da AAHBRANT em dourado sobre fundo verde, com o colete refletivo no selo, no mesmo padrão do G-QUALI e do Comunicados. Vale na aba do navegador, no atalho do celular e no WhatsApp oficial."),
             }),
+        new(
+            Versao: "5.220.0",
+            Titulo: "Revisar registro da ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Revisão do texto antes da assinatura",
+                    "A descrição e a conclusão da ocorrência não podiam ser corrigidas pela tela, e uma alteração não deixava registro do texto anterior.",
+                    "O administrador tem o botão Revisar registro enquanto a ocorrência não estiver assinada. O motivo é obrigatório e o histórico mostra o texto antes e depois. Depois de assinada, a ocorrência não pode mais ser alterada."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
