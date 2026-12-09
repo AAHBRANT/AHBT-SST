@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prazo da CAT — mockup 09/12/2026</title>
+<style>
+  :root{--txt:#1d1d1f;--sub:#6b6b73;--linha:#e9e7ee;--fundo:#f6f5f2;--verde:#16a34a;--verde-t:#15803d;--verde-bg:#e7f5ed;--lar:#b45309;--lar-bg:#fdf1e3;--verm:#b42318;--verm-bg:#fdecea;--vinho:#670000;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Roboto,"Segoe UI",sans-serif;background:var(--fundo);color:var(--txt);padding:32px}
+  h1{font-size:20px;margin:0 0 4px} .intro{color:var(--sub);font-size:13px;margin:0 0 24px}
+  .sec{font:600 11px Roboto;text-transform:uppercase;letter-spacing:.6px;color:var(--sub);margin:28px 0 12px}
+  .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.04);overflow:hidden}
+  .estado{font:600 11px Roboto;color:var(--sub);padding:10px 18px;border-bottom:1px solid var(--linha);background:#fbfaf8}
+  .cat{padding:18px}
+  .topo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .topo h3{margin:0;font-size:15px}
+  .topo .s{font-size:12px;color:var(--sub)}
+  .chip{font:600 11px Roboto;padding:4px 10px;border-radius:99px;margin-left:auto;white-space:nowrap}
+  .chip.lar{background:var(--lar-bg);color:var(--lar)} .chip.verm{background:var(--verm-bg);color:var(--verm)} .chip.ok{background:var(--verde-bg);color:var(--verde-t)}
+  .contagem{border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .contagem.lar{background:var(--lar-bg)} .contagem.verm{background:var(--verm-bg)} .contagem.ok{background:var(--verde-bg)}
+  .num{font:700 30px Roboto;line-height:1;min-width:58px;text-align:center}
+  .lar .num{color:var(--lar)} .verm .num{color:var(--verm)} .ok .num{color:var(--verde-t);font-size:22px}
+  .num small{display:block;font-size:11px;font-weight:600;margin-top:4px}
+  .contagem .t{font-size:13px;font-weight:600} .contagem .d{font-size:12px;color:#4a4a50;margin-top:2px;line-height:1.4}
+  dl{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin:0 0 16px;font-size:13px}
+  dt{color:var(--sub)} dd{margin:0;font-weight:600}
+  .regra{font-size:11.5px;color:var(--sub);background:#f7f6f3;border-radius:8px;padding:8px 10px;margin-bottom:14px;line-height:1.45}
+  .bts{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{font:600 13px/16px 'Montserrat','Segoe UI',sans-serif;min-height:34px;padding:0 14px;border-radius:999px;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn.primary{background:#16a34a;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 14px -6px rgba(22,163,74,.55)}
+  .btn.secondary{background:#fff;border-color:#c9c3c8;color:#242424}
+  .btn.subtle{background:transparent;color:var(--verde-t)}
+  /* modal */
+  .modal{max-width:520px;background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.15);padding:22px}
+  .modal h3{margin:0 0 4px;font-size:17px} .modal p{margin:0 0 16px;font-size:13px;color:var(--sub)}
+  .campo{margin-bottom:12px} .campo label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+  .campo input{width:100%;height:36px;border:1px solid #d1d1d1;border-radius:8px;padding:0 10px;font:14px Roboto}
+  .anexo{border:1.5px dashed #c9c3c8;border-radius:10px;padding:14px;text-align:center;font-size:12.5px;color:var(--sub)}
+  .rodape{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  /* lista e alerta */
+  .dupla{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font:600 11px Roboto;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);text-align:left;padding:10px 14px;border-bottom:1px solid var(--linha)}
+  td{padding:12px 14px;border-bottom:1px solid var(--linha)}
+  tr:last-child td{border-bottom:0}
+  .alerta{padding:16px 18px;display:flex;gap:12px}
+  .alerta .ic{width:36px;height:36px;border-radius:50%;background:var(--verm-bg);color:var(--verm);display:grid;place-items:center;font-weight:700;flex:none}
+  .alerta .t{font-size:14px;font-weight:700} .alerta .d{font-size:12.5px;color:#4a4a50;line-height:1.5;margin:4px 0 10px}
+  .alerta .q{font-size:11px;color:var(--sub);margin-bottom:10px}
+  @media (max-width:980px){.grade,.dupla{grid-template-columns:1fr}body{padding:16px}}
+  .nota{font-size:12px;color:var(--sub);margin-top:28px;line-height:1.6;max-width:900px}
+</style>
+</head>
+<body>
+<h1>Prazo da CAT — Comunicação de Acidente de Trabalho</h1>
+<p class="intro">Mockup · 09/12/2026 · Ocorrência fictícia OC-2026-0042 · Acidente com Gabriel Gonçalves de Lima em 08/12/2026 (segunda-feira)</p>
+
+<div class="sec">1 · Bloco "CAT" no detalhe da ocorrência — 3 situações</div>
+<div class="grade">
+  <!-- Pendente -->
+  <div class="card"><div class="estado">A · Aguardando emissão (dentro do prazo)</div><div class="cat">
+    <div class="topo"><div><h3>CAT</h3><div class="s">Comunicação de Acidente de Trabalho</div></div><span class="chip lar">Aguardando emissão</span></div>
+    <div class="contagem lar"><div class="num">1<small>dia</small></div><div><div class="t">Emitir até 09/12/2026 (terça)</div><div class="d">Faltam 7 h para o fim do prazo.</div></div></div>
+    <dl><dt>Acidente em</dt><dd>08/12/2026 às 14:20</dd><dt>Acidentado</dt><dd>Gabriel Gonçalves de Lima</dd><dt>Responsável</dt><dd>Técnico de Segurança da obra</dd></dl>
+    <div class="regra">Regra: até o 1º dia útil após o acidente. Em caso de óbito, imediatamente.</div>
+    <div class="bts"><button class="btn primary">Registrar CAT emitida</button><button class="btn subtle">Abrir CAT web (INSS) ↗</button></div>
+  </div></div>
+
+  <!-- Prazo encerrado -->
+  <div class="card"><div class="estado">B · Prazo encerrado sem CAT</div><div class="cat">
+    <div class="topo"><div><h3>CAT</h3><div class="s">Comunicação de Acidente de Trabalho</div></div><span class="chip verm">Prazo encerrado</span></div>
+    <div class="contagem verm"><div class="num">6<small>dias de atraso</small></div><div><div class="t">Prazo terminou em 03/12/2026</div><div class="d">Emita a CAT o quanto antes e registre o motivo do atraso.</div></div></div>
+    <dl><dt>Acidente em</dt><dd>02/12/2026 às 09:40</dd><dt>Acidentado</dt><dd>Funcionário da OC-2026-0039</dd><dt>Avisados</dt><dd>Técnico, coordenação SST</dd></dl>
+    <div class="regra">A ocorrência não pode ser encerrada enquanto a CAT não for registrada.</div>
+    <div class="bts"><button class="btn primary">Registrar CAT emitida</button><button class="btn subtle">Abrir CAT web (INSS) ↗</button></div>
+  </div></div>
+
+  <!-- Emitida -->
+  <div class="card"><div class="estado">C · CAT emitida</div><div class="cat">
+    <div class="topo"><div><h3>CAT</h3><div class="s">Comunicação de Acidente de Trabalho</div></div><span class="chip ok">Emitida no prazo</span></div>
+    <div class="contagem ok"><div class="num">✓</div><div><div class="t">Emitida em 09/12/2026 às 10:12</div><div class="d">Dentro do prazo (até 09/12/2026).</div></div></div>
+    <dl><dt>Número da CAT</dt><dd>2026.123.456-7/01</dd><dt>Tipo</dt><dd>Inicial</dd><dt>Emitida por</dt><dd>Gabriel Gonçalves de Lima</dd><dt>Comprovante</dt><dd style="color:var(--verde-t)">CAT-OC-2026-0042.pdf</dd></dl>
+    <div class="bts"><button class="btn secondary">Ver comprovante</button><button class="btn subtle">Corrigir dados</button></div>
+  </div></div>
+</div>
+
+<div class="sec">2 · Janela "Registrar CAT emitida"</div>
+<div class="modal">
+  <h3>Registrar CAT emitida</h3>
+  <p>Informe os dados da CAT feita no site do INSS e anexe o comprovante.</p>
+  <div class="campo"><label>Número da CAT *</label><input value="2026.123.456-7/01"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div class="campo"><label>Data e hora da emissão *</label><input value="09/12/2026 10:12"></div>
+    <div class="campo"><label>Tipo *</label><input value="Inicial"></div>
+  </div>
+  <div class="anexo">📎 Arraste o PDF do comprovante ou <b style="color:var(--verde-t)">clique para escolher</b> *</div>
+  <div class="campo" style="margin-top:12px"><label>Motivo do atraso (só aparece se o prazo já terminou)</label><input placeholder="Ex.: acidentado atendido em hospital sem retorno até…"></div>
+  <div class="rodape"><button class="btn secondary">Cancelar</button><button class="btn primary">Salvar CAT</button></div>
+</div>
+
+<div class="sec">3 · Lista de ocorrências e aviso automático</div>
+<div class="dupla">
+  <div class="card"><table>
+    <thead><tr><th>Ocorrência</th><th>Tipo</th><th>Data</th><th>CAT</th></tr></thead>
+    <tbody>
+      <tr><td><b>OC-2026-0042</b></td><td>Acidente</td><td>08/12/2026</td><td><span class="chip lar" style="margin:0">Emitir até 09/12</span></td></tr>
+      <tr><td><b>OC-2026-0039</b></td><td>Acidente</td><td>02/12/2026</td><td><span class="chip verm" style="margin:0">Prazo encerrado</span></td></tr>
+      <tr><td><b>OC-2026-0035</b></td><td>Acidente</td><td>21/11/2026</td><td><span class="chip ok" style="margin:0">Emitida</span></td></tr>
+      <tr><td><b>OC-2026-0034</b></td><td>Quase-acidente</td><td>19/11/2026</td><td style="color:var(--sub)">Não se aplica</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card"><div class="alerta"><div class="ic">!</div><div>
+    <div class="q">Aviso do Motor de Alertas · Teams e e-mail</div>
+    <div class="t">CAT pendente — OC-2026-0042</div>
+    <div class="d">Acidente com Gabriel Gonçalves de Lima em 08/12. A CAT deve ser emitida até hoje, 09/12/2026. Ainda não há número registrado.</div>
+    <div class="bts"><button class="btn primary">Abrir ocorrência</button></div>
+    <div class="q" style="margin-top:10px">Envia: ao registrar o acidente · 4 h antes do fim do prazo · no dia seguinte (com coordenação em cópia)</div>
+  </div></div></div>
+</div>
+
+<p class="nota"><b>Quando a CAT é exigida:</b> ocorrência do tipo Acidente com funcionário envolvido, com ou sem afastamento. Quase-acidente, registro de ocorrência e acidente só com pessoa externa mostram "Não se aplica".<br>
+<b>Validar com jurídico/SESMT:</b> regra do prazo (Lei 8.213/91, art. 22: 1º dia útil seguinte; óbito, imediato), feriados considerados no cálculo e se o envio pelo eSocial (S-2210) substitui o registro manual.</p>
+</body>
+</html>

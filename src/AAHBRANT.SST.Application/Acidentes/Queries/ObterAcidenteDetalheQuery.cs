@@ -70,6 +70,7 @@ public class ObterAcidenteDetalheQueryHandler : IRequestHandler<ObterAcidenteDet
         var providenciasJson = await _db.Acidentes.Where(a => a.Id == request.Id)
             .Select(a => a.ProvidenciasObitoJson).FirstOrDefaultAsync(ct);
         acidente.ProvidenciasObito = ProvidenciasObitoAcidente.Ler(providenciasJson);
+        await PrazoCatAcidente.PreencherAsync(_db, new[] { acidente }, ct);
 
         // Recupera conclusões automáticas que ainda não rodaram (ex.: entrega de EPI assinada, que não
         // tem gancho próprio) — idempotente; só grava quando há o que concluir.

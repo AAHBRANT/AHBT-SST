@@ -327,6 +327,41 @@ public class AcidentesController : ControllerBase
         await _mediator.Send(new RemoverFotoAcidenteCommand(fotoId), ct);
         return NoContent();
     }
+
+    // Prazo da CAT (09/12/2026): registra a CAT emitida no INSS com o comprovante em PDF.
+    [Authorize(Policy = "acidente:editar")]
+    [HttpPost("{id:guid}/cat")]
+    [RequestSizeLimit(6_000_000)]
+    public async Task<IActionResult> RegistrarCat(Guid id, [FromForm] RegistrarCatBody body, CancellationToken ct)
+    {
+        byte[]? conteudo = null;
+        if (body.Comprovante is { Length: > 0 })
+        {
+            await using var stream = new MemoryStream();
+            await body.Comprovante.CopyToAsync(stream, ct);
+            conteudo = stream.ToArray();
+        }
+        await _mediator.Send(new RegistrarCatCommand(id, body.NumeroCat, body.DataEmissao, body.Tipo, body.MotivoAtraso,
+            conteudo, body.Comprovante?.ContentType, body.Comprovante?.FileName), ct);
+        return NoContent();
+    }
+
+    [Authorize(Policy = "acidente:ver")]
+    [HttpGet("{id:guid}/cat/comprovante")]
+    public async Task<IActionResult> ObterComprovanteCat(Guid id, CancellationToken ct)
+    {
+        var comprovante = await _mediator.Send(new ObterComprovanteCatQuery(id), ct);
+        return comprovante is null ? NotFound() : File(comprovante.Conteudo, comprovante.ContentType, comprovante.NomeArquivo);
+    }
+}
+
+public class RegistrarCatBody
+{
+    public string NumeroCat { get; set; } = string.Empty;
+    public DateTime DataEmissao { get; set; }
+    public TipoCat Tipo { get; set; } = TipoCat.Inicial;
+    public string? MotivoAtraso { get; set; }
+    public IFormFile? Comprovante { get; set; }
 }
 
 public class AnexarFotoAcidenteBody

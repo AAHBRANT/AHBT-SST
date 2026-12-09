@@ -82,6 +82,7 @@ public class ListarAcidentesQueryHandler : IRequestHandler<ListarAcidentesQuery,
             a.Testemunhas = testemunhas.GetValueOrDefault(a.Id) ?? new();
             a.PessoasExternas = pessoasExternas.GetValueOrDefault(a.Id) ?? new();
         }
+        await PrazoCatAcidente.PreencherAsync(_db, lista, ct);
         return lista;
     }
 }

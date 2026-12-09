@@ -3714,6 +3714,21 @@ public static class NovidadesSeeder
                     "O relatório da ocorrência era baixado e encaminhado por fora do sistema.",
                     "Na ocorrência concluída, o botão Enviar ocorrência mostra a prévia com os contatos da obra já marcados e manda o PDF por e-mail. O histórico de envios fica registrado. O envio por WhatsApp chega em breve."),
             }),
+        new(
+            Versao: "5.218.0",
+            Titulo: "Prazo da CAT na ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Prazo da CAT com contagem e aviso",
+                    "A CAT era só um campo de texto, sem prazo nem aviso.",
+                    "No acidente com funcionário, o bloco CAT mostra até quando emitir e quantos dias faltam. O Motor de Alertas avisa enquanto a CAT não for registrada, e a lista de ocorrências ganhou a coluna CAT."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Registrar CAT emitida com comprovante",
+                    "Não havia onde guardar a data de emissão nem o comprovante da CAT.",
+                    "Use Registrar CAT emitida para informar número, data, tipo e o PDF do comprovante. Se o prazo já passou, o motivo do atraso é pedido. A investigação só é finalizada depois da CAT registrada."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
