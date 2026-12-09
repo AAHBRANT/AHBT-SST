@@ -38,6 +38,7 @@ import { AcoesPlanoLista } from './AcoesPlanoLista';
 import { CartaoReuniaoAnalise } from './CartaoReuniaoAnalise';
 import { BotaoEnviarOcorrencia } from './BotaoEnviarOcorrencia';
 import { BlocoCat } from './BlocoCat';
+import { AvisoRevisaoRegistro, RevisarRegistroOcorrencia, useHistoricoRegistro } from './RevisarRegistroOcorrencia';
 import { SeletorEvidenciaAcao } from './SeletorEvidenciaAcao';
 import { LembreteProvidenciasObito } from './BlocoPessoasExternas';
 import { formatarCpf } from '../../lib/cpf';
@@ -104,6 +105,8 @@ const tomPorResultadoPessoaExterna: Record<number, Tom> = {
 // AprDetalhePage.tsx/PgrDetalhePage.tsx/InspecaoDetalhePage.tsx).
 export function AcidenteDetalhePage() {
   const { id } = useParams<{ id: string }>();
+  const historicoRegistro = useHistoricoRegistro(id ?? '');
+  const [historicoAberto, setHistoricoAberto] = useState(false);
   const navigate = useNavigate();
   const [documentoAssinatura, setDocumentoAssinatura] = useState<DocumentoAssinatura | null>(null);
   const [fotoUrls, setFotoUrls] = useState<Record<string, string>>({});
@@ -608,6 +611,16 @@ export function AcidenteDetalhePage() {
               PDF
             </BotaoAcao>
             <BotaoEnviarOcorrencia acidenteId={a.id} concluida={a.status === StatusAcidente.Concluido} aoVerPdf={visualizarPdf} />
+            <RevisarRegistroOcorrencia
+              acidenteId={a.id}
+              descricao={a.descricao}
+              conclusao={a.conclusaoInvestigacao}
+              assinada={Boolean(detalhe.assinaturaTecnicoFeita || detalhe.assinaturaEngenheiroFeita)}
+              historico={historicoRegistro.historico}
+              historicoAberto={historicoAberto}
+              aoAbrirHistorico={setHistoricoAberto}
+              aoSalvar={async () => { await carregar(); await historicoRegistro.recarregar(); }}
+            />
             {dialogoVisualizador}
           </>
         ),
@@ -838,7 +851,8 @@ export function AcidenteDetalhePage() {
           onRemoverFoto={async fotoId => { try { await api.acidentes.removerFoto(fotoId); await carregar(); } catch (e) { setErro(e instanceof Error ? e.message : 'Falha ao remover foto.'); } }}
           onErroValidacao={setErro} />
       </Card>
-      <Text style={{ display: 'block' }}>{a.descricao}</Text>
+      <AvisoRevisaoRegistro historico={historicoRegistro.historico} aoVerHistorico={() => setHistoricoAberto(true)} />
+      <Text style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{a.descricao}</Text>
 
       {(a.tipo === TipoOcorrencia.Acidente || a.tipo === TipoOcorrencia.DoencaOcupacional || Boolean(a.lesao) || regioesCorpo.length > 0) && (
         <Card titulo="Partes do corpo atingidas" subtitulo="Saem no relatório de investigação, junto com a lesão.">

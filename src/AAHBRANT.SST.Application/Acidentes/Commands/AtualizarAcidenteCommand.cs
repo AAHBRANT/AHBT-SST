@@ -80,6 +80,10 @@ public class AtualizarAcidenteCommandHandler : IRequestHandler<AtualizarAcidente
         var acidente = await _db.Acidentes.FirstOrDefaultAsync(a => a.Id == request.Id, ct)
             ?? throw new KeyNotFoundException($"Acidente {request.Id} não encontrado.");
 
+        // Depois de assinada, nunca (09/12/2026). Antes da assinatura a correção de texto vai pelo "Revisar registro".
+        if (await AssinaturaOcorrencia.EstaAssinadaAsync(_db, acidente.Id, ct))
+            throw new InvalidOperationException("A ocorrência já foi assinada e não pode mais ser alterada. Documentos novos entram como anexo.");
+
         if (!await _db.Obras.AnyAsync(o => o.Id == request.ObraId, ct))
             throw new KeyNotFoundException($"Obra {request.ObraId} não encontrada.");
 

@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.AcoesPlano.Commands;
 using AAHBRANT.SST.Application.Acidentes;
 using AAHBRANT.SST.Application.Acidentes.Commands;
@@ -251,6 +252,22 @@ public class AcidentesController : ControllerBase
             body.PessoasExternas, body.Testemunhas), ct);
         return NoContent();
     }
+
+    // "Revisar registro" (09/12/2026): só administrador e só antes da assinatura (o comando recusa depois).
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
+    [HttpPost("{id:guid}/revisar-registro")]
+    public async Task<IActionResult> RevisarRegistro(Guid id, RevisarRegistroAcidenteBody body, CancellationToken ct)
+    {
+        await _mediator.Send(new RevisarRegistroAcidenteCommand(id, body.Descricao, body.ConclusaoInvestigacao, body.Motivo), ct);
+        return NoContent();
+    }
+
+    [Authorize(Policy = "acidente:ver")]
+    [HttpGet("{id:guid}/historico-registro")]
+    public async Task<IActionResult> HistoricoRegistro(Guid id, CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarHistoricoRegistroAcidenteQuery(id), ct));
+
+    public record RevisarRegistroAcidenteBody(string Descricao, string? ConclusaoInvestigacao, string Motivo);
 
     [Authorize(Policy = "acidente:editar")]
     [HttpDelete("{id:guid}")]

@@ -3753,6 +3753,17 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.221.0",
+            Titulo: "Revisar registro da ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Revisão do texto antes da assinatura",
+                    "A descrição e a conclusão da ocorrência não podiam ser corrigidas pela tela, e uma alteração não deixava registro do texto anterior.",
+                    "O administrador tem o botão Revisar registro enquanto a ocorrência não estiver assinada. O motivo é obrigatório e o histórico mostra o texto antes e depois. Depois de assinada, a ocorrência não pode mais ser alterada."),
+            }),
+        new(
+            Versao: "5.222.0",
             Titulo: "Ações do plano mais organizadas",
             DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]

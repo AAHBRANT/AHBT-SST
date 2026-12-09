@@ -4651,6 +4651,17 @@ export interface NovoAcidente {
 
 export type AtualizarAcidentePayload = NovoAcidente;
 
+export interface RevisaoRegistroAcidente {
+  quando: string;
+  acao: string;
+  usuario?: string | null;
+  motivo?: string | null;
+  descricaoAntes?: string | null;
+  descricaoDepois?: string | null;
+  conclusaoAntes?: string | null;
+  conclusaoDepois?: string | null;
+}
+
 export interface AcidenteDetalhe {
   fotos: DdsFotoEvidencia[];
   acidente: Acidente;
@@ -8430,6 +8441,10 @@ export const api = {
     atualizar: (id: string, acidente: AtualizarAcidentePayload) =>
       request<void>(`/api/acidentes/${id}`, { method: 'PUT', body: JSON.stringify(acidente) }),
     excluir: (id: string) => request<void>(`/api/acidentes/${id}`, { method: 'DELETE' }),
+    // "Revisar registro" (09/12/2026): só administrador e só antes da assinatura.
+    revisarRegistro: (id: string, dados: { descricao: string; conclusaoInvestigacao: string | null; motivo: string }) =>
+      request<void>(`/api/acidentes/${id}/revisar-registro`, { method: 'POST', body: JSON.stringify(dados) }),
+    historicoRegistro: (id: string) => request<RevisaoRegistroAcidente[]>(`/api/acidentes/${id}/historico-registro`),
     // conclusaoInvestigacao: obrigatória ao concluir uma ocorrência sem ação do plano (o servidor decide).
     avancarStatus: (id: string, conclusaoInvestigacao?: string | null) =>
       request<void>(`/api/acidentes/${id}/avancar-status`, {
