@@ -3699,6 +3699,21 @@ public static class NovidadesSeeder
                     "A sincronização com o G-RH criava funções novas quando o cargo não existia no PGR.",
                     "Nas obras com PGR, o cargo do G-RH entra pelo nome padrão da função. Se o cargo não existir no PGR, nenhuma função é criada: quem já está cadastrado mantém a função atual, e quem é novo só entra depois que o RH ajustar o cargo."),
             }),
+        new(
+            Versao: "5.217.0",
+            Titulo: "Contatos da obra e envio da ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Contatos e envios em cada obra",
+                    "A obra não tinha contatos cadastrados para receber documentos.",
+                    "Em Obras › Editar há a aba Contatos e envios, com quatro contatos fixos: Gestor, Engenheiro, Encarregado e Cliente/Fiscal. Cada um tem e-mail, WhatsApp, canal preferido, o que recebe e um substituto."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Enviar ocorrência concluída",
+                    "O relatório da ocorrência era baixado e encaminhado por fora do sistema.",
+                    "Na ocorrência concluída, o botão Enviar ocorrência mostra a prévia com os contatos da obra já marcados e manda o PDF por e-mail. O histórico de envios fica registrado. O envio por WhatsApp chega em breve."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

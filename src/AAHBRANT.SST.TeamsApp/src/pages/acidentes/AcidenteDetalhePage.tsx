@@ -37,6 +37,7 @@ import {
 import { Eye24Regular, Save24Regular, Signature24Regular } from '@fluentui/react-icons';
 import { MapaCorporal } from '../../components/mapaCorporal/MapaCorporal';
 import { CartaoReuniaoAnalise } from './CartaoReuniaoAnalise';
+import { BotaoEnviarOcorrencia } from './BotaoEnviarOcorrencia';
 import { SeletorEvidenciaAcao } from './SeletorEvidenciaAcao';
 import { LembreteProvidenciasObito } from './BlocoPessoasExternas';
 import { formatarCpf } from '../../lib/cpf';
@@ -694,6 +695,7 @@ export function AcidenteDetalhePage() {
             <BotaoAcao tom="ver" icon={<Eye24Regular />} onClick={visualizarPdf} aria-label="Ver e baixar o relatório de investigação">
               PDF
             </BotaoAcao>
+            <BotaoEnviarOcorrencia acidenteId={a.id} concluida={a.status === StatusAcidente.Concluido} aoVerPdf={visualizarPdf} />
             {dialogoVisualizador}
           </>
         ),
