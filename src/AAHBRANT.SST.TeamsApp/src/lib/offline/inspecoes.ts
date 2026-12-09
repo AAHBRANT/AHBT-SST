@@ -202,7 +202,7 @@ export async function salvarRespostaInspecao(id: string, respostaId: string, edi
 }
 
 export async function salvarFotoInspecao(id: string, respostaId: string, foto: File, depois = false) {
-  const dados = dadosEvidencia(foto, respostaId);
+  const dados = dadosEvidencia(foto, respostaId, { permitirArquivo: true });
   const fotoGravavel = await blobParaGravar(foto);
   await enfileirar(id, { url: `/api/inspecoes/respostas/${respostaId}/${depois ? 'foto-depois' : 'foto'}`, metodo: 'POST', isFormData: true,
     camposFormData: { metadados: JSON.stringify(dados) }, arquivosFormData: { foto: fotoGravavel } }, respostaId);

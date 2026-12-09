@@ -422,6 +422,7 @@ export function InspecaoDetalhePage() {
         <SlotFoto
           rotulo="2ª foto"
           contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local }}
+          permitirArquivo
           dadosFoto={extra?.dadosFoto}
           url={extra ? fotoAdicionalUrls[extra.id] : null}
           carregandoMiniatura={!!extra && !fotoAdicionalUrls[extra.id]}
@@ -694,6 +695,7 @@ export function InspecaoDetalhePage() {
                           <SlotFoto
                             rotulo="1ª foto"
                             contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: inspecao.veiculoPlacaPrefixo }}
+                            permitirArquivo
                             dadosFoto={resposta.dadosFoto}
                             url={fotoUrls[resposta.id]}
                             carregandoMiniatura={resposta.temFoto && !fotoUrls[resposta.id]}
@@ -737,6 +739,7 @@ export function InspecaoDetalhePage() {
                         <SlotFoto
                           rotulo="1ª foto"
                           contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: resposta.local }}
+                          permitirArquivo
                           dadosFoto={resposta.dadosFoto}
                           url={fotoUrls[resposta.id]}
                           carregandoMiniatura={resposta.temFoto && !fotoUrls[resposta.id]}
@@ -756,6 +759,7 @@ export function InspecaoDetalhePage() {
                         <SlotFoto
                           rotulo="Evidência posterior"
                           contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: resposta.local }}
+                          permitirArquivo
                           dadosFoto={resposta.dadosFotoDepois}
                           url={fotoDepoisUrls[resposta.id]}
                           carregandoMiniatura={resposta.temFotoDepois && !fotoDepoisUrls[resposta.id]}
@@ -878,6 +882,7 @@ export function InspecaoDetalhePage() {
                     <SlotFoto
                       rotulo="1ª foto"
                       contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: resposta.local }}
+                      permitirArquivo
                       dadosFoto={resposta.dadosFoto}
                       url={fotoUrls[resposta.id]}
                       carregandoMiniatura={resposta.temFoto && !fotoUrls[resposta.id]}
@@ -895,6 +900,7 @@ export function InspecaoDetalhePage() {
                     <SlotFoto
                       rotulo="Evidência posterior"
                       contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: resposta.local }}
+                      permitirArquivo
                       dadosFoto={resposta.dadosFotoDepois}
                       url={fotoDepoisUrls[resposta.id]}
                       carregandoMiniatura={resposta.temFotoDepois && !fotoDepoisUrls[resposta.id]}

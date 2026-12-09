@@ -3699,6 +3699,58 @@ public static class NovidadesSeeder
                     "A sincronização com o G-RH criava funções novas quando o cargo não existia no PGR.",
                     "Nas obras com PGR, o cargo do G-RH entra pelo nome padrão da função. Se o cargo não existir no PGR, nenhuma função é criada: quem já está cadastrado mantém a função atual, e quem é novo só entra depois que o RH ajustar o cargo."),
             }),
+        new(
+            Versao: "5.217.0",
+            Titulo: "Contatos da obra e envio da ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Contatos e envios em cada obra",
+                    "A obra não tinha contatos cadastrados para receber documentos.",
+                    "Em Obras › Editar há a aba Contatos e envios, com quatro contatos fixos: Gestor, Engenheiro, Encarregado e Cliente/Fiscal. Cada um tem e-mail, WhatsApp, canal preferido, o que recebe e um substituto."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Enviar ocorrência concluída",
+                    "O relatório da ocorrência era baixado e encaminhado por fora do sistema.",
+                    "Na ocorrência concluída, o botão Enviar ocorrência mostra a prévia com os contatos da obra já marcados e manda o PDF por e-mail. O histórico de envios fica registrado. O envio por WhatsApp chega em breve."),
+            }),
+        new(
+            Versao: "5.218.0",
+            Titulo: "Foto da galeria na inspeção",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Inspeção aceita foto da galeria",
+                    "A foto dos itens da inspeção só podia ser tirada na hora pela câmera do sistema.",
+                    "Agora também dá para escolher uma foto da galeria ou de um arquivo, como já acontece nas ocorrências. A foto entra com o selo Enviada de arquivo, com data e localização lidas do próprio arquivo quando existirem."),
+            }),
+        new(
+            Versao: "5.219.0",
+            Titulo: "Novo ícone do G-SST",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Ícone no padrão dos sistemas AAHBRANT",
+                    "O ícone do app era só o colete, diferente dos outros sistemas da AAHBRANT.",
+                    "Agora o G-SST usa o A da AAHBRANT em dourado sobre fundo verde, com o colete refletivo no selo, no mesmo padrão do G-QUALI e do Comunicados. Vale na aba do navegador, no atalho do celular e no WhatsApp oficial."),
+            }),
+        new(
+            Versao: "5.220.0",
+            Titulo: "Prazo da CAT na ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Prazo da CAT com contagem e aviso",
+                    "A CAT era só um campo de texto, sem prazo nem aviso.",
+                    "No acidente com funcionário, o bloco CAT mostra até quando emitir e quantos dias faltam. O Motor de Alertas avisa enquanto a CAT não for registrada, e a lista de ocorrências ganhou a coluna CAT."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Registrar CAT emitida com comprovante",
+                    "Não havia onde guardar a data de emissão nem o comprovante da CAT.",
+                    "Use Registrar CAT emitida para informar número, data, tipo e o PDF do comprovante. Se o prazo já passou, o motivo do atraso é pedido. A investigação só é finalizada depois da CAT registrada."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

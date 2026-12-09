@@ -164,7 +164,9 @@ public enum TipoAlerta
     TrocaFuncaoSemAsoMudancaRisco = 40,
     // PGR revisado com mudança que entra no PCMSO (funções, riscos, atividades críticas) e PCMSO ainda não revisado
     // nem confirmado "sem impacto" pelo engenheiro (PcmsoAlertaProvider, 30/11/2026).
-    PcmsoRevisaoPendente = 41
+    PcmsoRevisaoPendente = 41,
+    // CAT de acidente com funcionário ainda sem número registrado (AcidenteAlertaProvider, 09/12/2026).
+    CatPendente = 42
 }
 
 public enum SeveridadeAlerta
@@ -1267,4 +1269,24 @@ public enum CorCapacete
     Laranja = 6,
     Marrom = 7,
     Cinza = 8,
+}
+
+// Tipo da CAT (Comunicação de Acidente de Trabalho), como no formulário do INSS. 09/12/2026.
+public enum TipoCat
+{
+    Inicial = 1,
+    Reabertura = 2,
+    ComunicacaoObito = 3
+}
+
+// Situação do prazo da CAT de uma ocorrência (calculada, não gravada — ver PrazoCatAcidente).
+public enum SituacaoCat
+{
+    NaoSeAplica = 0,
+    AguardandoEmissao = 1,
+    PrazoEncerrado = 2,
+    EmitidaNoPrazo = 3,
+    EmitidaForaDoPrazo = 4,
+    // CAT registrada só com o número (cadastro anterior a 09/12/2026, sem data de emissão).
+    Emitida = 5
 }

@@ -38,6 +38,8 @@ import {
 import { ArrowSwap20Regular, ArrowUndo20Regular, Eye24Regular, Link20Regular, Save24Regular, Signature24Regular } from '@fluentui/react-icons';
 import { MapaCorporal } from '../../components/mapaCorporal/MapaCorporal';
 import { CartaoReuniaoAnalise } from './CartaoReuniaoAnalise';
+import { BotaoEnviarOcorrencia } from './BotaoEnviarOcorrencia';
+import { BlocoCat } from './BlocoCat';
 import { SeletorEvidenciaAcao } from './SeletorEvidenciaAcao';
 import { LembreteProvidenciasObito } from './BlocoPessoasExternas';
 import { formatarCpf } from '../../lib/cpf';
@@ -722,6 +724,7 @@ export function AcidenteDetalhePage() {
             <BotaoAcao tom="ver" icon={<Eye24Regular />} onClick={visualizarPdf} aria-label="Ver e baixar o relatório de investigação">
               PDF
             </BotaoAcao>
+            <BotaoEnviarOcorrencia acidenteId={a.id} concluida={a.status === StatusAcidente.Concluido} aoVerPdf={visualizarPdf} />
             {dialogoVisualizador}
           </>
         ),
@@ -789,7 +792,7 @@ export function AcidenteDetalhePage() {
                   </Field>
                 </Campo>
               )}
-              {a.numeroCat && (
+              {a.numeroCat && !a.exigeCat && (
                 <Campo span={12}>
                   <Field label="CAT">
                     <Input value={a.numeroCat} readOnly />
@@ -798,6 +801,23 @@ export function AcidenteDetalhePage() {
               )}
             </FormGrid>
           </Card>
+          <BlocoCat
+            acidente={a}
+            podeEditar={podeNaObra(usuario, 'acidente:editar', a.obraId)}
+            aoAbrirComprovante={() => void visualizar({
+              titulo: 'Comprovante da CAT',
+              nomeArquivo: `CAT-${a.numeroCat ?? a.id}.pdf`,
+              obter: async () => {
+                const blob = await api.acidentes.baixarComprovanteCat(a.id);
+                if (!blob) throw new Error('Comprovante não encontrado.');
+                return blob;
+              },
+            })}
+            aoRegistrar={async () => {
+              await carregar();
+              sucessoToast('CAT registrada.');
+            }}
+          />
           {pessoasExternas.length > 0 && (
             <Card densidade="compacta" titulo={`Pessoas externas envolvidas (${pessoasExternas.length})`}>
               <div style={{ display: 'grid', gap: 16 }}>

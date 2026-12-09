@@ -92,8 +92,12 @@ public static class DependencyInjection
         services.AddScoped<ITelegramSuporteService, TelegramSuporteService>();
         services.AddScoped<ITelegramResumoService, TelegramResumoService>();
         services.AddScoped<ITelegramAlertaService, TelegramAlertaService>();
+        services.Configure<Integracao.WhatsApp.WhatsAppOptions>(configuration.GetSection("WhatsApp"));
+        services.AddScoped<IWhatsAppService, Integracao.WhatsApp.WhatsAppCloudService>();
+        services.Configure<AAHBRANT.SST.Application.Relatorios.Auditoria.AuditoriaAssinaturasOpcoes>(configuration.GetSection("AuditoriaAssinaturas"));
         services.AddSingleton<AAHBRANT.SST.Application.Dds.IImagemResumoDdsService, AAHBRANT.SST.Infrastructure.Documentos.ImagemResumoDdsService>();
         services.AddSingleton<AAHBRANT.SST.Application.Relatorios.IImagemListaPresencaService, AAHBRANT.SST.Infrastructure.Documentos.ImagemListaPresencaService>();
+        services.AddSingleton<AAHBRANT.SST.Application.Relatorios.Auditoria.IImagemAuditoriaAssinaturasService, AAHBRANT.SST.Infrastructure.Documentos.ImagemAuditoriaAssinaturasService>();
         services.AddScoped<ISuporteIaConfiguracao, SuporteIaConfiguracao>();
         services.Configure<AzureOpenAiOptions>(configuration.GetSection("AzureOpenAI"));
         services.Configure<ClaudeOptions>(configuration.GetSection("Claude"));

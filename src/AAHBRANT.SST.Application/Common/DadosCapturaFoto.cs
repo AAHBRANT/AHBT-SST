@@ -28,7 +28,7 @@ public record DadosCapturaFoto
     public static DadosCapturaFoto? Ler(string? json) => string.IsNullOrWhiteSpace(json)
         ? null : JsonSerializer.Deserialize<DadosCapturaFoto>(json, Json);
 
-    // permitirArquivo: só Ocorrências (18/11/2026) — a foto do acidente muitas vezes é tirada no celular de outra
+    // permitirArquivo: Ocorrências (18/11/2026) e Inspeções (09/12/2026) — a foto do acidente muitas vezes é tirada no celular de outra
     // pessoa e enviada depois. Ela entra com origem "arquivo", data/GPS lidos do próprio arquivo quando houver
     // (opcionais, nada comprovado) e o selo "Enviada de arquivo" na tela e no PDF.
     public static async Task<string> PrepararAsync(string? json, Guid registroId, Guid? obraId, IAppDbContext db, CancellationToken ct,

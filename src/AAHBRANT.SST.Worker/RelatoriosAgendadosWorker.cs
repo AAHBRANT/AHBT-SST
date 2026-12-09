@@ -1,4 +1,4 @@
-using AAHBRANT.SST.Application.Relatorios;
+﻿using AAHBRANT.SST.Application.Relatorios;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +60,22 @@ public class RelatoriosAgendadosWorker : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Falha ao executar os relatórios agendados.");
+            }
+
+            // Relatório de Auditoria (assinaturas pendentes, só ao ADM, 08:00): escopo próprio, uma falha não afeta os outros.
+            try
+            {
+                using var escopoAuditoria = _services.CreateScope();
+                await escopoAuditoria.ServiceProvider.GetRequiredService<IMediator>()
+                    .Send(new AAHBRANT.SST.Application.Relatorios.Auditoria.EnviarAuditoriaAssinaturasCommand(), stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Falha ao enviar o Relatório de Auditoria.");
             }
 
             try

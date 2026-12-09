@@ -12,12 +12,15 @@ public enum TipoRelatorio
     Ocorrencia = 3,
     // PGR/PCMSO vencido: e-mail + sininho para os responsáveis da obra (segunda a sexta, 07:00), 16/10/2026.
     AvisoDocumentosVencidos = 4,
+    // Relatório de Auditoria (09/12/2026): assinaturas pendentes de todos os documentos, todo dia às 08:00, só ao ADM.
+    AuditoriaAssinaturas = 5,
 }
 
 public enum CanalEnvioRelatorio
 {
     Telegram = 1,
     Sininho = 2,
+    WhatsApp = 3,
 }
 
 // Cada relatório gerado pelo sistema, com a imagem (PNG) e o PDF de detalhe quando houver. Só matrícula,

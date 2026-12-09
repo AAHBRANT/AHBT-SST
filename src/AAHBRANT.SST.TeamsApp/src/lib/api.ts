@@ -2762,6 +2762,8 @@ export interface SalvarDestinatarioRelatorio {
   ocorrencia: boolean;
 }
 
+export type UsuarioOpcao = Pick<Usuario, 'id' | 'nome'>;
+
 export interface Usuario {
   id: string;
   // Nulo até o primeiro login via Teams SSO: é vinculado automaticamente pelo backend
@@ -4430,6 +4432,16 @@ export interface Acidente {
   houveAfastamento: boolean;
   diasAfastamento?: number | null;
   numeroCat?: string | null;
+  // Prazo da CAT (09/12/2026) — calculado no servidor (PrazoCatAcidente); a tela só segue os valores.
+  exigeCat?: boolean;
+  prazoCat?: string | null;
+  situacaoCat?: SituacaoCat;
+  catControlada?: boolean;
+  dataEmissaoCat?: string | null;
+  tipoCat?: TipoCat | null;
+  motivoAtrasoCat?: string | null;
+  catRegistradaPorNome?: string | null;
+  temComprovanteCat?: boolean;
   gravidade: number;
   diasDebitados: number;
   metodologiaInvestigacao?: number | null;
@@ -4437,6 +4449,29 @@ export interface Acidente {
   status: number;
   dataConclusaoInvestigacao?: string | null;
 }
+
+export const SituacaoCat = {
+  NaoSeAplica: 0,
+  AguardandoEmissao: 1,
+  PrazoEncerrado: 2,
+  EmitidaNoPrazo: 3,
+  EmitidaForaDoPrazo: 4,
+  Emitida: 5,
+} as const;
+export type SituacaoCat = (typeof SituacaoCat)[keyof typeof SituacaoCat];
+
+export const TipoCat = {
+  Inicial: 1,
+  Reabertura: 2,
+  ComunicacaoObito: 3,
+} as const;
+export type TipoCat = (typeof TipoCat)[keyof typeof TipoCat];
+
+export const tipoCatLabel: Record<number, string> = {
+  [TipoCat.Inicial]: 'Inicial',
+  [TipoCat.Reabertura]: 'Reabertura',
+  [TipoCat.ComunicacaoObito]: 'Comunicação de óbito',
+};
 
 // Relato de ocorrência por IA — sugestão de preenchimento; nada é gravado até o técnico registrar.
 export interface PerguntaRelatoOcorrencia {
@@ -6165,6 +6200,80 @@ async function anexarLocalizacaoPresenca(formData: FormData) {
   if (localizacao.precisaoMetros != null) formData.append('PrecisaoMetros', String(localizacao.precisaoMetros));
 }
 
+// Contatos fixos da obra que recebem documentos + histórico de envios (09/12/2026).
+export const PapelContatoObra = { Gestor: 1, Engenheiro: 2, Encarregado: 3, ClienteFiscal: 4 } as const;
+export type PapelContatoObra = (typeof PapelContatoObra)[keyof typeof PapelContatoObra];
+export const papelContatoObraLabel: Record<PapelContatoObra, string> = {
+  1: 'Gestor da obra',
+  2: 'Engenheiro',
+  3: 'Encarregado',
+  4: 'Cliente / Fiscal',
+};
+export const CanalPreferidoContato = { WhatsApp: 1, Email: 2, Ambos: 3 } as const;
+export type CanalPreferidoContato = (typeof CanalPreferidoContato)[keyof typeof CanalPreferidoContato];
+export const CanalEnvio = { Email: 1, WhatsApp: 2 } as const;
+export type CanalEnvio = (typeof CanalEnvio)[keyof typeof CanalEnvio];
+export const StatusEnvioDocumento = { Pendente: 1, Enviado: 2, Falhou: 3, Indisponivel: 4 } as const;
+export type StatusEnvioDocumento = (typeof StatusEnvioDocumento)[keyof typeof StatusEnvioDocumento];
+
+export interface ContatoObra {
+  id: string;
+  obraId: string;
+  papel: PapelContatoObra;
+  nome: string;
+  cargo: string | null;
+  whatsApp: string | null;
+  email: string | null;
+  recebeOcorrencias: boolean;
+  recebeRelatorios: boolean;
+  recebeDds: boolean;
+  recebeInspecoes: boolean;
+  canalPreferido: CanalPreferidoContato;
+  substitutoNome: string | null;
+  substitutoWhatsApp: string | null;
+  substitutoEmail: string | null;
+  consentimentoWhatsAppEm: string | null;
+  consentimentoWhatsAppRegistradoPor: string | null;
+}
+
+export interface SalvarContatoObra {
+  papel: PapelContatoObra;
+  nome: string;
+  cargo: string | null;
+  whatsApp: string | null;
+  email: string | null;
+  recebeOcorrencias: boolean;
+  recebeRelatorios: boolean;
+  recebeDds: boolean;
+  recebeInspecoes: boolean;
+  canalPreferido: CanalPreferidoContato;
+  substitutoNome: string | null;
+  substitutoWhatsApp: string | null;
+  substitutoEmail: string | null;
+  consentimentoWhatsApp: boolean;
+}
+
+export interface EnvioDocumento {
+  id: string;
+  enviadoEmUtc: string;
+  enviadoPorNome: string;
+  destinatarioNome: string;
+  papel: PapelContatoObra | null;
+  destino: string;
+  canal: CanalEnvio;
+  status: StatusEnvioDocumento;
+  erro: string | null;
+}
+
+export interface EnvioOcorrenciaPainel {
+  podeEnviar: boolean;
+  motivoBloqueio: string | null;
+  obraNome: string;
+  resumo: string;
+  contatos: ContatoObra[];
+  envios: EnvioDocumento[];
+}
+
 export const api = {
   fotos: {
     // Endereço por extenso do carimbo da foto (Azure Maps). Lista vazia quando o serviço está desligado.
@@ -7494,6 +7603,8 @@ export const api = {
     eu: () => request<UsuarioLogado>('/api/usuarios/eu'),
     listar: (status?: number) => request<Usuario[]>(`/api/usuarios${status ? `?status=${status}` : ''}`),
     obterPorId: (id: string) => request<Usuario>(`/api/usuarios/${id}`),
+    // Id + nome dos ativos, sem exigir "usuario:ver" (seletores de responsável).
+    opcoes: () => request<UsuarioOpcao[]>('/api/usuarios/opcoes'),
     criar: (usuario: NovoUsuario) =>
       request<{ id: string }>('/api/usuarios', { method: 'POST', body: JSON.stringify(usuario) }),
     atualizar: (id: string, usuario: AtualizarUsuarioPayload) =>
@@ -7574,7 +7685,7 @@ export const api = {
     anexarFoto: async (respostaId: string, foto: File) => {
       const formData = new FormData();
       formData.append('foto', foto);
-      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId)));
+      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId, { permitirArquivo: true })));
       const response = await fetch(`${API_BASE_URL}/api/inspecoes/respostas/${respostaId}/foto`, {
         method: 'POST',
         headers: await montarHeadersAuth(),
@@ -7600,7 +7711,7 @@ export const api = {
     anexarFotoDepois: async (respostaId: string, foto: File) => {
       const formData = new FormData();
       formData.append('foto', foto);
-      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId)));
+      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId, { permitirArquivo: true })));
       const response = await fetch(`${API_BASE_URL}/api/inspecoes/respostas/${respostaId}/foto-depois`, {
         method: 'POST',
         headers: await montarHeadersAuth(),
@@ -7625,7 +7736,7 @@ export const api = {
     anexarFotoAdicional: async (respostaId: string, foto: File) => {
       const formData = new FormData();
       formData.append('foto', foto);
-      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId)));
+      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId, { permitirArquivo: true })));
       const response = await fetch(`${API_BASE_URL}/api/inspecoes/respostas/${respostaId}/fotos-adicionais/2`, {
         method: 'POST',
         headers: await montarHeadersAuth(),
@@ -8331,6 +8442,25 @@ export const api = {
         body: JSON.stringify({ observacao: observacao?.trim() || null }),
       }),
     retomarInvestigacao: (id: string) => request<void>(`/api/acidentes/${id}/retomar-investigacao`, { method: 'POST' }),
+    // Prazo da CAT (09/12/2026): registra a CAT emitida no INSS. dataEmissao em Brasília, sem fuso.
+    // Comprovante PDF obrigatório no primeiro registro; ao corrigir dados pode ficar o já anexado.
+    registrarCat: async (
+      id: string,
+      dados: { numeroCat: string; dataEmissao: string; tipo: TipoCat; motivoAtraso?: string | null; comprovante?: File | null },
+    ) => {
+      const form = new FormData();
+      form.append('numeroCat', dados.numeroCat.trim());
+      form.append('dataEmissao', dados.dataEmissao);
+      form.append('tipo', String(dados.tipo));
+      if (dados.motivoAtraso?.trim()) form.append('motivoAtraso', dados.motivoAtraso.trim());
+      if (dados.comprovante) form.append('comprovante', dados.comprovante);
+      const response = await fetch(`${API_BASE_URL}/api/acidentes/${id}/cat`, { method: 'POST', headers: await montarHeadersAuth(), body: form });
+      if (!response.ok) {
+        const corpo = await response.text().catch(() => '');
+        throw new Error(extrairMensagemErro(corpo, response.status, response.statusText));
+      }
+    },
+    baixarComprovanteCat: (id: string) => baixarBlobOuNulo(`/api/acidentes/${id}/cat/comprovante`),
     atualizarProvidenciasObito: (id: string, itens: { codigo: string; concluida: boolean; observacao?: string | null }[]) =>
       request<void>(`/api/acidentes/${id}/providencias-obito`, { method: 'PUT', body: JSON.stringify({ itens }) }),
     // CPF/telefone em claro: exige acidente:ver_dados_pessoais e cada consulta fica auditada no servidor.
@@ -8947,5 +9077,22 @@ export const api = {
         return enviarFormulario<ArquivoTerceirizadoClassificado>('/api/terceirizados/importacao/classificar', formData);
       },
     },
+  },
+  contatosObra: {
+    listar: (obraId: string) => request<ContatoObra[]>(`/api/obras/${obraId}/contatos`),
+    criar: (obraId: string, dados: SalvarContatoObra) =>
+      request<ContatoObra>(`/api/obras/${obraId}/contatos`, { method: 'POST', body: JSON.stringify(dados) }),
+    atualizar: (obraId: string, contatoId: string, dados: SalvarContatoObra) =>
+      request<ContatoObra>(`/api/obras/${obraId}/contatos/${contatoId}`, { method: 'PUT', body: JSON.stringify(dados) }),
+    remover: (obraId: string, contatoId: string) =>
+      request<void>(`/api/obras/${obraId}/contatos/${contatoId}`, { method: 'DELETE' }),
+  },
+  enviosOcorrencia: {
+    obter: (acidenteId: string) => request<EnvioOcorrenciaPainel>(`/api/acidentes/${acidenteId}/envios`),
+    enviar: (acidenteId: string, contatoIds: string[], mensagem: string | null) =>
+      request<EnvioDocumento[]>(`/api/acidentes/${acidenteId}/envios`, {
+        method: 'POST',
+        body: JSON.stringify({ contatoIds, mensagem }),
+      }),
   },
 };

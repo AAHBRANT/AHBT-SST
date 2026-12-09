@@ -5,7 +5,9 @@ import { SeletorFotoCamera } from '../components/SeletorFotoCamera';
 import { SlotFotoRemota } from '../components/camera/SlotFotoRemota';
 import { useSucessoToast } from '../hooks/useSucessoToast';
 import { useSouAdministrador } from '../lib/UsuarioLogadoContext';
+import { ContatosObraTab } from './obras/ContatosObraTab';
 import {
+  Abas,
   BotaoAcao,
   Button,
   Campo,
@@ -61,6 +63,7 @@ export function ObrasPage() {
   const [obraEditando, setObraEditando] = useState<Obra | null>(null);
   const [erroEdicao, setErroEdicao] = useState(null as string | null);
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+  const [abaEdicao, setAbaEdicao] = useState<'dados' | 'contatos'>('dados');
   const { confirmar, dialogElement } = useConfirmar();
   const sucessoToast = useSucessoToast();
 
@@ -126,6 +129,7 @@ export function ObrasPage() {
   function abrirEdicao(obra: Obra) {
     setObraEditando(obra);
     setErroEdicao(null);
+    setAbaEdicao('dados');
   }
 
   function fecharEdicao() {
@@ -394,6 +398,19 @@ export function ObrasPage() {
         <PainelCriacaoInline aberto={obraEditando !== null} titulo="Editar obra">
           {obraEditando && (
             <>
+              <Abas
+                nivel="interno"
+                aria-label="Seções da obra"
+                valor={abaEdicao}
+                aoMudar={setAbaEdicao}
+                abas={[
+                  { valor: 'dados', rotulo: 'Dados da obra' },
+                  { valor: 'contatos', rotulo: 'Contatos e envios' },
+                ]}
+              />
+              {abaEdicao === 'contatos' && <ContatosObraTab obraId={obraEditando.id} />}
+              {abaEdicao === 'dados' && (
+              <>
               <FormSection titulo="Dados Gerais da Obra" numero={1} primeira>
                 {erroEdicao && (
                   <FeedbackInline tom="erro" aoFechar={() => setErroEdicao(null)}>
@@ -557,6 +574,8 @@ export function ObrasPage() {
                   </Button>
                 </FormRodape>
               </FormSection>
+              </>
+              )}
             </>
           )}
         </PainelCriacaoInline>

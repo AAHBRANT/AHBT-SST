@@ -25,6 +25,7 @@ public class AcidenteAlertaProvider : IAlertaOrigemProvider
 
     public const string OrigemObito = "AcidenteObito";
     public const string OrigemLaudo = "AcidenteLaudo";
+    public const string OrigemCat = "AcidenteCat";
 
     private static readonly StatusAlerta[] StatusEmAberto =
         { StatusAlerta.Aberto, StatusAlerta.EmTratamento, StatusAlerta.Escalonado };
@@ -105,24 +106,54 @@ public class AcidenteAlertaProvider : IAlertaOrigemProvider
             }
         }
 
+        // (c) Prazo da CAT (09/12/2026): acidente/doença ocupacional com funcionário envolvido, registrado a partir
+        // da regra, ainda sem número de CAT. Vence no fim do prazo (1º dia útil seguinte; óbito, no próprio dia).
+        // Com número registrado ou ocorrência concluída, sai da lista e o alerta em aberto volta como Substituido.
+        var catEmitidos = new HashSet<Guid>();
+        var catCandidatos = await _db.Acidentes
+            .Where(a => (a.Tipo == TipoOcorrencia.Acidente || a.Tipo == TipoOcorrencia.DoencaOcupacional)
+                && a.Status != StatusAcidente.Concluido
+                && a.CreatedAtUtc >= PrazoCatAcidente.ControladoApartirDeUtc
+                && (a.NumeroCat == null || a.NumeroCat == "")
+                && (a.TrabalhadorId != null || _db.AcidentesEnvolvidos.Any(e => e.AcidenteId == a.Id && e.Papel == PapelEnvolvido.Envolvido)))
+            .Select(a => new { a.Id, a.ObraId, a.Data, a.Gravidade })
+            .ToListAsync(ct);
+        foreach (var a in catCandidatos)
+        {
+            catEmitidos.Add(a.Id);
+            var prazo = PrazoCatAcidente.PrazoFinal(a.Data, a.Gravidade);
+            itens.Add(new AlertaOrigemItem
+            {
+                EntidadeOrigemTipo = OrigemCat,
+                EntidadeOrigemId = a.Id,
+                DataVencimento = prazo,
+                TipoAlertaVencendo = TipoAlerta.CatPendente,
+                TipoAlertaVencido = TipoAlerta.CatPendente,
+                Titulo = $"CAT pendente: acidente de {a.Data:dd/MM/yyyy}, emitir até {prazo:dd/MM/yyyy}",
+                Descricao = "Emita a CAT no site do INSS e registre o número e o comprovante na ocorrência. Prazo calculado pelo sistema; confirme a regra com o SESMT/jurídico.",
+                ObraId = a.ObraId,
+            });
+        }
+
         // Alertas em aberto de ocorrência que saiu do critério (laudo chegou, ocorrência excluída, etc.).
         var emAberto = await _db.Alertas.AsNoTracking()
-            .Where(al => (al.EntidadeOrigemTipo == OrigemObito || al.EntidadeOrigemTipo == OrigemLaudo)
+            .Where(al => (al.EntidadeOrigemTipo == OrigemObito || al.EntidadeOrigemTipo == OrigemLaudo || al.EntidadeOrigemTipo == OrigemCat)
                 && StatusEmAberto.Contains(al.Status))
             .Select(al => new { al.EntidadeOrigemTipo, al.EntidadeOrigemId })
             .ToListAsync(ct);
 
         foreach (var al in emAberto.Distinct())
         {
-            var emitidos = al.EntidadeOrigemTipo == OrigemObito ? obitoEmitidos : laudoEmitidos;
+            var emitidos = al.EntidadeOrigemTipo == OrigemObito ? obitoEmitidos
+                : al.EntidadeOrigemTipo == OrigemCat ? catEmitidos : laudoEmitidos;
             if (emitidos.Contains(al.EntidadeOrigemId)) continue;
             itens.Add(new AlertaOrigemItem
             {
                 EntidadeOrigemTipo = al.EntidadeOrigemTipo,
                 EntidadeOrigemId = al.EntidadeOrigemId,
                 DataVencimento = hoje,
-                TipoAlertaVencendo = al.EntidadeOrigemTipo == OrigemObito
-                    ? TipoAlerta.ObitoProvidenciasPendentes : TipoAlerta.OcorrenciaAguardandoLaudo,
+                TipoAlertaVencendo = al.EntidadeOrigemTipo == OrigemObito ? TipoAlerta.ObitoProvidenciasPendentes
+                    : al.EntidadeOrigemTipo == OrigemCat ? TipoAlerta.CatPendente : TipoAlerta.OcorrenciaAguardandoLaudo,
                 Substituido = true,
             });
         }
