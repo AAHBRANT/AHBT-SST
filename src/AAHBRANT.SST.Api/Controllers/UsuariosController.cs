@@ -42,6 +42,16 @@ public class UsuariosController : ControllerBase
         return Ok(await _mediator.Send(new ObterUsuarioLogadoQuery(azureAdObjectId, autenticacaoHabilitada, nomeToken, emailToken), ct));
     }
 
+    // Lista mínima (id + nome) de usuários ativos para seletores de responsável — ex.: aviso da inspeção
+    // periódica. Liberada a qualquer usuário autenticado: quem cadastra EPC/veículo não tem "usuario:ver".
+    [Authorize(Policy = PoliticasAutorizacao.QualquerUsuarioAutenticado)]
+    [HttpGet("opcoes")]
+    public async Task<ActionResult> Opcoes(CancellationToken ct)
+    {
+        var usuarios = await _mediator.Send(new ListarUsuariosQuery(StatusUsuario.Ativo), ct);
+        return Ok(usuarios.Select(u => new { u.Id, u.Nome }));
+    }
+
     [Authorize(Policy = "usuario:ver")]
     [HttpGet]
     public async Task<ActionResult<List<UsuarioDto>>> Listar([FromQuery] StatusUsuario? status)
