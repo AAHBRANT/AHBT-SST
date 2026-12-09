@@ -38,7 +38,7 @@ import {
   type ItemInspecionavelResumo,
   type Obra,
   type TemaInspecaoResumo,
-  type Usuario,
+  type UsuarioOpcao,
 } from '../../lib/api';
 import { CamposPeriodicidadeInspecao, payloadPeriodicidade, pendenciaPeriodicidade, SeloProximaInspecao } from './PeriodicidadeInspecao';
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
@@ -93,7 +93,7 @@ export function TemaInspecaoView({
   const sucessoToast = useSucessoToast();
   const { visualizar, dialogoVisualizador } = useVisualizadorPdf();
   const [obras, setObras] = useState<Obra[]>([]);
-  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [usuarios, setUsuarios] = useState<UsuarioOpcao[]>([]);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [itens, setItens] = useState<ItemInspecionavelResumo[]>([]);
   // Ligado à obra ativa do cabeçalho: vale para o sistema todo (28/10/2026).
@@ -112,7 +112,7 @@ export function TemaInspecaoView({
       const [obs, lista, listaUsuarios] = await Promise.all([
         api.obras.listar(),
         api.temasInspecao.listarItens(tema.id),
-        api.usuarios.listar().catch(() => [] as Usuario[]),
+        api.usuarios.opcoes().catch(() => [] as UsuarioOpcao[]),
       ]);
       setObras(obs);
       setUsuarios(listaUsuarios);

@@ -2696,6 +2696,8 @@ export interface SalvarDestinatarioRelatorio {
   ocorrencia: boolean;
 }
 
+export type UsuarioOpcao = Pick<Usuario, 'id' | 'nome'>;
+
 export interface Usuario {
   id: string;
   // Nulo até o primeiro login via Teams SSO: é vinculado automaticamente pelo backend
@@ -7314,6 +7316,8 @@ export const api = {
     eu: () => request<UsuarioLogado>('/api/usuarios/eu'),
     listar: (status?: number) => request<Usuario[]>(`/api/usuarios${status ? `?status=${status}` : ''}`),
     obterPorId: (id: string) => request<Usuario>(`/api/usuarios/${id}`),
+    // Id + nome dos ativos, sem exigir "usuario:ver" (seletores de responsável).
+    opcoes: () => request<UsuarioOpcao[]>('/api/usuarios/opcoes'),
     criar: (usuario: NovoUsuario) =>
       request<{ id: string }>('/api/usuarios', { method: 'POST', body: JSON.stringify(usuario) }),
     atualizar: (id: string, usuario: AtualizarUsuarioPayload) =>

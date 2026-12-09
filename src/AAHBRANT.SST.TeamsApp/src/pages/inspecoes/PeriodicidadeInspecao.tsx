@@ -1,5 +1,5 @@
 import { Campo, Field, Input, Legenda, Select, StatusChip, type Tom } from '@ui';
-import type { Usuario } from '../../lib/api';
+import type { UsuarioOpcao } from '../../lib/api';
 
 // Inspeção periódica por item (24/10/2026): "a cada N dias desde a última (ou primeira) inspeção", com
 // um responsável que recebe o aviso do Motor de Alertas. Compartilhado por Veículos e itens de tema.
@@ -35,7 +35,7 @@ export function CamposPeriodicidadeInspecao({
 }: {
   valor: PeriodicidadeEmEdicao;
   aoMudar: (valor: PeriodicidadeEmEdicao) => void;
-  usuarios: Usuario[];
+  usuarios: UsuarioOpcao[];
   desabilitado?: boolean;
 }) {
   return (

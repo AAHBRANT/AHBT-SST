@@ -43,7 +43,7 @@ import {
   type AlojamentoInspecaoResumo,
   type DadosVeiculo,
   type Obra,
-  type Usuario,
+  type UsuarioOpcao,
   type VeiculoResumo,
 } from '../../lib/api';
 import {
@@ -121,7 +121,7 @@ export function VeiculosTab() {
   const sucessoToast = useSucessoToast();
   const [obras, setObras] = useState<Obra[]>([]);
   const [veiculos, setVeiculos] = useState<VeiculoResumo[]>([]);
-  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [usuarios, setUsuarios] = useState<UsuarioOpcao[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [erroPainel, setErroPainel] = useState<string | null>(null);
   const [carregandoLista, setCarregandoLista] = useState(true);
@@ -142,7 +142,7 @@ export function VeiculosTab() {
       const [obs, lista, listaUsuarios] = await Promise.all([
         api.obras.listar(),
         api.veiculos.listar(),
-        api.usuarios.listar().catch(() => [] as Usuario[]),
+        api.usuarios.opcoes().catch(() => [] as UsuarioOpcao[]),
       ]);
       setObras(obs);
       setUsuarios(listaUsuarios);
