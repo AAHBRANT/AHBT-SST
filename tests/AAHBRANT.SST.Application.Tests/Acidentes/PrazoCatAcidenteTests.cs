@@ -11,8 +11,8 @@ namespace AAHBRANT.SST.Application.Tests.Acidentes;
 
 public class PrazoCatAcidenteTests
 {
-    // 08/12/2026 é segunda-feira; 11/12/2026, sexta.
-    private static readonly DateTime Segunda = new(2026, 12, 8);
+    // 07/12/2026 é segunda-feira; 11/12/2026, sexta.
+    private static readonly DateTime Segunda = new(2026, 12, 7);
     private static readonly DateTime Sexta = new(2026, 12, 11);
 
     [Theory]

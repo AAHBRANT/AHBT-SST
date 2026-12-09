@@ -167,7 +167,8 @@ export function BlocoCat({ acidente: a, podeEditar, aoAbrirComprovante, aoRegist
   return (
     <Card
       densidade="compacta"
-      titulo="CAT · Comunicação de Acidente de Trabalho"
+      titulo="CAT"
+      subtitulo="Comunicação de Acidente de Trabalho"
       acoes={<StatusChip tom={tom}>{rotuloSituacaoCat[situacao]}</StatusChip>}
     >
       <div style={{ display: 'grid', gap: tokensUi.espaco.md }}>
@@ -223,7 +224,7 @@ export function BlocoCat({ acidente: a, podeEditar, aoAbrirComprovante, aoRegist
             <DialogContent>
               <div style={{ display: 'grid', gap: 12 }}>
                 <Text>Informe os dados da CAT feita no site do INSS e anexe o comprovante.</Text>
-                <Field label="Número da CAT" required>
+                <Field label="Número da CAT" required dica="Número que o INSS mostra ao concluir o registro da CAT.">
                   <Input value={numero} maxLength={50} onChange={(_, d) => setNumero(d.value)} placeholder="Ex.: 2026.123.456-7/01" />
                 </Field>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
