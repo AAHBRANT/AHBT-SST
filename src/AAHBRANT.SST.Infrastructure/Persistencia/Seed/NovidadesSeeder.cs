@@ -3714,6 +3714,17 @@ public static class NovidadesSeeder
                     "O relatório da ocorrência era baixado e encaminhado por fora do sistema.",
                     "Na ocorrência concluída, o botão Enviar ocorrência mostra a prévia com os contatos da obra já marcados e manda o PDF por e-mail. O histórico de envios fica registrado. O envio por WhatsApp chega em breve."),
             }),
+        new(
+            Versao: "5.218.0",
+            Titulo: "Foto da galeria na inspeção",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Inspeção aceita foto da galeria",
+                    "A foto dos itens da inspeção só podia ser tirada na hora pela câmera do sistema.",
+                    "Agora também dá para escolher uma foto da galeria ou de um arquivo, como já acontece nas ocorrências. A foto entra com o selo Enviada de arquivo, com data e localização lidas do próprio arquivo quando existirem."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
