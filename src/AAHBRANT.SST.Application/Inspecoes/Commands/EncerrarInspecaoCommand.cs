@@ -4,6 +4,7 @@ using AAHBRANT.SST.Domain.Enums;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace AAHBRANT.SST.Application.Inspecoes.Commands;
 
@@ -28,8 +29,16 @@ public class EncerrarInspecaoCommandValidator : AbstractValidator<EncerrarInspec
 public class EncerrarInspecaoCommandHandler : IRequestHandler<EncerrarInspecaoCommand>
 {
     private readonly IAppDbContext _db;
+    private readonly IWhatsAppService? _whatsapp;
+    private readonly ILogger<EncerrarInspecaoCommandHandler>? _logger;
 
-    public EncerrarInspecaoCommandHandler(IAppDbContext db) => _db = db;
+    public EncerrarInspecaoCommandHandler(IAppDbContext db, IWhatsAppService? whatsapp = null,
+        ILogger<EncerrarInspecaoCommandHandler>? logger = null)
+    {
+        _db = db;
+        _whatsapp = whatsapp;
+        _logger = logger;
+    }
 
     public async Task Handle(EncerrarInspecaoCommand request, CancellationToken ct)
     {
@@ -108,5 +117,14 @@ public class EncerrarInspecaoCommandHandler : IRequestHandler<EncerrarInspecaoCo
         // Ações do plano de ocorrências desta obra que se resolvem com uma inspeção deste tipo.
         var ocorrencias = await AAHBRANT.SST.Application.AcoesPlano.ResolucaoVinculadaAcaoPlano.OcorrenciasComInspecaoAsync(_db, inspecao.ObraId, inspecao.TipoInspecao, inspecao.ItemInspecionavel?.TemaInspecaoId, ct);
         await AAHBRANT.SST.Application.AcoesPlano.ResolucaoVinculadaAcaoPlano.ConcluirAtendidasAsync(_db, ocorrencias, ct);
+
+        // Ficou "Aguardando assinatura": avisa Gestor e Engenheiro da obra no WhatsApp (só a 1ª vez que encerra).
+        if (documentoExistente is null && _whatsapp is not null && _logger is not null)
+        {
+            var obra = await _db.Obras.IgnoreQueryFilters().Where(o => o.Id == inspecao.ObraId).Select(o => o.Nome).FirstOrDefaultAsync(ct);
+            var documento = obra is null ? "Inspeção" : $"Inspeção – {obra}";
+            await AAHBRANT.SST.Application.Assinatura.AvisoAssinaturaWhatsApp.AvisarAsync(
+                _db, _whatsapp, _logger, inspecao.ObraId, documento, $"inspecoes/{inspecao.Id}", ct);
+        }
     }
 }
