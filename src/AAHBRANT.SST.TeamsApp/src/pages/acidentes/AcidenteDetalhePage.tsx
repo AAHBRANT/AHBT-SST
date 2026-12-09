@@ -13,11 +13,9 @@ import {
   DialogTitle,
   useConfirmar,
   Button,
-  Tooltip,
   Campo,
   Card,
   CampoData,
-  DataTable,
   DetailPageLayout,
   Field,
   FeedbackInline,
@@ -31,12 +29,12 @@ import {
   Textarea,
   WorkflowActions,
   type AcaoWorkflow,
-  type Coluna,
   type Tom,
   Legenda,
 } from '@ui';
 import { ArrowSwap20Regular, ArrowUndo20Regular, Eye24Regular, Link20Regular, Save24Regular, Signature24Regular } from '@fluentui/react-icons';
 import { MapaCorporal } from '../../components/mapaCorporal/MapaCorporal';
+import { AcoesPlanoLista } from './AcoesPlanoLista';
 import { CartaoReuniaoAnalise } from './CartaoReuniaoAnalise';
 import { BotaoEnviarOcorrencia } from './BotaoEnviarOcorrencia';
 import { BlocoCat } from './BlocoCat';
@@ -54,7 +52,6 @@ import {
   api,
   metodologiaInvestigacaoLabel,
   prioridadeAcaoLabel,
-  statusAcaoPlanoLabel,
   statusAcidenteLabel,
   GravidadeAcidente,
   resultadoPessoaExternaLabel,
@@ -99,14 +96,6 @@ const tomPorResultadoPessoaExterna: Record<number, Tom> = {
 
 // AcaoPlano reaproveita o enum de StatusControleRisco (Pendente/EmAndamento/Concluido/Vencido, ver
 // disclosure em AcaoPlano.cs) — mesma leitura de severidade já usada nos painéis de vencido de
-// PGR/Riscos: pendente é neutro (ainda não começou), em andamento chama atenção, concluído é ok,
-// vencido é alerta (mesma família "vermelho" de prazo estourado usada em toda a frente).
-const tomPorStatusAcaoPlano: Record<number, Tom> = {
-  [StatusAcaoPlano.Pendente]: 'neutro',
-  [StatusAcaoPlano.EmAndamento]: 'atencao',
-  [StatusAcaoPlano.Concluido]: 'ok',
-  [StatusAcaoPlano.Vencido]: 'alerta',
-};
 
 // Onda 2 Task 20 (camada ui/): detalhe de um acidente/incidente/quase-acidente. DetailPageLayout com
 // resumo na lateral e a única ação de fluxo (avançar status) em WorkflowActions — mesmo critério já
@@ -574,112 +563,6 @@ export function AcidenteDetalhePage() {
   const sugestaoComo = sugerirComoComprovar(novaAcao.descricao);
   const comoNovaAcao = comoEscolhido ?? sugestaoComo;
   const prazoNovaAcao = prazoEditado ? (novaAcao.prazo ?? '') : prazoSugerido(comoNovaAcao, new Date(), detalhe.reuniao?.inicio);
-  const agora = new Date();
-  const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
-  // Aberta, prazo estourado e sem documento que a comprove.
-  const acaoVencida = (acao: AcaoPlano) =>
-    acao.status !== StatusAcaoPlano.Concluido && !acao.dataValidacao && !acao.evidenciaInspecaoId && !acao.evidenciaDdsId
-    && !!acao.prazo && acao.prazo.slice(0, 10) < hojeIso;
-
-  const colunasAcoes: Coluna<AcaoPlano>[] = [
-    { chave: 'tipo', rotulo: 'Tipo', render: (acao) => tipoAcaoPlanoLabel[acao.tipo] },
-    {
-      chave: 'descricao',
-      rotulo: 'Descrição',
-      render: (acao) => (
-        <div style={{ display: 'grid', gap: 2 }}>
-          <span>{acao.descricao}</span>
-          {acao.fundamentacao && <Legenda>{acao.fundamentacao}</Legenda>}
-        </div>
-      ),
-    },
-    {
-      chave: 'resolucao',
-      rotulo: 'Como se resolve',
-      render: (acao) => (
-        <div style={{ display: 'grid', gap: 2 }}>
-          <span>
-            <StatusChip tom={acao.tipoResolucaoAutomatica || acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds ? 'info' : 'atencao'}>
-              {acao.tipoResolucaoAutomatica ? 'Automática' : acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds ? 'Vincular DDS' : 'Sem vínculo'}
-            </StatusChip>
-          </span>
-          {acao.status === StatusAcaoPlano.Concluido && (acao.evidenciaInspecaoId || acao.evidenciaDdsId) ? (
-            <div style={{ display: 'grid', gap: 2, justifyItems: 'start' }}>
-              <Tooltip content={acao.evidenciaResumo ? `Abrir: ${acao.evidenciaResumo}` : 'Abrir o documento que comprova a ação'} relationship="description">
-                <Button
-                  appearance="transparent"
-                  size="small"
-                  style={{ padding: 0, minWidth: 0 }}
-                  onClick={() =>
-                    navigate(acao.evidenciaInspecaoId ? `/prevencao/inspecoes/${acao.evidenciaInspecaoId}` : `/prevencao/dds/dia/${acao.evidenciaDdsId}`)
-                  }
-                >
-                  <StatusChip tom="ok">
-                    {`✓ ${acao.evidenciaInspecaoId ? 'Inspeção' : 'DDS'}${acao.dataConclusao ? ` ${acao.dataConclusao.slice(8, 10)}/${acao.dataConclusao.slice(5, 7)}` : ''}`}
-                  </StatusChip>
-                </Button>
-              </Tooltip>
-              {acao.evidenciaResumo && <Legenda>{acao.evidenciaResumo}</Legenda>}
-            </div>
-          ) : acao.evidenciaResumo ? (
-            <Legenda>Evidência: {acao.evidenciaResumo}</Legenda>
-          ) : acao.status === StatusAcaoPlano.Concluido && acao.descricaoConclusao ? (
-            <Legenda>Como foi resolvido: "{acao.descricaoConclusao}"</Legenda>
-          ) : acao.tipoResolucaoAutomatica ? (
-            <Legenda>{acao.resolucaoAutomatica}</Legenda>
-          ) : acao.status === StatusAcaoPlano.Concluido ? null : acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds ? (
-            <Legenda>Conclui ao vincular o DDS realizado (encerrado e assinado).</Legenda>
-          ) : (
-            <Legenda>Conclui ao vincular a inspeção finalizada e assinada pelo botão Inspeção.</Legenda>
-          )}
-        </div>
-      ),
-    },
-    { chave: 'responsavel', rotulo: 'Responsável', render: (acao) => acao.responsavelUsuarioNome ?? '—' },
-    { chave: 'prioridade', rotulo: 'Prioridade', render: (acao) => prioridadeAcaoLabel[acao.prioridade] },
-    {
-      chave: 'prazo',
-      rotulo: 'Prazo',
-      render: (acao) =>
-        acaoVencida(acao) ? (
-          <div style={{ display: 'grid', gap: 2, justifyItems: 'start' }}>
-            <span>{dataBr(acao.prazo)}</span>
-            <StatusChip tom="alerta">Vencida</StatusChip>
-          </div>
-        ) : (
-          dataBr(acao.prazo)
-        ),
-    },
-    {
-      chave: 'status',
-      rotulo: 'Status',
-      render: (acao) => {
-        const concluida = acao.status === StatusAcaoPlano.Concluido;
-        const quem = acao.concluidoPorUsuarioNome ?? acao.validadoPorUsuarioNome;
-        if (!concluida && acao.tipoResolucaoAutomatica)
-          return (
-            <div style={{ display: 'grid', gap: 2 }}>
-              <span>
-                <StatusChip tom="atencao">{acao.rotuloAguardando ?? 'Aguardando'}</StatusChip>
-              </span>
-              {acao.progressoResolucao && <Legenda>{acao.progressoResolucao}</Legenda>}
-            </div>
-          );
-        return (
-          <div style={{ display: 'grid', gap: 2 }}>
-            <span>
-              <StatusChip tom={tomPorStatusAcaoPlano[acao.status] ?? 'neutro'}>
-                {concluida && acao.dataConclusao
-                  ? `Concluída ${acao.dataConclusao.slice(8, 10)}/${acao.dataConclusao.slice(5, 7)}`
-                  : statusAcaoPlanoLabel[acao.status]}
-              </StatusChip>
-            </span>
-            {concluida && quem && <Legenda>por {quem}</Legenda>}
-          </div>
-        );
-      },
-    },
-  ];
 
   const faltaAssinar =
     a.status === StatusAcidente.Concluido &&
@@ -1132,86 +1015,47 @@ export function AcidenteDetalhePage() {
         </FormRodape>
       </Card>
 
-      <Card titulo="Ações do plano">
-        {a.status !== StatusAcidente.Concluido && detalhe.acoesPlano.some((acao) => acao.status === StatusAcaoPlano.Concluido || !!acao.dataValidacao) && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-            <Button appearance="secondary" size="small" onClick={() => void reabrirSemExecucao()} disabled={processando}>
-              Reabrir ações concluídas sem execução
-            </Button>
-          </div>
-        )}
-        <DataTable
-          aria-label="Ações do plano"
-          colunas={colunasAcoes}
-          linhas={detalhe.acoesPlano}
-          chaveLinha={(acao) => acao.id}
-          tomLinha={(acao) => (acaoVencida(acao) ? 'alerta' : null)}
-          vazio={{ titulo: 'Nenhuma ação do plano cadastrada ainda.' }}
-          acoesLinha={(acao) => {
+      <Card titulo="Ações do plano" subtitulo="Medidas definidas a partir da investigação da ocorrência">
+        <AcoesPlanoLista
+          acoes={detalhe.acoesPlano}
+          aoAbrirEvidencia={(acao) =>
+            navigate(acao.evidenciaInspecaoId ? `/prevencao/inspecoes/${acao.evidenciaInspecaoId}` : `/prevencao/dds/dia/${acao.evidenciaDdsId}`)
+          }
+          acaoTopo={
+            a.status !== StatusAcidente.Concluido && detalhe.acoesPlano.some((acao) => acao.status === StatusAcaoPlano.Concluido || !!acao.dataValidacao) ? (
+              <Button appearance="secondary" size="small" onClick={() => void reabrirSemExecucao()} disabled={processando}>
+                Reabrir concluídas sem execução
+              </Button>
+            ) : undefined
+          }
+          renderAcoes={(acao) => {
             if (a.status === StatusAcidente.Concluido) return null;
             const concluida = acao.status === StatusAcaoPlano.Concluido || !!acao.dataValidacao;
-            // Qual documento prova esta ação: inspeção, DDS ou (sem vínculo definido) qualquer um dos dois.
-            const tipoEvidencia: 'Inspecao' | 'Dds' | null =
-              acao.tipoResolucao === TipoResolucaoAcaoPlano.Inspecao ? 'Inspecao'
-              : acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds || acao.tipoResolucaoAutomatica === 'Dds' ? 'Dds'
-              : null;
-            // DDS só quando a ação foi agendada como DDS; todo o resto se resolve por inspeção.
-            const aceitaDds = tipoEvidencia === 'Dds';
-            const aceitaInspecao = !aceitaDds;
-            if (concluida)
-              return (
-                <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
-                  {(acao.evidenciaInspecaoId || acao.evidenciaDdsId) ? (
-                    <Button
-                      appearance="subtle"
-                      size="small"
-                      icon={<ArrowSwap20Regular />}
-                      onClick={() => setAcaoEvidencia({ acao, tipo: acao.evidenciaDdsId ? 'Dds' : 'Inspecao' })}
-                      disabled={processando}
-                    >
-                      Trocar
-                    </Button>
-                  ) : (
-                    <>
-                      {aceitaInspecao && (
-                        <Tooltip content="Vincular inspeção que comprova a ação" relationship="description">
-                          <Button appearance="primary" size="small" icon={<Link20Regular />} onClick={() => setAcaoEvidencia({ acao, tipo: 'Inspecao' })} disabled={processando}>
-                            Inspeção
-                          </Button>
-                        </Tooltip>
-                      )}
-                      {aceitaDds && (
-                        <Tooltip content="Vincular DDS que comprova a ação" relationship="description">
-                          <Button appearance="primary" size="small" icon={<Link20Regular />} onClick={() => setAcaoEvidencia({ acao, tipo: 'Dds' })} disabled={processando}>
-                            DDS
-                          </Button>
-                        </Tooltip>
-                      )}
-                    </>
-                  )}
-                  <Tooltip content="Reabrir ação" relationship="label">
-                    <Button appearance="subtle" size="small" icon={<ArrowUndo20Regular />} onClick={() => void reabrirAcao(acao)} disabled={processando} />
-                  </Tooltip>
-                </div>
-              );
-            // Ação aberta: só se conclui vinculando a evidência (inspeção ou DDS; reunião é automática).
+            // DDS e reunião concluem sozinhos (tema do DDS criado automaticamente; reunião ao ser realizada):
+            // sem botão. Todo o resto se comprova por inspeção.
+            const automatica =
+              acao.tipoResolucao === TipoResolucaoAcaoPlano.Dds
+              || acao.tipoResolucaoAutomatica === 'Dds'
+              || acao.tipoResolucaoAutomatica === 'Reuniao';
+            const temEvidencia = !!(acao.evidenciaInspecaoId || acao.evidenciaDdsId);
             return (
-              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
-                {aceitaInspecao && (
-                  <Tooltip content="Selecionar inspeção que comprova a ação" relationship="description">
-                    <Button appearance="primary" size="small" icon={<Link20Regular />} onClick={() => setAcaoEvidencia({ acao, tipo: 'Inspecao' })} disabled={processando}>
-                      Inspeção
-                    </Button>
-                  </Tooltip>
+              <>
+                {!automatica && !temEvidencia && (
+                  <Button appearance="primary" size="small" icon={<Link20Regular />} onClick={() => setAcaoEvidencia({ acao, tipo: 'Inspecao' })} disabled={processando}>
+                    {concluida ? 'Vincular inspeção' : 'Selecionar inspeção'}
+                  </Button>
                 )}
-                {aceitaDds && (
-                  <Tooltip content="Selecionar DDS que comprova a ação" relationship="description">
-                    <Button appearance="primary" size="small" icon={<Link20Regular />} onClick={() => setAcaoEvidencia({ acao, tipo: 'Dds' })} disabled={processando}>
-                      DDS
-                    </Button>
-                  </Tooltip>
+                {concluida && acao.evidenciaInspecaoId && (
+                  <Button appearance="subtle" size="small" icon={<ArrowSwap20Regular />} onClick={() => setAcaoEvidencia({ acao, tipo: 'Inspecao' })} disabled={processando}>
+                    Trocar evidência
+                  </Button>
                 )}
-              </div>
+                {concluida && (
+                  <Button appearance="subtle" size="small" icon={<ArrowUndo20Regular />} onClick={() => void reabrirAcao(acao)} disabled={processando}>
+                    Reabrir ação
+                  </Button>
+                )}
+              </>
             );
           }}
         />

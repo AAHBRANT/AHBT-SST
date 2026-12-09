@@ -3751,6 +3751,17 @@ public static class NovidadesSeeder
                     "Não havia onde guardar a data de emissão nem o comprovante da CAT.",
                     "Use Registrar CAT emitida para informar número, data, tipo e o PDF do comprovante. Se o prazo já passou, o motivo do atraso é pedido. A investigação só é finalizada depois da CAT registrada."),
             }),
+        new(
+            Versao: "5.221.0",
+            Titulo: "Ações do plano mais organizadas",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Ações do plano com resumo e filtro",
+                    "A tabela de ações era apertada, com botões espalhados e textos cortados.",
+                    "Agora o plano mostra no topo quantas ações há, quantas foram concluídas, quantas estão fora do prazo e o andamento em %. Dá para filtrar por em andamento ou concluídas. Ação de DDS e a reunião de análise concluem sozinhas; as demais se comprovam pela inspeção."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
