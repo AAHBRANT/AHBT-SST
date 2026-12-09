@@ -120,6 +120,8 @@ public interface IAppDbContext
     DbSet<InspecaoItemFotoAdicional> InspecaoItemFotosAdicionais { get; }
     DbSet<ContatoEmailRelatorio> ContatosEmailRelatorio { get; }
     DbSet<EnvioEmailInspecao> EnviosEmailInspecao { get; }
+    DbSet<ContatoObra> ContatosObra { get; }
+    DbSet<EnvioDocumento> EnviosDocumento { get; }
 
     DbSet<Alojamento> Alojamentos { get; }
     DbSet<AlojamentoMorador> AlojamentoMoradores { get; }

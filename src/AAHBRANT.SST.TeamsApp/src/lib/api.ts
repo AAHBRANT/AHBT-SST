@@ -6165,6 +6165,80 @@ async function anexarLocalizacaoPresenca(formData: FormData) {
   if (localizacao.precisaoMetros != null) formData.append('PrecisaoMetros', String(localizacao.precisaoMetros));
 }
 
+// Contatos fixos da obra que recebem documentos + histórico de envios (09/12/2026).
+export const PapelContatoObra = { Gestor: 1, Engenheiro: 2, Encarregado: 3, ClienteFiscal: 4 } as const;
+export type PapelContatoObra = (typeof PapelContatoObra)[keyof typeof PapelContatoObra];
+export const papelContatoObraLabel: Record<PapelContatoObra, string> = {
+  1: 'Gestor da obra',
+  2: 'Engenheiro',
+  3: 'Encarregado',
+  4: 'Cliente / Fiscal',
+};
+export const CanalPreferidoContato = { WhatsApp: 1, Email: 2, Ambos: 3 } as const;
+export type CanalPreferidoContato = (typeof CanalPreferidoContato)[keyof typeof CanalPreferidoContato];
+export const CanalEnvio = { Email: 1, WhatsApp: 2 } as const;
+export type CanalEnvio = (typeof CanalEnvio)[keyof typeof CanalEnvio];
+export const StatusEnvioDocumento = { Pendente: 1, Enviado: 2, Falhou: 3, Indisponivel: 4 } as const;
+export type StatusEnvioDocumento = (typeof StatusEnvioDocumento)[keyof typeof StatusEnvioDocumento];
+
+export interface ContatoObra {
+  id: string;
+  obraId: string;
+  papel: PapelContatoObra;
+  nome: string;
+  cargo: string | null;
+  whatsApp: string | null;
+  email: string | null;
+  recebeOcorrencias: boolean;
+  recebeRelatorios: boolean;
+  recebeDds: boolean;
+  recebeInspecoes: boolean;
+  canalPreferido: CanalPreferidoContato;
+  substitutoNome: string | null;
+  substitutoWhatsApp: string | null;
+  substitutoEmail: string | null;
+  consentimentoWhatsAppEm: string | null;
+  consentimentoWhatsAppRegistradoPor: string | null;
+}
+
+export interface SalvarContatoObra {
+  papel: PapelContatoObra;
+  nome: string;
+  cargo: string | null;
+  whatsApp: string | null;
+  email: string | null;
+  recebeOcorrencias: boolean;
+  recebeRelatorios: boolean;
+  recebeDds: boolean;
+  recebeInspecoes: boolean;
+  canalPreferido: CanalPreferidoContato;
+  substitutoNome: string | null;
+  substitutoWhatsApp: string | null;
+  substitutoEmail: string | null;
+  consentimentoWhatsApp: boolean;
+}
+
+export interface EnvioDocumento {
+  id: string;
+  enviadoEmUtc: string;
+  enviadoPorNome: string;
+  destinatarioNome: string;
+  papel: PapelContatoObra | null;
+  destino: string;
+  canal: CanalEnvio;
+  status: StatusEnvioDocumento;
+  erro: string | null;
+}
+
+export interface EnvioOcorrenciaPainel {
+  podeEnviar: boolean;
+  motivoBloqueio: string | null;
+  obraNome: string;
+  resumo: string;
+  contatos: ContatoObra[];
+  envios: EnvioDocumento[];
+}
+
 export const api = {
   fotos: {
     // Endereço por extenso do carimbo da foto (Azure Maps). Lista vazia quando o serviço está desligado.
@@ -8947,5 +9021,22 @@ export const api = {
         return enviarFormulario<ArquivoTerceirizadoClassificado>('/api/terceirizados/importacao/classificar', formData);
       },
     },
+  },
+  contatosObra: {
+    listar: (obraId: string) => request<ContatoObra[]>(`/api/obras/${obraId}/contatos`),
+    criar: (obraId: string, dados: SalvarContatoObra) =>
+      request<ContatoObra>(`/api/obras/${obraId}/contatos`, { method: 'POST', body: JSON.stringify(dados) }),
+    atualizar: (obraId: string, contatoId: string, dados: SalvarContatoObra) =>
+      request<ContatoObra>(`/api/obras/${obraId}/contatos/${contatoId}`, { method: 'PUT', body: JSON.stringify(dados) }),
+    remover: (obraId: string, contatoId: string) =>
+      request<void>(`/api/obras/${obraId}/contatos/${contatoId}`, { method: 'DELETE' }),
+  },
+  enviosOcorrencia: {
+    obter: (acidenteId: string) => request<EnvioOcorrenciaPainel>(`/api/acidentes/${acidenteId}/envios`),
+    enviar: (acidenteId: string, contatoIds: string[], mensagem: string | null) =>
+      request<EnvioDocumento[]>(`/api/acidentes/${acidenteId}/envios`, {
+        method: 'POST',
+        body: JSON.stringify({ contatoIds, mensagem }),
+      }),
   },
 };
