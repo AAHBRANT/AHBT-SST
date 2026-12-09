@@ -3716,6 +3716,28 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.218.0",
+            Titulo: "Foto da galeria na inspeção",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Inspeção aceita foto da galeria",
+                    "A foto dos itens da inspeção só podia ser tirada na hora pela câmera do sistema.",
+                    "Agora também dá para escolher uma foto da galeria ou de um arquivo, como já acontece nas ocorrências. A foto entra com o selo Enviada de arquivo, com data e localização lidas do próprio arquivo quando existirem."),
+            }),
+        new(
+            Versao: "5.219.0",
+            Titulo: "Novo ícone do G-SST",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Ícone no padrão dos sistemas AAHBRANT",
+                    "O ícone do app era só o colete, diferente dos outros sistemas da AAHBRANT.",
+                    "Agora o G-SST usa o A da AAHBRANT em dourado sobre fundo verde, com o colete refletivo no selo, no mesmo padrão do G-QUALI e do Comunicados. Vale na aba do navegador, no atalho do celular e no WhatsApp oficial."),
+            }),
+        new(
+            Versao: "5.220.0",
             Titulo: "Prazo da CAT na ocorrência",
             DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]

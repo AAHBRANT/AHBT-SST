@@ -31,10 +31,9 @@ export default defineConfig({
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
-        // Ícone do colete sobre fundo branco (PR #184). O Android usa o de 512 px na tela inicial e
-        // aplica a própria máscara (círculo/squircle) via "maskable" — a versão maskable tem margem
-        // para o recorte não comer o desenho. A versão sobre fundo vinho (mesma arte do app do
-        // Teams) continua em public/icons/.
+        // Ícone do G-SST (09/12/2026): o A da AAHBRANT dourado sobre fundo verde com o colete no selo,
+        // no padrão do G-QUALI e do Comunicados. Fonte: docs-icone/icone-gsst.svg. O Android aplica a
+        // própria máscara via "maskable" — essa versão tem o desenho reduzido para o recorte não comê-lo.
         icons: [
           { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },

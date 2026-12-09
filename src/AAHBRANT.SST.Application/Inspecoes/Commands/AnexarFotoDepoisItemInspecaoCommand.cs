@@ -48,7 +48,7 @@ public class AnexarFotoDepoisItemInspecaoCommandHandler : IRequestHandler<Anexar
 
         if (resposta.Inspecao!.Status != AAHBRANT.SST.Domain.Enums.StatusInspecao.EmAndamento)
             throw new InvalidOperationException("A inspeção já foi finalizada.");
-        resposta.FotoDepoisMetadadosJson = await DadosCapturaFoto.PrepararAsync(request.Metadados, resposta.Id, resposta.Inspecao.ObraId, _db, ct);
+        resposta.FotoDepoisMetadadosJson = await DadosCapturaFoto.PrepararAsync(request.Metadados, resposta.Id, resposta.Inspecao.ObraId, _db, ct, permitirArquivo: true);
         resposta.FotoDepoisConteudo = request.FotoConteudo;
         resposta.FotoDepoisContentType = request.FotoContentType;
         await _db.SaveChangesAsync(ct);

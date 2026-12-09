@@ -7685,7 +7685,7 @@ export const api = {
     anexarFoto: async (respostaId: string, foto: File) => {
       const formData = new FormData();
       formData.append('foto', foto);
-      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId)));
+      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId, { permitirArquivo: true })));
       const response = await fetch(`${API_BASE_URL}/api/inspecoes/respostas/${respostaId}/foto`, {
         method: 'POST',
         headers: await montarHeadersAuth(),
@@ -7711,7 +7711,7 @@ export const api = {
     anexarFotoDepois: async (respostaId: string, foto: File) => {
       const formData = new FormData();
       formData.append('foto', foto);
-      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId)));
+      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId, { permitirArquivo: true })));
       const response = await fetch(`${API_BASE_URL}/api/inspecoes/respostas/${respostaId}/foto-depois`, {
         method: 'POST',
         headers: await montarHeadersAuth(),
@@ -7736,7 +7736,7 @@ export const api = {
     anexarFotoAdicional: async (respostaId: string, foto: File) => {
       const formData = new FormData();
       formData.append('foto', foto);
-      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId)));
+      formData.set('metadados', JSON.stringify(dadosEvidencia(foto, respostaId, { permitirArquivo: true })));
       const response = await fetch(`${API_BASE_URL}/api/inspecoes/respostas/${respostaId}/fotos-adicionais/2`, {
         method: 'POST',
         headers: await montarHeadersAuth(),
