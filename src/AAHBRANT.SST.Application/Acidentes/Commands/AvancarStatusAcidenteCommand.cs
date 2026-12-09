@@ -88,6 +88,16 @@ public class AvancarStatusAcidenteCommandHandler : IRequestHandler<AvancarStatus
                 throw new InvalidOperationException(
                     "Registre a reunião de análise como realizada antes de finalizar a investigação.");
 
+            // Prazo da CAT (09/12/2026): acidente com funcionário não conclui sem a CAT registrada. Só ocorrências
+            // registradas a partir da regra (PrazoCatAcidente.ControladoApartirDeUtc), para não travar as antigas.
+            if (PrazoCatAcidente.Controlado(acidente.CreatedAtUtc) && string.IsNullOrWhiteSpace(acidente.NumeroCat))
+            {
+                var temEnvolvido = acidente.TrabalhadorId.HasValue || await _db.AcidentesEnvolvidos.AnyAsync(
+                    e => e.AcidenteId == acidente.Id && e.Papel == PapelEnvolvido.Envolvido, ct);
+                if (PrazoCatAcidente.ExigeCat(acidente.Tipo, temEnvolvido))
+                    throw new InvalidOperationException("Registre a CAT emitida antes de finalizar a investigação.");
+            }
+
             await AAHBRANT.SST.Application.AcoesPlano.ResolucaoVinculadaAcaoPlano.ConcluirAtendidasAsync(_db, new[] { acidente.Id }, ct);
             var existeAcaoPendente = await _db.AcoesPlano.AnyAsync(
                 a => a.OrigemTipo == nameof(Domain.Entidades.Acidente) &&

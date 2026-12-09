@@ -171,6 +171,7 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<AcidenteFoto> AcidentesFotos => Set<AcidenteFoto>();
     public DbSet<AcidenteEnvolvido> AcidentesEnvolvidos => Set<AcidenteEnvolvido>();
     public DbSet<AcidentePessoaExterna> AcidentesPessoasExternas => Set<AcidentePessoaExterna>();
+    public DbSet<AcidenteCatComprovante> AcidentesCatComprovantes => Set<AcidenteCatComprovante>();
     public DbSet<RegistroHhtMensal> RegistrosHhtMensais => Set<RegistroHhtMensal>();
 
     public DbSet<AtivoSst> AtivosSst => Set<AtivoSst>();
@@ -294,6 +295,8 @@ public class SstDbContext : DbContext, IAppDbContext
             e.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(e.ObraId)));
         modelBuilder.Entity<AcidenteFoto>().HasQueryFilter(f =>
             f.Ativo && f.Acidente!.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(f.Acidente.ObraId)));
+        modelBuilder.Entity<AcidenteCatComprovante>().HasQueryFilter(c =>
+            c.Ativo && c.Acidente!.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.Acidente.ObraId)));
         modelBuilder.Entity<AcidenteEnvolvido>().HasQueryFilter(e =>
             e.Ativo && e.Acidente!.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(e.Acidente.ObraId)));
         modelBuilder.Entity<AcidentePessoaExterna>().HasQueryFilter(e =>

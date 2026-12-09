@@ -4432,6 +4432,16 @@ export interface Acidente {
   houveAfastamento: boolean;
   diasAfastamento?: number | null;
   numeroCat?: string | null;
+  // Prazo da CAT (09/12/2026) — calculado no servidor (PrazoCatAcidente); a tela só segue os valores.
+  exigeCat?: boolean;
+  prazoCat?: string | null;
+  situacaoCat?: SituacaoCat;
+  catControlada?: boolean;
+  dataEmissaoCat?: string | null;
+  tipoCat?: TipoCat | null;
+  motivoAtrasoCat?: string | null;
+  catRegistradaPorNome?: string | null;
+  temComprovanteCat?: boolean;
   gravidade: number;
   diasDebitados: number;
   metodologiaInvestigacao?: number | null;
@@ -4439,6 +4449,29 @@ export interface Acidente {
   status: number;
   dataConclusaoInvestigacao?: string | null;
 }
+
+export const SituacaoCat = {
+  NaoSeAplica: 0,
+  AguardandoEmissao: 1,
+  PrazoEncerrado: 2,
+  EmitidaNoPrazo: 3,
+  EmitidaForaDoPrazo: 4,
+  Emitida: 5,
+} as const;
+export type SituacaoCat = (typeof SituacaoCat)[keyof typeof SituacaoCat];
+
+export const TipoCat = {
+  Inicial: 1,
+  Reabertura: 2,
+  ComunicacaoObito: 3,
+} as const;
+export type TipoCat = (typeof TipoCat)[keyof typeof TipoCat];
+
+export const tipoCatLabel: Record<number, string> = {
+  [TipoCat.Inicial]: 'Inicial',
+  [TipoCat.Reabertura]: 'Reabertura',
+  [TipoCat.ComunicacaoObito]: 'Comunicação de óbito',
+};
 
 // Relato de ocorrência por IA — sugestão de preenchimento; nada é gravado até o técnico registrar.
 export interface PerguntaRelatoOcorrencia {
@@ -8424,6 +8457,25 @@ export const api = {
         body: JSON.stringify({ observacao: observacao?.trim() || null }),
       }),
     retomarInvestigacao: (id: string) => request<void>(`/api/acidentes/${id}/retomar-investigacao`, { method: 'POST' }),
+    // Prazo da CAT (09/12/2026): registra a CAT emitida no INSS. dataEmissao em Brasília, sem fuso.
+    // Comprovante PDF obrigatório no primeiro registro; ao corrigir dados pode ficar o já anexado.
+    registrarCat: async (
+      id: string,
+      dados: { numeroCat: string; dataEmissao: string; tipo: TipoCat; motivoAtraso?: string | null; comprovante?: File | null },
+    ) => {
+      const form = new FormData();
+      form.append('numeroCat', dados.numeroCat.trim());
+      form.append('dataEmissao', dados.dataEmissao);
+      form.append('tipo', String(dados.tipo));
+      if (dados.motivoAtraso?.trim()) form.append('motivoAtraso', dados.motivoAtraso.trim());
+      if (dados.comprovante) form.append('comprovante', dados.comprovante);
+      const response = await fetch(`${API_BASE_URL}/api/acidentes/${id}/cat`, { method: 'POST', headers: await montarHeadersAuth(), body: form });
+      if (!response.ok) {
+        const corpo = await response.text().catch(() => '');
+        throw new Error(extrairMensagemErro(corpo, response.status, response.statusText));
+      }
+    },
+    baixarComprovanteCat: (id: string) => baixarBlobOuNulo(`/api/acidentes/${id}/cat/comprovante`),
     atualizarProvidenciasObito: (id: string, itens: { codigo: string; concluida: boolean; observacao?: string | null }[]) =>
       request<void>(`/api/acidentes/${id}/providencias-obito`, { method: 'PUT', body: JSON.stringify({ itens }) }),
     // CPF/telefone em claro: exige acidente:ver_dados_pessoais e cada consulta fica auditada no servidor.

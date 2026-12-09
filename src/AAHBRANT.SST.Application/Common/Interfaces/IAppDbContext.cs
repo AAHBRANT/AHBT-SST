@@ -161,6 +161,7 @@ public interface IAppDbContext
     DbSet<AcidenteFoto> AcidentesFotos { get; }
     DbSet<AcidenteEnvolvido> AcidentesEnvolvidos { get; }
     DbSet<AcidentePessoaExterna> AcidentesPessoasExternas { get; }
+    DbSet<AcidenteCatComprovante> AcidentesCatComprovantes { get; }
     DbSet<RegistroHhtMensal> RegistrosHhtMensais { get; }
 
     DbSet<AtivoSst> AtivosSst { get; }

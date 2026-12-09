@@ -3738,6 +3738,21 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.220.0",
+            Titulo: "Prazo da CAT na ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Prazo da CAT com contagem e aviso",
+                    "A CAT era só um campo de texto, sem prazo nem aviso.",
+                    "No acidente com funcionário, o bloco CAT mostra até quando emitir e quantos dias faltam. O Motor de Alertas avisa enquanto a CAT não for registrada, e a lista de ocorrências ganhou a coluna CAT."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Registrar CAT emitida com comprovante",
+                    "Não havia onde guardar a data de emissão nem o comprovante da CAT.",
+                    "Use Registrar CAT emitida para informar número, data, tipo e o PDF do comprovante. Se o prazo já passou, o motivo do atraso é pedido. A investigação só é finalizada depois da CAT registrada."),
+            }),
+        new(
+            Versao: "5.221.0",
             Titulo: "Revisar registro da ocorrência",
             DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]
