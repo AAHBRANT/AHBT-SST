@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Button } from '@fluentui/react-components';
+import { Button } from '@ui';
 import { type AcaoPlano, StatusAcaoPlano, prioridadeAcaoLabel, tipoAcaoPlanoLabel } from '../../lib/api';
 
 // Visual das "Ações do plano" (mockup v3, 09/12/2026): indicadores, filtro e linhas em grade.
