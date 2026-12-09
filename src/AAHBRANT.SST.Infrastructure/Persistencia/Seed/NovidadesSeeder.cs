@@ -3751,6 +3751,17 @@ public static class NovidadesSeeder
                     "Não havia onde guardar a data de emissão nem o comprovante da CAT.",
                     "Use Registrar CAT emitida para informar número, data, tipo e o PDF do comprovante. Se o prazo já passou, o motivo do atraso é pedido. A investigação só é finalizada depois da CAT registrada."),
             }),
+        new(
+            Versao: "5.221.0",
+            Titulo: "Revisar registro da ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Revisão do texto antes da assinatura",
+                    "A descrição e a conclusão da ocorrência não podiam ser corrigidas pela tela, e uma alteração não deixava registro do texto anterior.",
+                    "O administrador tem o botão Revisar registro enquanto a ocorrência não estiver assinada. O motivo é obrigatório e o histórico mostra o texto antes e depois. Depois de assinada, a ocorrência não pode mais ser alterada."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
