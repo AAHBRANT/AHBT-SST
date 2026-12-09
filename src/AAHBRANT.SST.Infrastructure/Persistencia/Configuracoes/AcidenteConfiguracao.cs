@@ -50,6 +50,7 @@ public class AcidenteConfiguracao : IEntityTypeConfiguration<Acidente>
         builder.Property(a => a.Consequencia).HasMaxLength(500);
         builder.Property(a => a.Atendimento).HasMaxLength(500);
         builder.Property(a => a.NumeroCat).HasMaxLength(50);
+        builder.Property(a => a.MotivoAtrasoCat).HasMaxLength(500);
         builder.Property(a => a.Causas).HasMaxLength(2000);
         builder.Property(a => a.ConclusaoInvestigacao).HasMaxLength(4000);
         builder.Property(a => a.LaudoObservacao).HasMaxLength(500);

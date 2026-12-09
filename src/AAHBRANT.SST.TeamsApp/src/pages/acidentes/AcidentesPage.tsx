@@ -58,6 +58,7 @@ import { payloadAcaoOcorrencia, pendenciaResolucao, resolucaoDoVinculo } from '.
 import { MapaCorporal } from '../../components/mapaCorporal/MapaCorporal';
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { BotaoAbrirDetalhe } from '../../components/BotaoAbrirDetalhe';
+import { rotuloCurtoCat, tomSituacaoCat } from './BlocoCat';
 import {
   novaChaveAcao,
   PlanoAcaoOcorrenciaIa,
@@ -596,6 +597,13 @@ export function AcidentesPage({ tipoFixo }: { tipoFixo?: number } = {}) {
       render: (a) => <StatusChip tom={tomPorStatusAcidente[a.status] ?? 'neutro'}>{statusAcidenteLabel[a.status]}</StatusChip>,
     },
     { chave: 'gravidade', rotulo: 'Gravidade', render: (a) => (ehPessoaExterna(a.tipo) ? '—' : gravidadeAcidenteLabel[a.gravidade]) },
+    {
+      chave: 'cat',
+      rotulo: 'CAT',
+      render: (a) => a.exigeCat
+        ? <StatusChip tom={tomSituacaoCat[a.situacaoCat ?? 0] ?? 'neutro'}>{rotuloCurtoCat(a)}</StatusChip>
+        : <span style={{ color: 'var(--sst-color-neutral-medium)' }}>Não se aplica</span>,
+    },
   ];
 
   return (

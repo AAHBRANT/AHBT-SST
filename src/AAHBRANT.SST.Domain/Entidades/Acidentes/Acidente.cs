@@ -47,6 +47,13 @@ public class Acidente : AuditableEntity
     // Número/protocolo da Comunicação de Acidente de Trabalho (CAT), quando emitida.
     public string? NumeroCat { get; set; }
 
+    // Registro da CAT emitida (prazo da CAT, 09/12/2026 — ver PrazoCatAcidente). O comprovante em PDF fica em
+    // AcidenteCatComprovante (tabela própria, para não carregar bytes junto de cada leitura da ocorrência).
+    public DateTime? DataEmissaoCat { get; set; }
+    public TipoCat? TipoCat { get; set; }
+    public string? MotivoAtrasoCat { get; set; }
+    public Guid? CatRegistradaPorUsuarioId { get; set; }
+
     public MetodologiaInvestigacao? MetodologiaInvestigacao { get; set; }
     public string? Causas { get; set; }
 

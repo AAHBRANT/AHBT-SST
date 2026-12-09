@@ -56,6 +56,16 @@ public class AcidenteDto
     public bool HouveAfastamento { get; set; }
     public int? DiasAfastamento { get; set; }
     public string? NumeroCat { get; set; }
+    // Prazo da CAT (09/12/2026): calculado por PrazoCatAcidente.PreencherAsync — a tela só segue os valores.
+    public bool ExigeCat { get; set; }
+    public DateTime? PrazoCat { get; set; }
+    public SituacaoCat SituacaoCat { get; set; }
+    public bool CatControlada { get; set; }
+    public DateTime? DataEmissaoCat { get; set; }
+    public TipoCat? TipoCat { get; set; }
+    public string? MotivoAtrasoCat { get; set; }
+    public string? CatRegistradaPorNome { get; set; }
+    public bool TemComprovanteCat { get; set; }
 
     public GravidadeAcidente Gravidade { get; set; }
     public int DiasDebitados { get; set; }

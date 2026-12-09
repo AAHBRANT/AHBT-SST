@@ -162,6 +162,9 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("CatRegistradaPorUsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Causas")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -184,6 +187,9 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("DataConclusaoInvestigacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DataEmissaoCat")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Descricao")
@@ -222,6 +228,10 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<int?>("MetodologiaInvestigacao")
                         .HasColumnType("int");
 
+                    b.Property<string>("MotivoAtrasoCat")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("NumeroCat")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -251,6 +261,9 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<int>("Tipo")
                         .HasColumnType("int");
 
+                    b.Property<int?>("TipoCat")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("TrabalhadorId")
                         .HasColumnType("uniqueidentifier");
 
@@ -273,6 +286,59 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.HasIndex("TrabalhadorId");
 
                     b.ToTable("Acidentes");
+                });
+
+            modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.AcidenteCatComprovante", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AcidenteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NomeArquivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Origem")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcidenteId");
+
+                    b.ToTable("AcidentesCatComprovantes");
                 });
 
             modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.AcidenteEnvolvido", b =>
@@ -12880,6 +12946,17 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Navigation("Obra");
 
                     b.Navigation("Trabalhador");
+                });
+
+            modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.AcidenteCatComprovante", b =>
+                {
+                    b.HasOne("AAHBRANT.SST.Domain.Entidades.Acidente", "Acidente")
+                        .WithMany()
+                        .HasForeignKey("AcidenteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Acidente");
                 });
 
             modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.AcidenteEnvolvido", b =>
