@@ -18,6 +18,7 @@ public enum CanalEnvioRelatorio
 {
     Telegram = 1,
     Sininho = 2,
+    WhatsApp = 3,
 }
 
 // Cada relatório gerado pelo sistema, com a imagem (PNG) e o PDF de detalhe quando houver. Só matrícula,
