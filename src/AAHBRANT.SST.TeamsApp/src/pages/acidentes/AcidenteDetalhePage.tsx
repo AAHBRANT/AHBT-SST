@@ -925,6 +925,25 @@ export function AcidenteDetalhePage() {
         opcional={registro}
       />
 
+      <Card titulo="Relato da ocorrência" subtitulo="Como foi registrado. Para corrigir a redação, use Revisar registro.">
+        <AvisoRevisaoRegistro historico={historicoRegistro.historico} aoVerHistorico={() => setHistoricoAberto(true)} />
+        <div
+          style={{
+            borderLeft: '4px solid #670000',
+            background: '#fbfaf3',
+            borderRadius: '0 10px 10px 0',
+            padding: '16px 20px',
+            fontSize: 15,
+            lineHeight: 1.7,
+            color: '#1d1d1f',
+            textAlign: 'justify',
+            whiteSpace: 'pre-wrap',
+          }}
+        >
+          {a.descricao}
+        </div>
+      </Card>
+
       <Card titulo={a.tipo === 1 ? 'Fotos do local do acidente' : 'Fotos do local'}>
         <GradeFotosEvidencia titulo={fotosObrigatorias ? 'Três fotos obrigatórias' : 'Até três fotos (opcionais)'} total={3}
           opcional={!fotosObrigatorias}
@@ -937,8 +956,6 @@ export function AcidenteDetalhePage() {
           onRemoverFoto={async fotoId => { try { await api.acidentes.removerFoto(fotoId); await carregar(); } catch (e) { setErro(e instanceof Error ? e.message : 'Falha ao remover foto.'); } }}
           onErroValidacao={setErro} />
       </Card>
-      <AvisoRevisaoRegistro historico={historicoRegistro.historico} aoVerHistorico={() => setHistoricoAberto(true)} />
-      <Text style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{a.descricao}</Text>
 
       {(a.tipo === TipoOcorrencia.Acidente || a.tipo === TipoOcorrencia.DoencaOcupacional || Boolean(a.lesao) || regioesCorpo.length > 0) && (
         <Card titulo="Partes do corpo atingidas" subtitulo="Saem no relatório de investigação, junto com a lesão.">

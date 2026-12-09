@@ -3762,6 +3762,17 @@ public static class NovidadesSeeder
                     "A descrição e a conclusão da ocorrência não podiam ser corrigidas pela tela, e uma alteração não deixava registro do texto anterior.",
                     "O administrador tem o botão Revisar registro enquanto a ocorrência não estiver assinada. O motivo é obrigatório e o histórico mostra o texto antes e depois. Depois de assinada, a ocorrência não pode mais ser alterada."),
             }),
+        new(
+            Versao: "5.223.0",
+            Titulo: "Relato da ocorrência em destaque",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Relato em card próprio",
+                    "O texto do relato aparecia solto no meio da página, sem título.",
+                    "Agora o relato fica no card Relato da ocorrência, antes das fotos, com destaque e texto justificado."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
