@@ -36,17 +36,25 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
     private readonly ITelegramResumoService _telegram;
     private readonly INotificacaoTeamsService _sininho;
     private readonly ILogger<PublicadorRelatorioService> _logger;
+    private readonly IWhatsAppService? _whatsapp;
+
+    public const string ModeloWhatsAppListaPresenca = "relatorio_sst_imagem_v2";
+    public const string ModeloWhatsAppPdf = "relatorio_sst_pdf";
+    // Corpo do modelo tem ~150 caracteres fixos; a Meta limita o corpo inteiro a 1024.
+    public const int LimiteResumoWhatsApp = 850;
 
     public PublicadorRelatorioService(
         IAppDbContext db,
         ITelegramResumoService telegram,
         INotificacaoTeamsService sininho,
-        ILogger<PublicadorRelatorioService> logger)
+        ILogger<PublicadorRelatorioService> logger,
+        IWhatsAppService? whatsapp = null)
     {
         _db = db;
         _telegram = telegram;
         _sininho = sininho;
         _logger = logger;
+        _whatsapp = whatsapp;
     }
 
     public async Task<Guid?> PublicarAsync(NovoRelatorio r, CancellationToken ct = default)
@@ -85,11 +93,83 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
         var envios = new List<RelatorioEnvio>();
         await EntregarNoTelegramAsync(relatorio, envios, ct);
         await EntregarNoSininhoAsync(relatorio, envios, ct);
+        await EntregarNoWhatsAppAsync(relatorio, envios, ct);
 
         _db.RelatorioEnvios.AddRange(envios);
         await _db.SaveChangesAsync(ct);
         return relatorio.Id;
     }
+
+    // WhatsApp (09/12/2026): a mesma imagem e a mesma legenda do Telegram, para os contatos da obra marcados
+    // "Recebe relatórios", com WhatsApp e consentimento LGPD registrado, e canal preferido WhatsApp ou Ambos.
+    // Só a lista de presença do DDS tem modelo aprovado; os outros tipos não vão ao WhatsApp.
+    private async Task EntregarNoWhatsAppAsync(RelatorioGerado r, List<RelatorioEnvio> envios, CancellationToken ct)
+    {
+        if (_whatsapp is not { Configurado: true } || r.Tipo != TipoRelatorio.ListaPresencaDds || r.ObraId is not { } obraId)
+            return;
+
+        List<(string Nome, string WhatsApp)> contatos;
+        string obraNome;
+        try
+        {
+            // Roda no Worker, sem usuário: ignora o filtro de escopo e reaplica o Ativo.
+            contatos = (await _db.ContatosObra.IgnoreQueryFilters()
+                    .Where(c => c.Ativo && c.ObraId == obraId && c.RecebeRelatorios && c.WhatsApp != null
+                        && c.ConsentimentoWhatsAppEm != null
+                        && (c.CanalPreferido == CanalPreferidoContato.WhatsApp || c.CanalPreferido == CanalPreferidoContato.Ambos))
+                    .Select(c => new { c.Nome, c.WhatsApp })
+                    .ToListAsync(ct))
+                .Select(c => (c.Nome, c.WhatsApp!)).Distinct().ToList();
+            if (contatos.Count == 0) return;
+            obraNome = await _db.Obras.IgnoreQueryFilters().Where(o => o.Id == obraId).Select(o => o.Nome).FirstOrDefaultAsync(ct) ?? "Obra";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Falha ao listar os contatos de WhatsApp do relatório {Chave}.", r.ChaveUnica);
+            envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, null, false, ex.Message));
+            return;
+        }
+
+        string imagemId, pdfId = string.Empty;
+        try
+        {
+            imagemId = await _whatsapp.EnviarMidiaAsync(r.Imagem, "image/png", "relatorio.png", ct);
+            if (r.Pdf is { Length: > 0 } pdf)
+                pdfId = await _whatsapp.EnviarMidiaAsync(pdf, "application/pdf", r.PdfNome ?? "relatorio.pdf", ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Falha ao subir a imagem do relatório {Chave} para o WhatsApp.", r.ChaveUnica);
+            envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, null, false, ex.Message));
+            return;
+        }
+
+        var data = (r.PeriodoInicio ?? r.GeradoEm).ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        var resumo = ResumoParaWhatsApp(r.Resumo);
+        foreach (var (nome, numero) in contatos)
+        {
+            try
+            {
+                await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(numero, ModeloWhatsAppListaPresenca,
+                    new[] { obraNome, data, resumo }, TipoCabecalhoWhatsApp.Imagem, imagemId), ct);
+                if (pdfId.Length > 0)
+                    await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(numero, ModeloWhatsAppPdf,
+                        new[] { r.Titulo }, TipoCabecalhoWhatsApp.Documento, pdfId, r.PdfNome ?? "relatorio.pdf"), ct);
+                envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, null, true, $"Para {nome} ({Mascarar(numero)})."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Falha ao entregar o relatório {Chave} no WhatsApp de {Nome}.", r.ChaveUnica, nome);
+                envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, null, false, $"Para {nome} ({Mascarar(numero)}): {ex.Message}"));
+            }
+        }
+    }
+
+    // Mesma regra do Telegram: se passar do limite, corta o começo, para o trecho do ponto (no fim) nunca sumir.
+    public static string ResumoParaWhatsApp(string resumo) =>
+        resumo.Length <= LimiteResumoWhatsApp ? resumo : "…" + resumo[^(LimiteResumoWhatsApp - 1)..];
+
+    private static string Mascarar(string numero) => numero.Length <= 4 ? "****" : "****" + numero[^4..];
 
     private async Task EntregarNoTelegramAsync(RelatorioGerado r, List<RelatorioEnvio> envios, CancellationToken ct)
     {
