@@ -43,7 +43,7 @@ public class VerificarIntegridadeQueryHandler : IRequestHandler<VerificarIntegri
             // IgnoreQueryFilters: signatário desligado ou transferido de obra continua no documento. Com o filtro
             // ele sumia do recálculo e o documento aparecia como "adulterado" sem ter sido (11/10).
             .Join(_db.Trabalhadores.IgnoreQueryFilters(), s => s.TrabalhadorId, t => t.Id,
-                (s, t) => new DocumentoSignatarioDto(t.Id, t.Nome, s.MetodoAutenticacao, s.AssinadoEm, s.IpAddress))
+                (s, t) => new DocumentoSignatarioDto(t.Id, t.Nome, s.MetodoAutenticacao, s.AssinadoEm, s.IpAddress, s.Papel))
             .ToListAsync(ct);
 
         var hashRecalculado = HashConteudoDocumentoCalculador.Calcular(documento.EntidadeTipo, documento.EntidadeId, signatarios);

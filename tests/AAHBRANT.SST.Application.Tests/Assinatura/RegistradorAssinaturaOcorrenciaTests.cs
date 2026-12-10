@@ -31,7 +31,7 @@ public class RegistradorAssinaturaOcorrenciaTests
             documento.Id, new ResultadoAutenticacaoAssinatura(outroTecnico.Id, MetodoAutenticacaoAssinatura.Biometria), null, CancellationToken.None));
         Assert.Contains("técnico de segurança", erro.Message);
 
-        await servico.RegistrarAsync(documento.Id, new ResultadoAutenticacaoAssinatura(engenheiro.Id, MetodoAutenticacaoAssinatura.SessaoLogada), null, CancellationToken.None);
+        await servico.RegistrarAsync(documento.Id, new ResultadoAutenticacaoAssinatura(engenheiro.Id, MetodoAutenticacaoAssinatura.ReconhecimentoFacial), null, CancellationToken.None);
         var situacao = await AssinaturasOcorrencia.ObterAsync(db, documento.Id, CancellationToken.None);
         Assert.True(situacao.TecnicoAssinou);
         Assert.True(situacao.EngenheiroAssinou);
@@ -49,7 +49,7 @@ public class RegistradorAssinaturaOcorrenciaTests
         await db.SaveChangesAsync();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => new RegistradorAssinaturaService(db, new AuditoriaFalsa()).RegistrarAsync(
-            documento.Id, new ResultadoAutenticacaoAssinatura(pedreiro.Id, MetodoAutenticacaoAssinatura.SessaoLogada), null, CancellationToken.None));
+            documento.Id, new ResultadoAutenticacaoAssinatura(pedreiro.Id, MetodoAutenticacaoAssinatura.ReconhecimentoFacial), null, CancellationToken.None));
     }
 
     [Theory]

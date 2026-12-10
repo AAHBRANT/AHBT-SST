@@ -105,7 +105,7 @@ public class ExportarFichaEpiTrabalhadorQueryHandler : IRequestHandler<ExportarF
             return cbo is null ? funcao.Nome : $"{funcao.Nome} · CBO {cbo}";
         }
         var idsResponsaveis = documentos.SelectMany(d => d.Signatarios)
-            .Where(s => s.MetodoAutenticacao == MetodoAutenticacaoAssinatura.SessaoLogada)
+            .Where(s => Assinatura.AssinaturaDoResponsavel.Eh(s.MetodoAutenticacao, s.Papel))
             .Select(s => s.TrabalhadorId).Distinct().ToList();
         var nomesResponsaveis = await _db.Trabalhadores.AsNoTracking().IgnoreQueryFilters()
             .Where(t => idsResponsaveis.Contains(t.Id))
@@ -138,12 +138,12 @@ public class ExportarFichaEpiTrabalhadorQueryHandler : IRequestHandler<ExportarF
 
             var assinaturaEmpregado = documentosEntrega.TryGetValue(entrega.Id, out var docEntrega)
                 ? docEntrega.Signatarios
-                    .Where(s => s.TrabalhadorId == entrega.TrabalhadorId)
+                    .Where(s => s.TrabalhadorId == entrega.TrabalhadorId && !Assinatura.AssinaturaDoResponsavel.Eh(s.MetodoAutenticacao, s.Papel))
                     .OrderBy(s => s.AssinadoEm)
                     .FirstOrDefault()
                 : null;
             var assinaturaResponsavel = docEntrega?.Signatarios
-                .Where(s => s.MetodoAutenticacao == MetodoAutenticacaoAssinatura.SessaoLogada)
+                .Where(s => Assinatura.AssinaturaDoResponsavel.Eh(s.MetodoAutenticacao, s.Papel))
                 .OrderBy(s => s.AssinadoEm)
                 .FirstOrDefault();
 

@@ -10,8 +10,9 @@ import {
   Text,
   tokens,
 } from '@fluentui/react-components';
-import { Checkmark24Filled, PersonBoard24Regular } from '@fluentui/react-icons';
-import { api, MetodoAutenticacaoAssinatura, type DocumentoAssinatura } from '../../lib/api';
+import { Checkmark24Filled } from '@fluentui/react-icons';
+import { AssinaturaFacialResponsavel } from './AssinaturaFacialResponsavel';
+import { api, ehAssinaturaDoResponsavel, type DocumentoAssinatura } from '../../lib/api';
 import { usePageStyles } from '../../pages/pageStyles';
 import { AssinaturaQuiosque } from './AssinaturaQuiosque';
 
@@ -58,7 +59,6 @@ export function AssinaturaDevolucaoEpiDialog({
 }: AssinaturaDevolucaoEpiDialogProps) {
   const estilos = usePageStyles();
   const [documento, setDocumento] = useState<DocumentoAssinatura | null>(null);
-  const [assinandoResponsavel, setAssinandoResponsavel] = useState(false);
   const [erroResponsavel, setErroResponsavel] = useState<string | null>(null);
 
   async function carregarDocumento() {
@@ -79,23 +79,7 @@ export function AssinaturaDevolucaoEpiDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, entregaId]);
 
-  const responsavelJaAssinou = documento?.signatarios.some(
-    (s) => s.metodoAutenticacao === MetodoAutenticacaoAssinatura.SessaoLogada
-  );
-
-  async function assinarComoResponsavel() {
-    if (!documento) return;
-    try {
-      setAssinandoResponsavel(true);
-      setErroResponsavel(null);
-      await api.assinatura.assinarComSessao(documento.id);
-      await carregarDocumento();
-    } catch (e) {
-      setErroResponsavel(extrairMensagemErro(e, 'Falha ao assinar como responsável pela devolução.'));
-    } finally {
-      setAssinandoResponsavel(false);
-    }
-  }
+  const responsavelJaAssinou = documento?.signatarios.some(ehAssinaturaDoResponsavel);
 
   return (
     <Dialog open={open} onOpenChange={(_, data) => !data.open && onClose()}>
@@ -129,14 +113,11 @@ export function AssinaturaDevolucaoEpiDialog({
                   <Text>Assinado.</Text>
                 </div>
               ) : (
-                <Button
-                  appearance="primary"
-                  icon={<PersonBoard24Regular />}
-                  onClick={assinarComoResponsavel}
-                  disabled={assinandoResponsavel || !documento}
-                >
-                  Assinar como responsável pela devolução
-                </Button>
+                <AssinaturaFacialResponsavel
+                  documentoIds={documento ? [documento.id] : []}
+                  rotulo="Assinar com facial (técnico/engenheiro)"
+                  aoAssinar={() => carregarDocumento()}
+                />
               )}
             </div>
 

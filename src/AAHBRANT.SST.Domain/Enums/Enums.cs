@@ -920,6 +920,10 @@ public enum PapelAssinatura
     // Ordem de Serviço (16/11): o técnico (ou, na integração, o instrutor) assina só por biometria (digital ou
     // facial). Não é o dono do documento; a identidade é conferida contra a obra da OS ou o instrutor da integração.
     TecnicoSegurancaOs = 8,
+    // Fim da assinatura por login (10/12/2026): o técnico ou engenheiro de segurança assina a entrega/devolução de EPI
+    // e a entrega de uniforme por facial ou digital. Não é o dono do documento; a função dele é conferida no servidor.
+    // Assinaturas antigas por sessão logada continuam valendo como "do responsável".
+    ResponsavelSst = 9,
 }
 
 // Formação do instrutor de treinamento; sai impressa no certificado.

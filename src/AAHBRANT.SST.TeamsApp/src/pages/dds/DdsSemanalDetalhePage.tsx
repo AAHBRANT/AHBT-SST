@@ -1,3 +1,4 @@
+import { AssinaturaFacialResponsavel } from '../../components/assinatura/AssinaturaFacialResponsavel';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -27,7 +28,6 @@ import {
   Dismiss16Regular,
   Eye24Regular,
   LockClosed24Regular,
-  Signature24Regular,
   LockClosed16Regular,
 } from '@fluentui/react-icons';
 import {
@@ -101,7 +101,7 @@ export function DdsSemanalDetalhePage() {
   const [responsavelTerceirizadaFuncao, setResponsavelTerceirizadaFuncao] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [processando, setProcessando] = useState(false);
-  const [assinando, setAssinando] = useState<string | null>(null);
+  const [documentoAssinaturaId, setDocumentoAssinaturaId] = useState<string | null>(null);
   const { visualizar, dialogoVisualizador } = useVisualizadorPdf();
 
   async function carregar() {
@@ -110,6 +110,13 @@ export function DdsSemanalDetalhePage() {
       setErro(null);
       const det = await api.ddsSemanal.obterDetalhe(id);
       setDetalhe(det);
+      // Documento do motor de assinatura da semana (a facial do técnico assina nele).
+      if (!det.assinaturaResponsavelDds || !det.assinaturaResponsavelObraSst) {
+        void api.assinatura.criar('DdsSemanal', id)
+          .then(() => api.assinatura.obter('DdsSemanal', id))
+          .then((doc) => setDocumentoAssinaturaId(doc?.id ?? null))
+          .catch(() => setDocumentoAssinaturaId(null));
+      }
       const [listaAtividades, listaTemas] = await Promise.all([
         api.atividades.listar(det.semanal.obraId),
         api.catalogoTemasDds.listar(),
@@ -217,22 +224,6 @@ export function DdsSemanalDetalhePage() {
     }
   }
 
-  // Assinatura com um clique (sessão logada) de um dos dois campos do documento — o técnico assina
-  // cada um no seu botão; o PDF só mostra assinado o campo que de fato foi assinado.
-  async function assinarCampo(campo: 'responsavel-dds' | 'responsavel-obra-sst') {
-    if (!id) return;
-    try {
-      setAssinando(campo);
-      setErro(null);
-      await api.ddsSemanal.assinar(id, campo);
-      await carregar();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Falha ao registrar a assinatura.');
-    } finally {
-      setAssinando(null);
-    }
-  }
-
   // Um único botão: abre a semana completa (DDS semanal + diários) na janela de visualização, que já tem o "Baixar".
   function visualizarSemanaCompleta() {
     if (!id) return;
@@ -318,15 +309,12 @@ export function DdsSemanalDetalhePage() {
                 ) : supervisao ? (
                   <StatusChip tom="atencao">Aguardando assinatura</StatusChip>
                 ) : (
-                  <BotaoAcao
-                    tom="assinar"
-                    icon={<Signature24Regular />}
-                    onClick={() => assinarCampo(campo)}
-                    disabled={assinando !== null}
-                    aria-label={`Assinar como ${rotulo}`}
-                  >
-                    {assinando === campo ? 'Assinando…' : `Assinar como ${rotulo}`}
-                  </BotaoAcao>
+                  <AssinaturaFacialResponsavel
+                    documentoIds={documentoAssinaturaId ? [documentoAssinaturaId] : []}
+                    papelDdsSemanal={campo === 'responsavel-dds' ? 1 : 2}
+                    rotulo={`Assinar com facial como ${rotulo}`}
+                    aoAssinar={() => carregar()}
+                  />
                 )}
               </div>
             ))}

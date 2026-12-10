@@ -3788,6 +3788,17 @@ public static class NovidadesSeeder
                     "Não dava para saber se o aviso de assinatura no WhatsApp tinha chegado, se a pessoa leu ou se abriu o link.",
                     "Na inspeção, o botão Trilha de assinatura mostra para cada pessoa avisada: enviado, entregue, lido, abriu o link e assinou, com data e hora. Quem ainda não assinou pode receber o aviso de novo pelo botão Reenviar aviso. O aviso de assinatura passa a ir para o Técnico e o Engenheiro de segurança da obra."),
             }),
+        new(
+            Versao: "5.225.0",
+            Titulo: "Assinatura do técnico por reconhecimento facial",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Fim da assinatura por login",
+                    "Em vários documentos o técnico, o engenheiro ou o instrutor assinavam só com um clique, usando o login do sistema, sem comprovar quem estava assinando.",
+                    "Na entrega e na devolução de EPI, na entrega de uniforme, no DDS semanal, no engenheiro da ocorrência e no instrutor do certificado, a assinatura agora é por reconhecimento facial. O sistema confere se o rosto é de um Técnico ou Engenheiro de Segurança (ou do instrutor). A inspeção deixou de se assinar sozinha ao finalizar. As assinaturas antigas continuam válidas. O PGR continua com a assinatura atual por enquanto."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

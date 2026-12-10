@@ -3943,6 +3943,13 @@ export interface DocumentoSignatario {
   trabalhadorNome: string;
   metodoAutenticacao: number;
   assinadoEm: string;
+  // 9 = responsável de segurança por facial (fim do login, 10/12/2026).
+  papel?: number | null;
+}
+
+// Assinatura do técnico/engenheiro no lugar do antigo login: sessão logada (antigas) ou papel 9 (facial).
+export function ehAssinaturaDoResponsavel(s: { metodoAutenticacao: number; papel?: number | null }): boolean {
+  return s.metodoAutenticacao === 5 || s.papel === 9;
 }
 
 // Termo de Recebimento e Compromisso de Uso do EPI (03/10): um por funcionário. Digital = assinou
@@ -8328,6 +8335,14 @@ export const api = {
         body: JSON.stringify({ ...credencial, trabalhadorId, score, imagemDigital: imagemDigital ?? null, localizacao }),
       });
     },
+    // Fim do login (10/12/2026): técnico/engenheiro de segurança por facial (EPI, devolução, uniforme, DDS semanal,
+    // inspeção, ocorrência). No DDS semanal, papelDdsSemanal diz qual campo (1 ou 2).
+    assinarResponsavelFacial: (documentoId: string, foto: File, papelDdsSemanal?: 1 | 2) =>
+      enviarFotoAssinaturaFacial<DocumentoSignatario>(
+        `/api/documentos/${documentoId}/responsavel/facial${papelDdsSemanal ? `?papelDdsSemanal=${papelDdsSemanal}` : ''}`,
+        foto,
+        true,
+      ),
     assinarTecnicoOsFacial: (documentoId: string, foto: File) =>
       enviarFotoAssinaturaFacial<DocumentoSignatario>(`/api/documentos/${documentoId}/tecnico-os/facial`, foto, true),
     // Assinatura via reconhecimento facial (Azure Face API) — multipart e offline-aware, mesmo
