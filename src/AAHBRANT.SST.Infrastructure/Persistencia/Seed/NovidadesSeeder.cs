@@ -3866,6 +3866,21 @@ public static class NovidadesSeeder
                     "Os relatórios saíam primeiro no Telegram e só a lista de presença ia ao WhatsApp.",
                     "Lista de presença, boletim semanal e ocorrência vão primeiro ao WhatsApp dos destinatários com número e autorização no perfil, depois sininho e Telegram. Pedido de assinatura e envio de ocorrência também usam o WhatsApp do perfil."),
             }),
+        new(
+            Versao: "5.230.0",
+            Titulo: "Envios agendados: ligar, desligar e pausar",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Liga, desliga e pausa dos envios automáticos",
+                    "Para parar a lista de presença, o aviso de documentos ou o relatório de assinaturas num feriado era preciso pedir mudança na configuração do servidor.",
+                    "Em Administração › Relatórios & Pendências › Envios agendados, cada envio tem o botão Ligado/Desligado e a pausa até uma data, escolhida no mini calendário. O quadro Pausar todos para tudo no recesso e, no dia seguinte ao fim, os envios voltam sozinhos. Fica registrado quem alterou e quando."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Assinaturas pendentes para o técnico da obra",
+                    "O relatório de assinaturas pendentes ia só para o administrador.",
+                    "Cada técnico ou engenheiro de segurança com WhatsApp e autorização no perfil recebe só as pendências das obras dele; o administrador continua recebendo o total. Começa desligado e é ligado na tela depois que a Meta aprovar o modelo."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

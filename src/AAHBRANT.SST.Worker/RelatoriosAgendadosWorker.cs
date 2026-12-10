@@ -62,7 +62,7 @@ public class RelatoriosAgendadosWorker : BackgroundService
                 _logger.LogError(ex, "Falha ao executar os relatórios agendados.");
             }
 
-            // Relatório de Auditoria (assinaturas pendentes, só ao ADM, 08:00): escopo próprio, uma falha não afeta os outros.
+            // Relatório de Auditoria (assinaturas pendentes, 08:00; liga/desliga na tela Envios agendados): escopo próprio.
             try
             {
                 using var escopoAuditoria = _services.CreateScope();

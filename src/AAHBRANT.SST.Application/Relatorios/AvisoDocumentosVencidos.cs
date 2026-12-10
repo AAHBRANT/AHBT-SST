@@ -84,6 +84,7 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
         if (agora.TimeOfDay < Horario) return 0;
 
         var hoje = agora.Date;
+        if (!await EnviosAgendados.LiberadoHojeAsync(_db, TipoRelatorio.AvisoDocumentosVencidos, hoje, ct)) return 0;
         if (await _db.ExecucoesRelatorioAgendado.AnyAsync(e => e.Tipo == TipoRelatorio.AvisoDocumentosVencidos && e.Data == hoje, ct))
             return 0;
 

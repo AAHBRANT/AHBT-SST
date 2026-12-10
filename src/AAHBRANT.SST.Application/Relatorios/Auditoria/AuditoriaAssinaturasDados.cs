@@ -8,7 +8,8 @@ public record PendenciaAssinatura(
     string Obra,
     string? Responsavel,    // quem deve assinar; null quando o sistema não sabe
     int Quantidade,
-    DateTime MaisAntiga);
+    DateTime MaisAntiga,
+    Guid? ObraId = null);   // para mandar a cada técnico só as obras dele
 
 public record AuditoriaAssinaturasDados(DateTime DataReferencia, IReadOnlyList<PendenciaAssinatura> Pendencias, DateTime GeradoEm)
 {

@@ -42,6 +42,9 @@ public class ExecutarRelatoriosAgendadosCommandHandler : IRequestHandler<Executa
     {
         var agora = request.AgoraBrasilia ?? FusoBrasilia.Agora();
 
+        // Desligado ou em pausa na tela Envios agendados: nada sai, nem o gatilho após o fechamento.
+        if (!await EnviosAgendados.LiberadoHojeAsync(_db, TipoRelatorio.ListaPresencaDds, agora.Date, ct)) return 0;
+
         var confrontoAtivo = _confronto.AtivoEm(agora);
         if (confrontoAtivo && !_telegram.DestinoDedicadoParaResumo)
         {

@@ -91,3 +91,16 @@ public class ExecucaoRelatorioAgendado : AuditableEntity
     public DateTime ExecutadoEm { get; set; }
     public int RelatoriosGerados { get; set; }
 }
+
+// Liga/desliga e pausa dos envios automáticos (10/12/2026), em Administração › Relatórios & Pendências › Envios
+// agendados. Tipo sem linha vale o padrão (EnviosAgendados.PadraoLigado). A pausa vale do dia PausadoDe ao dia
+// PausadoAte, inclusive; no dia seguinte o envio volta sozinho.
+public class ConfiguracaoEnvioAgendado : AuditableEntity
+{
+    public TipoRelatorio Tipo { get; set; }
+    public bool Ligado { get; set; } = true;
+    public DateTime? PausadoDe { get; set; }
+    public DateTime? PausadoAte { get; set; }
+    public string? AlteradoPorNome { get; set; }
+    public DateTime? AlteradoEm { get; set; }
+}

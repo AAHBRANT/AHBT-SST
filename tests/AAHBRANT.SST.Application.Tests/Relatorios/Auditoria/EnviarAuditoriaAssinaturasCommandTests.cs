@@ -1,4 +1,5 @@
 using AAHBRANT.SST.Application.Common.Interfaces;
+using AAHBRANT.SST.Application.Relatorios;
 using AAHBRANT.SST.Application.Relatorios.Auditoria;
 using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
@@ -26,9 +27,11 @@ public class EnviarAuditoriaAssinaturasCommandTests
 
     private static readonly DateTime Oito = new(2026, 12, 10, 8, 5, 0);
 
-    private static async Task<SstDbContext> ComEntregaSemTecnico(string obraNome = "Beira Rio")
+    private static async Task<SstDbContext> ComEntregaSemTecnico(string obraNome = "Beira Rio", bool ligado = true)
     {
         var db = DbContextFactory.Criar();
+        // Nasce desligado (aguarda a Meta); a tela Envios agendados liga.
+        if (ligado) db.ConfiguracoesEnvioAgendado.Add(new ConfiguracaoEnvioAgendado { Tipo = TipoRelatorio.AuditoriaAssinaturas, Ligado = true });
         var obra = new Obra { Nome = obraNome, Codigo = "B" };
         var trab = new Trabalhador { Nome = "João", ObraId = obra.Id };
         db.Obras.Add(obra); db.Trabalhadores.Add(trab);
@@ -41,8 +44,8 @@ public class EnviarAuditoriaAssinaturasCommandTests
         return db;
     }
 
-    private static EnviarAuditoriaAssinaturasCommandHandler Handler(SstDbContext db, WhatsAppSimulado wa, ImagemSimulada img, bool habilitado = true) =>
-        new(db, img, wa, Options.Create(new AuditoriaAssinaturasOpcoes { Habilitado = habilitado, WhatsApp = "+5583991734606" }),
+    private static EnviarAuditoriaAssinaturasCommandHandler Handler(SstDbContext db, WhatsAppSimulado wa, ImagemSimulada img) =>
+        new(db, img, wa, Options.Create(new AuditoriaAssinaturasOpcoes { WhatsApp = "+5583991734606" }),
             NullLogger<EnviarAuditoriaAssinaturasCommandHandler>.Instance);
 
     [Fact]
@@ -61,12 +64,50 @@ public class EnviarAuditoriaAssinaturasCommandTests
     }
 
     [Fact]
-    public async Task Antes_das_8_desligado_ou_obra_de_teste_nao_envia()
+    public async Task Antes_das_8_desligado_na_tela_ou_obra_de_teste_nao_envia()
     {
         var wa = new WhatsAppSimulado(); var img = new ImagemSimulada();
         Assert.Equal(0, await Handler(await ComEntregaSemTecnico(), wa, img).Handle(new(Oito.AddHours(-1)), default));
-        Assert.Equal(0, await Handler(await ComEntregaSemTecnico(), wa, img, habilitado: false).Handle(new(Oito), default));
+        Assert.Equal(0, await Handler(await ComEntregaSemTecnico(ligado: false), wa, img).Handle(new(Oito), default));
         Assert.Equal(0, await Handler(await ComEntregaSemTecnico("TESTE"), wa, img).Handle(new(Oito), default));
         Assert.Empty(wa.Mensagens);
+    }
+
+    [Fact]
+    public async Task Tecnico_da_obra_recebe_so_a_obra_dele_e_o_adm_recebe_tudo()
+    {
+        var db = await ComEntregaSemTecnico();
+        var obraBeira = db.Obras.Local.Single().Id;
+        var outra = new Obra { Nome = "Cuiá", Codigo = "C" };
+        var trab2 = new Trabalhador { Nome = "Maria", ObraId = outra.Id };
+        db.Obras.Add(outra); db.Trabalhadores.Add(trab2);
+        var entrega2 = new EntregaEpi { TrabalhadorId = trab2.Id, DataEntrega = new DateTime(2026, 11, 12) };
+        db.EntregasEpi.Add(entrega2);
+        var doc2 = new DocumentoAssinatura { EntidadeTipo = "EntregaEpi", EntidadeId = entrega2.Id };
+        db.DocumentosAssinatura.Add(doc2);
+        db.DocumentoSignatarios.Add(new DocumentoSignatario { DocumentoAssinaturaId = doc2.Id, TrabalhadorId = trab2.Id, MetodoAutenticacao = MetodoAutenticacaoAssinatura.Biometria });
+        EquipeDeTeste.Usuario(db, obraBeira, "Gabriel", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
+        EquipeDeTeste.Usuario(db, obraBeira, "Sem Autorizacao", EquipeDeTeste.FuncaoTecnico, "+5583911110002", autorizado: false);
+        await db.SaveChangesAsync();
+        var wa = new WhatsAppSimulado(); var img = new ImagemSimulada();
+
+        Assert.Equal(2, await Handler(db, wa, img).Handle(new(Oito), default));
+
+        Assert.Equal(new[] { "+5583991734606", "+5583911110001" }, wa.Mensagens.Select(m => m.Destino));
+        Assert.Equal(new[] { "10/12/2026", "2", "2" }, wa.Mensagens[0].ParametrosCorpo);
+        Assert.Equal(new[] { "10/12/2026", "1", "1" }, wa.Mensagens[1].ParametrosCorpo);
+    }
+
+    [Fact]
+    public async Task Em_pausa_nao_envia_e_volta_no_dia_seguinte()
+    {
+        var db = await ComEntregaSemTecnico();
+        var c = db.ConfiguracoesEnvioAgendado.Local.Single();
+        c.PausadoDe = new DateTime(2026, 12, 9); c.PausadoAte = new DateTime(2026, 12, 10);
+        await db.SaveChangesAsync();
+        var wa = new WhatsAppSimulado(); var img = new ImagemSimulada();
+
+        Assert.Equal(0, await Handler(db, wa, img).Handle(new(Oito), default));
+        Assert.Equal(1, await Handler(db, wa, img).Handle(new(Oito.AddDays(1)), default));
     }
 }

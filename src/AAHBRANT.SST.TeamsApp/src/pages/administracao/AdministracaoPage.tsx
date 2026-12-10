@@ -15,6 +15,7 @@ import { NovidadesTab } from './NovidadesTab';
 import { LeitoresDigitalTab } from './LeitoresDigitalTab';
 import { DestinatariosRelatoriosTab } from './DestinatariosRelatoriosTab';
 import { PendenciasAutomaticasTab } from './PendenciasAutomaticasTab';
+import { EnviosAgendadosTab } from './EnviosAgendadosTab';
 
 const ABAS_PILAR = ['obras', 'acesso', 'integracoes', 'dispositivos', 'notificacoes', 'novidades'] as const;
 type AbaPilarAdministracao = (typeof ABAS_PILAR)[number];
@@ -22,7 +23,7 @@ type AbaPilarAdministracao = (typeof ABAS_PILAR)[number];
 type SubAcesso = 'acesso' | 'auditoria' | 'assinaturas';
 type SubIntegracoes = 'grh' | 'gsupri' | 'obrasGnesis' | 'prazoReposicao';
 type SubDispositivos = 'tags' | 'leitor' | 'leitoresDigital';
-type SubNotificacoes = 'destinatarios' | 'pendencias';
+type SubNotificacoes = 'destinatarios' | 'pendencias' | 'envios';
 
 const MAPA_ABA_LEGADA: Record<string, { aba: AbaPilarAdministracao; sub: string }> = {
   auditoria: { aba: 'acesso', sub: 'auditoria' },
@@ -36,6 +37,7 @@ const MAPA_ABA_LEGADA: Record<string, { aba: AbaPilarAdministracao; sub: string 
   leitoresDigital: { aba: 'dispositivos', sub: 'leitoresDigital' },
   destinatarios: { aba: 'notificacoes', sub: 'destinatarios' },
   pendencias: { aba: 'notificacoes', sub: 'pendencias' },
+  envios: { aba: 'notificacoes', sub: 'envios' },
 };
 
 // Consolidação das 12 abas horizontais em 6 grupos temáticos de 1º nível + sub-abas internas,
@@ -78,7 +80,8 @@ export function AdministracaoPage() {
     subNaUrl === 'gsupri' || subNaUrl === 'obrasGnesis' || subNaUrl === 'prazoReposicao' ? subNaUrl : 'grh';
   const subDispositivos: SubDispositivos =
     subNaUrl === 'leitor' || subNaUrl === 'leitoresDigital' ? subNaUrl : 'tags';
-  const subNotificacoes: SubNotificacoes = subNaUrl === 'pendencias' ? 'pendencias' : 'destinatarios';
+  const subNotificacoes: SubNotificacoes =
+    subNaUrl === 'pendencias' ? 'pendencias' : subNaUrl === 'envios' ? 'envios' : 'destinatarios';
 
   return (
     <div>
@@ -170,10 +173,12 @@ export function AdministracaoPage() {
             abas={[
               { valor: 'destinatarios', rotulo: 'Destinatários dos relatórios' },
               { valor: 'pendencias', rotulo: 'Pendências automáticas' },
+              { valor: 'envios', rotulo: 'Envios agendados' },
             ]}
           />
           {subNotificacoes === 'destinatarios' && <DestinatariosRelatoriosTab />}
           {subNotificacoes === 'pendencias' && <PendenciasAutomaticasTab />}
+          {subNotificacoes === 'envios' && <EnviosAgendadosTab />}
         </>
       )}
 

@@ -223,6 +223,7 @@ public class SstDbContext : DbContext, IAppDbContext
 
     public DbSet<NovidadeVersao> NovidadesVersao => Set<NovidadeVersao>();
     public DbSet<ConfiguracaoPendenciaAutomatica> ConfiguracoesPendenciaAutomatica => Set<ConfiguracaoPendenciaAutomatica>();
+    public DbSet<ConfiguracaoEnvioAgendado> ConfiguracoesEnvioAgendado => Set<ConfiguracaoEnvioAgendado>();
     public DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi => Set<ConfiguracaoEstoqueEpi>();
     public DbSet<NovidadeVersaoItem> NovidadesVersaoItens => Set<NovidadeVersaoItem>();
     public DbSet<NovidadeVisualizacao> NovidadesVisualizacao => Set<NovidadeVisualizacao>();
