@@ -145,6 +145,8 @@ export function DialogoCameraFoto({ captura }: DialogoCameraFotoProps) {
                 </div>
               )}
               {mostrarGuiaRosto && <QuadradoRosto caixa={detector.caixa} cor={corQuadrado} />}
+              {/* Linha de leitura passando no rosto enquanto a câmera procura (Microanimações, 10/12/2026). */}
+              {mostrarGuiaRosto && !avaliacao?.enquadrado && <span className="sst-varredura" aria-hidden />}
               {automatica.contando && (
                 <svg
                   aria-hidden

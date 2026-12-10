@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Button, Field, Legenda, Spinner, Textarea, designTokens, tokensUi } from '@ui';
+import { Button, Field, IaLendo, Legenda, Spinner, Textarea, designTokens, tokensUi } from '@ui';
 import { Mic24Regular, RecordStop24Filled, Sparkle24Regular } from '@fluentui/react-icons';
 import {
   api,
@@ -154,10 +154,7 @@ export function RelatoOcorrenciaIa({ obraId, desabilitado, aoSugerir, aoSoTransc
             <Legenda>O áudio não é salvo. Só o texto volta para o formulário.</Legenda>
           </>
         ) : analisando ? (
-          <Legenda>
-            <Spinner size="extra-tiny" style={{ display: 'inline-flex', verticalAlign: 'middle', marginRight: 6 }} />
-            A IA está analisando o relato e preenchendo o registro…
-          </Legenda>
+          <IaLendo titulo="A IA está analisando o relato e preenchendo o registro…" altura={130} />
         ) : modoTexto ? (
           <div style={{ display: 'grid', gap: tokensUi.espaco.sm, width: '100%' }}>
             <Field label="Relato da ocorrência" dica="Escreva como contaria a alguém: a IA organiza o texto e preenche os campos do registro.">

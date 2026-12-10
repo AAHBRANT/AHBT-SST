@@ -18,7 +18,7 @@ import {
   type RelatoVozSuporteIa,
   type SuporteIaSolicitacao,
 } from '../../lib/api';
-import { Button, FeedbackInline, Input, Legenda, Select, Spinner, StatusChip, Textarea } from '@ui';
+import { Button, FeedbackInline, IaLendo, Input, Legenda, Select, StatusChip, Textarea } from '@ui';
 import { EsteiraSuporteIa } from './EsteiraSuporteIa';
 import { etapaAtivaPorStatus } from './statusEtapaSuporteIa';
 import { IndicadorGravacao } from '../../components/voz/IndicadorGravacao';
@@ -579,10 +579,7 @@ export function SuporteIaTab() {
                     <span className={estilos.dica}>O áudio não é salvo. Só o texto volta para o formulário.</span>
                   </>
                 ) : relatoVoz.estado === 'transcrevendo' ? (
-                  <span className={estilos.dica} role="status">
-                    <Spinner size="extra-tiny" className={estilos.spinnerInline} />
-                    Áudio enviado. A IA está preenchendo o chamado…
-                  </span>
+                  <IaLendo titulo="Áudio enviado. A IA está preenchendo o chamado…" altura={130} />
                 ) : (
                   <>
                     <p className={estilos.blocoVozTitulo}>Fale o seu problema</p>

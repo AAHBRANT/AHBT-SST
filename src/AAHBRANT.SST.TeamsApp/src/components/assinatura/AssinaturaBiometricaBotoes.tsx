@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FeedbackInline } from '@ui';
+import { FeedbackInline, LeituraDigital } from '@ui';
 import { capturarDigitalLocal, type CapturaLocal, type DispositivoLocal } from '../../lib/agenteBiometricoLocal';
 import { tocarBipeAssinaturaAceita } from '../../lib/bipeAssinatura';
 import { classificarErroAssinatura } from '../../lib/erroAssinatura';
@@ -119,7 +119,11 @@ export function AssinaturaBiometricaBotoes({
       )}
       {mensagem && (
         <div style={{ marginTop: 10 }} role="status" aria-live="polite">
-          <FeedbackInline tom={mensagem.tom}>{mensagem.texto}</FeedbackInline>
+          {mensagem.tom === 'info' && (lendo || enviando) && !mensagem.texto.toLowerCase().includes('rosto') ? (
+            <LeituraDigital texto={mensagem.texto} conferindo={enviando} />
+          ) : (
+            <FeedbackInline tom={mensagem.tom}>{mensagem.texto}</FeedbackInline>
+          )}
         </div>
       )}
       <ErroFacialDialog mensagem={erroFacial} aoFechar={() => setErroFacial(null)} />

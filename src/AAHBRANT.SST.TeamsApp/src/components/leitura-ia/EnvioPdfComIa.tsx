@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { makeStyles, tokens } from '@fluentui/react-components';
-import { Button, Spinner, Text } from '@ui';
+import { Button, IaLendo, Text } from '@ui';
 import { CheckmarkCircle24Regular, DocumentPdf24Regular, Dismiss24Regular } from '@fluentui/react-icons';
 import type { Obra } from '../../lib/api';
 
@@ -33,6 +33,9 @@ export function EnvioPdfComIa({
   aoRemover,
   rotulo = 'Envie o PDF para a IA preencher os campos',
   detalheComArquivo = 'O PDF também fica salvo no documento ao adicionar.',
+  dicaSemArquivo = 'Arraste o arquivo ou clique para escolher. Sem PDF, preencha manualmente.',
+  aceitar = 'application/pdf',
+  textoLendo = 'Lendo com IA…',
 }: {
   arquivo: File | null;
   lendo: boolean;
@@ -41,6 +44,10 @@ export function EnvioPdfComIa({
   aoRemover: () => void;
   rotulo?: string;
   detalheComArquivo?: string;
+  dicaSemArquivo?: string;
+  /** Tipos aceitos no seletor de arquivo (padrão: PDF). */
+  aceitar?: string;
+  textoLendo?: string;
 }) {
   const styles = useStyles();
   const input = useRef<HTMLInputElement>(null);
@@ -58,6 +65,7 @@ export function EnvioPdfComIa({
   }
 
   return (
+    <div style={{ display: 'grid', gap: 10 }}>
     <div
       className={`${styles.area} ${arrastando ? styles.arrastando : ''}`}
       onClick={() => !lendo && input.current?.click()}
@@ -74,14 +82,9 @@ export function EnvioPdfComIa({
       <div className={styles.texto}>
         <Text weight="semibold">{arquivo ? arquivo.name : rotulo}</Text>
         <Text size={200}>
-          {arquivo ? detalheComArquivo : 'Arraste o arquivo ou clique para escolher. Sem PDF, preencha manualmente.'}
+          {arquivo ? detalheComArquivo : dicaSemArquivo}
         </Text>
       </div>
-      {lendo && (
-        <span className={styles.status}>
-          <Spinner size="tiny" /> Lendo com IA…
-        </span>
-      )}
       {!lendo && lido && (
         <span className={`${styles.status} ${styles.ok}`}>
           <CheckmarkCircle24Regular /> Lido pela IA
@@ -102,10 +105,12 @@ export function EnvioPdfComIa({
       <input
         ref={input}
         type="file"
-        accept="application/pdf"
+        accept={aceitar}
         style={{ display: 'none' }}
         onChange={(e) => escolher(e.target.files)}
       />
+    </div>
+    {lendo && <IaLendo titulo={textoLendo} altura={150} />}
     </div>
   );
 }
