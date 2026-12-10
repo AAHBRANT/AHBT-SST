@@ -1,6 +1,22 @@
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { Button, makeStyles, mergeClasses } from '@fluentui/react-components';
 import { designTokens, tokensUi } from '../../tokens/tokens';
+import { marcarAlvoExclusao } from '../../efeitos/comum';
+import '../../efeitos/efeitos.css';
+
+// Lixeirinha com tampa que abre ao passar o mouse (Microanimações, 10/12/2026).
+function IconeLixeira() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <g className="sst-lixeira__tampa">
+        <path d="M3 6h18" />
+        <path d="M9 6V4h6v2" />
+      </g>
+      <path d="M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14" />
+      <path d="M10 11v6M14 11v6" />
+    </svg>
+  );
+}
 
 // Cor por função da ação (pedido do usuário, 25/09/2026 — "opção C, marca AAHBRANT"): botão de
 // ação nunca fica sem fundo, para cada ação ser reconhecida de relance.
@@ -123,9 +139,20 @@ export interface BotaoAcaoProps {
 // com children vira botão com texto, na mesma cor. Substitui <Button appearance="subtle" icon=…>.
 export function BotaoAcao({ tom, className, children, title, disabled, ...resto }: BotaoAcaoProps) {
   const e = useStyles();
+  const excluir = tom === 'excluir';
   return (
     <Button
       {...resto}
+      // Excluir: sempre a lixeirinha animada; o clique marca a linha para virar pó ao confirmar.
+      icon={excluir && !children ? <IconeLixeira /> : resto.icon}
+      onClick={
+        excluir
+          ? (ev) => {
+              marcarAlvoExclusao(ev.currentTarget);
+              resto.onClick?.(ev);
+            }
+          : resto.onClick
+      }
       disabled={disabled}
       title={title ?? resto['aria-label']}
       appearance="secondary"
@@ -136,6 +163,7 @@ export function BotaoAcao({ tom, className, children, title, disabled, ...resto 
         e[tom],
         tom === 'assinar' && (!children || resto.size === 'small') && e.assinarCompacto,
         disabled && e.desabilitado,
+        excluir && 'sst-acao-excluir',
         className,
       )}
     >

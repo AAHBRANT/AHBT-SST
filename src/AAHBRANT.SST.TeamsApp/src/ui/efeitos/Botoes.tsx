@@ -319,3 +319,25 @@ export function AssinaturaDesenhada({ largura = 220 }: { largura?: number }) {
     </svg>
   );
 }
+
+/**
+ * Leitura de digital (Microanimações, 10/12/2026): a digital vai ficando verde de baixo para cima
+ * enquanto o leitor captura; `conferindo` faz uma linha de leitura passar por ela.
+ */
+export function LeituraDigital({ texto, conferindo }: { texto: string; conferindo?: boolean }) {
+  return (
+    <div className="sst-leitura-digital" role="status" aria-live="polite">
+      <span className="sst-leitura-digital__dedo" data-conferindo={conferindo || undefined}>
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 3a8 8 0 0 0-8 8v2" />
+          <path d="M20 13v-2a8 8 0 0 0-3-6.2" />
+          <path d="M8 21c-1-2-1.5-4-1.5-7a5.5 5.5 0 0 1 11 0v1" />
+          <path d="M12 21c-1-2.2-1.5-4.5-1.5-7a1.5 1.5 0 0 1 3 0c0 2.6.6 4.7 1.6 6.4" />
+          <path d="M17.5 18.5c.3-1 .5-2.1.5-3.5" />
+        </svg>
+        {conferindo && <span className="sst-varredura" />}
+      </span>
+      <span>{texto}</span>
+    </div>
+  );
+}

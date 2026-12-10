@@ -41,7 +41,7 @@ import {
   type Treinamento,
 } from '../lib/api';
 import { asoLiberado, asoVigentePorTrabalhador, situacaoDoVigente } from '../lib/aso';
-import { Button, Card, FeedbackInline, KpiCard, Legenda, Select, designTokens, usePaletaGraficos, type Tom } from '@ui';
+import { Button, Card, FeedbackInline, KpiCard, Legenda, type KpiCardProps, Select, designTokens, usePaletaGraficos, type Tom } from '@ui';
 import { AptidaoTreinamentosCard } from '../components/dashboard/AptidaoTreinamentosCard';
 import { ConformidadePorObraCard, type ConformidadeObra } from '../components/dashboard/ConformidadePorObraCard';
 import { PiramideOcorrenciasCard, type NivelPiramide } from '../components/dashboard/PiramideOcorrenciasCard';
@@ -73,6 +73,8 @@ interface Kpi {
   destaque?: boolean;
   /** Total ao lado do valor (ex.: "/ 200"). */
   total?: number;
+  /** Minigráfico dos últimos 14 dias no lugar do ícone (10/12/2026). */
+  tendencia?: KpiCardProps['tendencia'];
 }
 
 interface ItemFeed {
@@ -345,6 +347,48 @@ export function DashboardPage() {
     return { feitas: obrasAtivas.filter((o) => obrasComDds.has(o.id)).length, emAndamento: obrasComDds.size - concluidas.size, aguardando };
   }, [ddsFiltrados, obrasAtivas, hojeLocal]);
 
+  // Tendências dos últimos 14 dias (Início, 10/12/2026): minigráfico no lugar do ícone dos cards.
+  // Calculadas com o que a tela já carrega (datas de obra, admissão/desligamento, entregas e DDS).
+  const tendencias = useMemo(() => {
+    const dias = [...Array(14)].map((_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - 13 + i);
+      return d.toLocaleDateString('sv-SE');
+    });
+    const rotulos = dias.map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
+    const ativaNoDia = (o: Obra, dia: string) =>
+      (!o.dataInicio || o.dataInicio.slice(0, 10) <= dia) && (!o.dataTerminoReal || o.dataTerminoReal.slice(0, 10) > dia);
+    const obras = dias.map((dia) => obrasAtivas.filter((o) => ativaNoDia(o, dia)).length);
+    const funcionarios = dias.map(
+      (dia) =>
+        trabalhadoresFiltrados.filter(
+          (t) =>
+            t.vinculo !== TipoVinculo.PrestadorServico &&
+            (!t.dataAdmissao || t.dataAdmissao.slice(0, 10) <= dia) &&
+            (!t.dataDemissao || t.dataDemissao.slice(0, 10) > dia),
+        ).length,
+    );
+    const porDiaEpi = new Map<string, number>();
+    for (const e of entregasEpiFiltradas) {
+      const dia = e.dataEntrega?.slice(0, 10);
+      if (dia) porDiaEpi.set(dia, (porDiaEpi.get(dia) ?? 0) + (e.quantidade || 1));
+    }
+    const epis = dias.map((dia) => porDiaEpi.get(dia) ?? 0);
+    const ddsPorDia = new Map<string, Set<string>>();
+    for (const d of ddsFiltrados) {
+      const dia = d.data?.slice(0, 10);
+      if (!dia) continue;
+      if (!ddsPorDia.has(dia)) ddsPorDia.set(dia, new Set());
+      ddsPorDia.get(dia)!.add(d.obraId);
+    }
+    const dds = dias.map((dia) => {
+      const ativas = obrasAtivas.filter((o) => ativaNoDia(o, dia));
+      if (ativas.length === 0) return 0;
+      return Math.round((100 * ativas.filter((o) => ddsPorDia.get(dia)?.has(o.id)).length) / ativas.length);
+    });
+    return { rotulos, obras, funcionarios, epis, dds };
+  }, [obrasAtivas, trabalhadoresFiltrados, entregasEpiFiltradas, ddsFiltrados]);
+
   // Chips do "Aptos para o campo" em linguagem positiva (28/10/2026): "a renovar", "aguardando".
   const chipsLiberacao: KpiDelta[] = liberacao
     ? [
@@ -387,6 +431,7 @@ export function DashboardPage() {
       tom: 'info',
       deltas: [{ texto: `${obrasEmAndamento} em andamento`, tom: 'neutro' }],
       destino: '/administracao?aba=obras',
+      tendencia: { serie: tendencias.obras, rotulos: tendencias.rotulos, melhorQuando: 'neutro' },
     },
     {
       rotulo: 'Funcionários ativos',
@@ -395,6 +440,7 @@ export function DashboardPage() {
       tom: 'info',
       deltas: admitidosNoPeriodo > 0 ? [{ texto: `+${admitidosNoPeriodo} no período`, tom: 'neutro' }] : [],
       destino: '/pessoas?aba=trabalhadores',
+      tendencia: { serie: tendencias.funcionarios, rotulos: tendencias.rotulos, melhorQuando: 'neutro' },
     },
     {
       rotulo: 'EPIs entregues hoje',
@@ -410,6 +456,7 @@ export function DashboardPage() {
             ]
           : [{ texto: 'nenhuma entrega registrada hoje', tom: 'neutro' }],
       destino: '/operacao?secao=epi&aba=entregas',
+      tendencia: { serie: tendencias.epis, rotulos: tendencias.rotulos, melhorQuando: 'sobe' },
     },
     {
       rotulo: 'DDS de hoje',
@@ -422,6 +469,7 @@ export function DashboardPage() {
         ...(ddsHoje.emAndamento > 0 ? [{ texto: `${ddsHoje.emAndamento} em andamento`, tom: 'info' as const }] : []),
       ],
       destino: '/operacao?secao=dds',
+      tendencia: { serie: tendencias.dds, rotulos: tendencias.rotulos, melhorQuando: 'sobe', sufixo: '%' },
     },
   ];
 
@@ -739,6 +787,7 @@ export function DashboardPage() {
               deltas={kpi.deltas}
               indice={indice}
               destaque={kpi.destaque}
+              tendencia={kpi.tendencia}
               extra={
                 kpi.destaque && liberacao && liberacao.ativos > 0 ? (
                   <span className={dashEstilos.barraDestaque} aria-hidden="true">

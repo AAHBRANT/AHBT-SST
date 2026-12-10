@@ -33,3 +33,16 @@ export const CORES_EFEITO = {
   bege: '#ebe9ad',
   vermelho: '#dc2626',
 } as const;
+
+// Linha que pediu a exclusão (Microanimações, 10/12/2026): o botão Excluir marca a linha e a
+// confirmação de exclusão, ao confirmar, desfaz essa linha em pó. Vale por 60 s.
+let alvoExclusao: { el: HTMLElement; em: number } | null = null;
+export function marcarAlvoExclusao(botao: HTMLElement | null): void {
+  const el = botao?.closest<HTMLElement>('[data-linha], tr, li, [role="row"]');
+  alvoExclusao = el ? { el, em: Date.now() } : null;
+}
+export function consumirAlvoExclusao(): HTMLElement | null {
+  const a = alvoExclusao;
+  alvoExclusao = null;
+  return a && Date.now() - a.em < 60_000 && document.contains(a.el) ? a.el : null;
+}
