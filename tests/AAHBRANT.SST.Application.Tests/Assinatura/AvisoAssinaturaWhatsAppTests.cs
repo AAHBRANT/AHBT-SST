@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AAHBRANT.SST.Application.Tests.Assinatura;
 
-// Aviso de documento para assinar: só Técnico e Engenheiro de segurança da obra, com WhatsApp, consentimento e
-// canal WhatsApp/Ambos. Cada envio vira uma linha da trilha de assinatura.
+// Aviso de documento para assinar: só Técnico e Engenheiro de segurança da obra (perfil de usuário), com WhatsApp e
+// autorização LGPD no perfil. Cada envio vira uma linha da trilha de assinatura.
 public class AvisoAssinaturaWhatsAppTests
 {
     private sealed class WhatsAppSimulado : IWhatsAppService
@@ -25,27 +25,18 @@ public class AvisoAssinaturaWhatsAppTests
         }
     }
 
-    private static ContatoObra C(Guid obra, string nome, string num, PapelContatoObra papel, bool consent = true,
-        CanalPreferidoContato canal = CanalPreferidoContato.Ambos, string? email = null) => new()
-    {
-        ObraId = obra, Nome = nome, WhatsApp = num, Papel = papel, CanalPreferido = canal, Email = email,
-        ConsentimentoWhatsAppEm = consent ? DateTime.UtcNow : null,
-    };
-
     [Fact]
-    public async Task Avisa_so_tecnico_e_engenheiro_de_seguranca_e_grava_a_trilha()
+    public async Task Avisa_so_tecnico_e_engenheiro_de_seguranca_pelo_perfil_e_grava_a_trilha()
     {
         var db = DbContextFactory.Criar();
         var obra = Guid.NewGuid();
         var insp = Guid.NewGuid();
-        db.ContatosObra.AddRange(
-            C(obra, "Ana Tecnica", "+5583911110001", PapelContatoObra.TecnicoSeguranca),
-            C(obra, "Beto EngSeg", "+5583911110002", PapelContatoObra.EngenheiroSeguranca),
-            C(obra, "Gil Gestor", "+5583911110007", PapelContatoObra.Gestor),
-            C(obra, "Edu Producao", "+5583911110008", PapelContatoObra.Engenheiro),
-            C(obra, "Sem Consent", "+5583911110004", PapelContatoObra.TecnicoSeguranca, consent: false),
-            C(obra, "So Email", "+5583911110005", PapelContatoObra.EngenheiroSeguranca, canal: CanalPreferidoContato.Email),
-            C(Guid.NewGuid(), "Outra", "+5583911110006", PapelContatoObra.TecnicoSeguranca));
+        EquipeDeTeste.Usuario(db, obra, "Ana Tecnica", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
+        EquipeDeTeste.Usuario(db, null, "Beto EngSeg", EquipeDeTeste.FuncaoEngenheiro, "+5583911110002"); // global
+        EquipeDeTeste.Usuario(db, obra, "Gil Gestor", null, "+5583911110007");                          // administrativo
+        EquipeDeTeste.Usuario(db, obra, "Sem Autorizacao", EquipeDeTeste.FuncaoTecnico, "+5583911110004", autorizado: false);
+        EquipeDeTeste.Usuario(db, obra, "Sem Numero", EquipeDeTeste.FuncaoTecnico);
+        EquipeDeTeste.Usuario(db, Guid.NewGuid(), "Outra Obra", EquipeDeTeste.FuncaoTecnico, "+5583911110006");
         await db.SaveChangesAsync();
         var wa = new WhatsAppSimulado();
 
@@ -59,18 +50,18 @@ public class AvisoAssinaturaWhatsAppTests
 
         var trilha = await db.RastreiosEnvioWhatsApp.IgnoreQueryFilters().ToListAsync();
         Assert.Equal(2, trilha.Count);
-        Assert.All(trilha, r => Assert.Equal(insp, r.EntidadeId));
+        Assert.All(trilha, r => { Assert.Equal(insp, r.EntidadeId); Assert.NotNull(r.UsuarioId); });
         Assert.Contains(trilha, r => r.DestinatarioNome == "Ana Tecnica" && r.TelefoneFinal == "0001" && r.MensagemId != null);
         Assert.Contains(trilha, r => r.DestinatarioPapel == "Engenheiro de segurança");
     }
 
     [Fact]
-    public async Task Falha_de_um_contato_fica_na_trilha_e_sem_configuracao_nao_envia()
+    public async Task Falha_de_um_envio_fica_na_trilha_e_sem_configuracao_nao_envia()
     {
         var db = DbContextFactory.Criar();
         var obra = Guid.NewGuid();
-        db.ContatosObra.AddRange(C(obra, "Ana", "+5583911110001", PapelContatoObra.TecnicoSeguranca),
-            C(obra, "Beto", "+5583911110002", PapelContatoObra.EngenheiroSeguranca));
+        EquipeDeTeste.Usuario(db, obra, "Ana", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
+        EquipeDeTeste.Usuario(db, obra, "Beto", EquipeDeTeste.FuncaoEngenheiro, "+5583911110002");
         await db.SaveChangesAsync();
 
         var wa = new WhatsAppSimulado { FalharPara = "+5583911110001" };

@@ -9,8 +9,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AAHBRANT.SST.Application.Tests.Relatorios;
 
-// Lista de presença do DDS no WhatsApp: mesma imagem e mesma legenda do Telegram, só para contatos da obra com
-// "Recebe relatórios", WhatsApp, consentimento LGPD e canal WhatsApp/Ambos.
+// Relatórios no WhatsApp (canal principal): mesma imagem e mesma legenda do Telegram, só para os destinatários do
+// relatório com WhatsApp e autorização LGPD no perfil de usuário.
 public class PublicadorRelatorioWhatsAppTests
 {
     private sealed class WhatsAppSimulado : IWhatsAppService
@@ -45,28 +45,24 @@ public class PublicadorRelatorioWhatsAppTests
         var db = DbContextFactory.Criar();
         var obra = new Obra { Nome = "Obra Sul", Codigo = "S" };
         db.Obras.Add(obra);
-        db.ContatosObra.AddRange(
-            Contato(obra.Id, "Gestor Ok", "+5583991734606", PapelContatoObra.Gestor),
-            Contato(obra.Id, "Sem consentimento", "+5583900000001", PapelContatoObra.Engenheiro, consentimento: false),
-            Contato(obra.Id, "Só e-mail", "+5583900000002", PapelContatoObra.Encarregado, canal: CanalPreferidoContato.Email),
-            Contato(obra.Id, "Não recebe", "+5583900000003", PapelContatoObra.ClienteFiscal, recebe: false),
-            Contato(Guid.NewGuid(), "Outra obra", "+5583900000004", PapelContatoObra.Gestor));
+        var ok = EquipeDeTeste.Usuario(db, obra.Id, "Admin Ok", null, "+5583991734606");
+        var semAut = EquipeDeTeste.Usuario(db, obra.Id, "Sem autorização", null, "+5583900000001", autorizado: false);
+        var semNumero = EquipeDeTeste.Usuario(db, obra.Id, "Sem número");
+        EquipeDeTeste.Usuario(db, obra.Id, "Não é destinatário", null, "+5583900000003");
+        foreach (var u in new[] { ok, semAut, semNumero })
+            db.DestinatariosRelatorio.Add(new DestinatarioRelatorio
+            {
+                UsuarioId = u.Id, ObraId = obra.Id, ListaPresenca = true, BoletimSemanal = true, Ocorrencia = true,
+            });
         await db.SaveChangesAsync();
         return (db, obra);
     }
-
-    private static ContatoObra Contato(Guid obraId, string nome, string numero, PapelContatoObra papel,
-        bool consentimento = true, CanalPreferidoContato canal = CanalPreferidoContato.WhatsApp, bool recebe = true) => new()
-    {
-        ObraId = obraId, Nome = nome, WhatsApp = numero, Papel = papel, CanalPreferido = canal, RecebeRelatorios = recebe,
-        ConsentimentoWhatsAppEm = consentimento ? DateTime.UtcNow : null,
-    };
 
     private static PublicadorRelatorioService Criar(SstDbContext db, IWhatsAppService wa) =>
         new(db, new TelegramSimulado(), new SininhoSimulado(), NullLogger<PublicadorRelatorioService>.Instance, wa);
 
     [Fact]
-    public async Task ListaPresenca_VaiSoParaContatoAutorizado_ComLegendaIdenticaAoTelegram()
+    public async Task ListaPresenca_VaiSoParaDestinatarioAutorizado_ComLegendaIdenticaAoTelegram()
     {
         var (db, obra) = await Preparar();
         var wa = new WhatsAppSimulado();
@@ -87,14 +83,28 @@ public class PublicadorRelatorioWhatsAppTests
     }
 
     [Fact]
-    public async Task OutrosTipos_NaoVaoAoWhatsApp()
+    public async Task Boletim_VaiPeloModeloDeRelatorio_ComTituloEResumo()
     {
         var (db, obra) = await Preparar();
         var wa = new WhatsAppSimulado();
 
         await Criar(db, wa).PublicarAsync(Novo(obra.Id, TipoRelatorio.BoletimSemanal));
 
-        Assert.Empty(wa.Mensagens);
+        var imagem = wa.Mensagens[0];
+        Assert.Equal("+5583991734606", imagem.Destino);
+        Assert.Equal(PublicadorRelatorioService.ModeloWhatsAppRelatorio, imagem.Modelo);
+        Assert.Single(imagem.ParametrosCorpo);
+        Assert.StartsWith("Presença do DDS · Obra Sul · 07/10. ", imagem.ParametrosCorpo[0]);
+    }
+
+    [Fact]
+    public async Task SemAutorizacaoOuSemNumero_NaoRecebe()
+    {
+        var (db, obra) = await Preparar();
+        var wa = new WhatsAppSimulado();
+        await Criar(db, wa).PublicarAsync(Novo(obra.Id));
+        Assert.All(wa.Mensagens, m => Assert.Equal("+5583991734606", m.Destino));
+        Assert.Single(await db.RelatorioEnvios.Where(e => e.Canal == CanalEnvioRelatorio.WhatsApp).ToListAsync());
     }
 
     [Fact]

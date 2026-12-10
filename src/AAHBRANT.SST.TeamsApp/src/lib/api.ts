@@ -2774,6 +2774,10 @@ export interface Usuario {
   status: number;
   ultimoLoginUtc?: string | null;
   trabalhadorId?: string | null;
+  // WhatsApp no perfil (10/12/2026): canal principal dos avisos. E.164; só recebe com autorização LGPD.
+  whatsApp?: string | null;
+  consentimentoWhatsAppEm?: string | null;
+  consentimentoWhatsAppRegistradoPor?: string | null;
   perfisPorObra: UsuarioPerfilObra[];
 }
 
@@ -2788,6 +2792,8 @@ export interface AtualizarUsuarioPayload {
   nome: string;
   status: number;
   trabalhadorId?: string | null;
+  whatsApp?: string | null;
+  autorizaWhatsApp?: boolean;
 }
 
 export interface PerfilAcesso {
@@ -6287,7 +6293,7 @@ export interface ContatosAssinaturaWhatsApp {
 
 export interface DestinatarioTrilha {
   rastreioId: string;
-  contatoObraId: string | null;
+  usuarioId: string | null;
   nome: string;
   papel: string | null;
   telefoneFinal: string;
@@ -9229,16 +9235,6 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ contatoIds }),
       }),
-  },
-  contatosObra: {
-    listar: (obraId: string) => request<ContatoObra[]>(`/api/obras/${obraId}/contatos`),
-    sugestoes: (obraId: string) => request<SugestaoContatoObra[]>(`/api/obras/${obraId}/contatos/sugestoes`),
-    criar: (obraId: string, dados: SalvarContatoObra) =>
-      request<ContatoObra>(`/api/obras/${obraId}/contatos`, { method: 'POST', body: JSON.stringify(dados) }),
-    atualizar: (obraId: string, contatoId: string, dados: SalvarContatoObra) =>
-      request<ContatoObra>(`/api/obras/${obraId}/contatos/${contatoId}`, { method: 'PUT', body: JSON.stringify(dados) }),
-    remover: (obraId: string, contatoId: string) =>
-      request<void>(`/api/obras/${obraId}/contatos/${contatoId}`, { method: 'DELETE' }),
   },
   enviosOcorrencia: {
     obter: (acidenteId: string) => request<EnvioOcorrenciaPainel>(`/api/acidentes/${acidenteId}/envios`),

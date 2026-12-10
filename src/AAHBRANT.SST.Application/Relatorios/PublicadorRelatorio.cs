@@ -19,7 +19,7 @@ public record NovoRelatorio(
     DateTime? PeriodoInicio,
     DateTime? PeriodoFim);
 
-// Guarda o relatório e o entrega: Telegram (imagem, depois o PDF) e sininho do Teams para os destinatários
+// Guarda o relatório e o entrega: WhatsApp (canal principal), sininho do Teams e Telegram para os destinatários
 // cadastrados. Cada relatório sai uma única vez (ChaveUnica). Nenhuma falha de entrega derruba o processo: o
 // resultado de cada canal fica registrado em RelatorioEnvio.
 public interface IPublicadorRelatorio
@@ -40,6 +40,8 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
 
     public const string ModeloWhatsAppListaPresenca = "relatorio_sst_imagem_v2";
     public const string ModeloWhatsAppPdf = "relatorio_sst_pdf";
+    // Boletim semanal e ocorrência: "Relatório SST-APP: {{1}}" com a imagem no cabeçalho.
+    public const string ModeloWhatsAppRelatorio = "relatorio_sst_imagem";
     // Corpo do modelo tem ~150 caracteres fixos; a Meta limita o corpo inteiro a 1024.
     public const int LimiteResumoWhatsApp = 850;
 
@@ -91,41 +93,44 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
         }
 
         var envios = new List<RelatorioEnvio>();
-        await EntregarNoTelegramAsync(relatorio, envios, ct);
-        await EntregarNoSininhoAsync(relatorio, envios, ct);
+        // WhatsApp é o canal principal (regra de 10/12/2026): sai primeiro.
         await EntregarNoWhatsAppAsync(relatorio, envios, ct);
+        await EntregarNoSininhoAsync(relatorio, envios, ct);
+        await EntregarNoTelegramAsync(relatorio, envios, ct);
 
         _db.RelatorioEnvios.AddRange(envios);
         await _db.SaveChangesAsync(ct);
         return relatorio.Id;
     }
 
-    // WhatsApp (09/12/2026): a mesma imagem e a mesma legenda do Telegram, para os contatos da obra marcados
-    // "Recebe relatórios", com WhatsApp e consentimento LGPD registrado, e canal preferido WhatsApp ou Ambos.
-    // Só a lista de presença do DDS tem modelo aprovado; os outros tipos não vão ao WhatsApp.
+    // WhatsApp, canal principal (10/12/2026): a mesma imagem e o mesmo resumo do Telegram, para os destinatários
+    // do relatório (Administração › Destinatários) que têm WhatsApp e autorização LGPD no perfil de usuário.
+    // Lista de presença: modelo com obra e data; boletim e ocorrência: modelo de relatório genérico. PDF em seguida.
     private async Task EntregarNoWhatsAppAsync(RelatorioGerado r, List<RelatorioEnvio> envios, CancellationToken ct)
     {
-        if (_whatsapp is not { Configurado: true } || r.Tipo != TipoRelatorio.ListaPresencaDds || r.ObraId is not { } obraId)
-            return;
+        if (_whatsapp is not { Configurado: true }) return;
+        if (r.Tipo is not (TipoRelatorio.ListaPresencaDds or TipoRelatorio.BoletimSemanal or TipoRelatorio.Ocorrencia)) return;
 
-        List<(string Nome, string WhatsApp)> contatos;
+        List<(Guid UsuarioId, string Nome, string WhatsApp)> contatos;
         string obraNome;
         try
         {
-            // Roda no Worker, sem usuário: ignora o filtro de escopo e reaplica o Ativo.
-            contatos = (await _db.ContatosObra.IgnoreQueryFilters()
-                    .Where(c => c.Ativo && c.ObraId == obraId && c.RecebeRelatorios && c.WhatsApp != null
-                        && c.ConsentimentoWhatsAppEm != null
-                        && (c.CanalPreferido == CanalPreferidoContato.WhatsApp || c.CanalPreferido == CanalPreferidoContato.Ambos))
-                    .Select(c => new { c.Nome, c.WhatsApp })
+            var ids = await ObterDestinatariosAsync(r, ct);
+            if (ids.Count == 0) return;
+            contatos = (await _db.Usuarios.IgnoreQueryFilters()
+                    .Where(u => ids.Contains(u.Id) && u.Ativo && u.WhatsApp != null && u.ConsentimentoWhatsAppEm != null)
+                    .Select(u => new { u.Id, u.Nome, u.WhatsApp })
                     .ToListAsync(ct))
-                .Select(c => (c.Nome, c.WhatsApp!)).Distinct().ToList();
+                .DistinctBy(u => u.WhatsApp)
+                .Select(u => (u.Id, u.Nome, u.WhatsApp!)).ToList();
             if (contatos.Count == 0) return;
-            obraNome = await _db.Obras.IgnoreQueryFilters().Where(o => o.Id == obraId).Select(o => o.Nome).FirstOrDefaultAsync(ct) ?? "Obra";
+            obraNome = r.ObraId is { } obraId
+                ? await _db.Obras.IgnoreQueryFilters().Where(o => o.Id == obraId).Select(o => o.Nome).FirstOrDefaultAsync(ct) ?? "Obra"
+                : "Todas as obras";
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Falha ao listar os contatos de WhatsApp do relatório {Chave}.", r.ChaveUnica);
+            _logger.LogWarning(ex, "Falha ao listar os destinatários de WhatsApp do relatório {Chave}.", r.ChaveUnica);
             envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, null, false, ex.Message));
             return;
         }
@@ -146,21 +151,25 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
 
         var data = (r.PeriodoInicio ?? r.GeradoEm).ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
         var resumo = ResumoParaWhatsApp(r.Resumo);
-        foreach (var (nome, numero) in contatos)
+        foreach (var (usuarioId, nome, numero) in contatos)
         {
             try
             {
-                await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(numero, ModeloWhatsAppListaPresenca,
-                    new[] { obraNome, data, resumo }, TipoCabecalhoWhatsApp.Imagem, imagemId), ct);
+                var mensagem = r.Tipo == TipoRelatorio.ListaPresencaDds
+                    ? new MensagemModeloWhatsApp(numero, ModeloWhatsAppListaPresenca, new[] { obraNome, data, resumo },
+                        TipoCabecalhoWhatsApp.Imagem, imagemId)
+                    : new MensagemModeloWhatsApp(numero, ModeloWhatsAppRelatorio, new[] { ResumoParaWhatsApp($"{r.Titulo}. {r.Resumo}") },
+                        TipoCabecalhoWhatsApp.Imagem, imagemId);
+                await _whatsapp.EnviarModeloAsync(mensagem, ct);
                 if (pdfId.Length > 0)
                     await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(numero, ModeloWhatsAppPdf,
                         new[] { r.Titulo }, TipoCabecalhoWhatsApp.Documento, pdfId, r.PdfNome ?? "relatorio.pdf"), ct);
-                envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, null, true, $"Para {nome} ({Mascarar(numero)})."));
+                envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, usuarioId, true, $"Para {nome} ({Mascarar(numero)})."));
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Falha ao entregar o relatório {Chave} no WhatsApp de {Nome}.", r.ChaveUnica, nome);
-                envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, null, false, $"Para {nome} ({Mascarar(numero)}): {ex.Message}"));
+                envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, usuarioId, false, $"Para {nome} ({Mascarar(numero)}): {ex.Message}"));
             }
         }
     }

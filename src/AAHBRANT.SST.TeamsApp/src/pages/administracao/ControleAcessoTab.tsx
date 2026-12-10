@@ -27,6 +27,7 @@ import {
   type Coluna,
   type Tom,
 } from '@ui';
+import { formatarWhatsApp } from '../../lib/formatarWhatsApp';
 import {
   Add24Regular,
   ChevronDown20Regular,
@@ -211,7 +212,12 @@ export function ControleAcessoTab() {
     return trabalhadores.find((t) => t.id === id)?.nome ?? id;
   }
 
+  const [whatsAppEdicao, setWhatsAppEdicao] = useState('');
+  const [autorizaWhatsAppEdicao, setAutorizaWhatsAppEdicao] = useState(false);
+
   function selecionarUsuario(usuario: Usuario) {
+    setWhatsAppEdicao(formatarWhatsApp(usuario.whatsApp));
+    setAutorizaWhatsAppEdicao(!!usuario.consentimentoWhatsAppEm);
     setUsuarioSelecionadoId(usuario.id);
     setNomeEdicao(usuario.nome);
     setStatusEdicao(usuario.status);
@@ -289,6 +295,8 @@ export function ControleAcessoTab() {
         nome: nomeEdicao,
         status: statusEdicao,
         trabalhadorId,
+        whatsApp: whatsAppEdicao.trim() || null,
+        autorizaWhatsApp: autorizaWhatsAppEdicao,
       });
       if (trabalhadorId && registro.numero.trim()) {
         await api.instrutores.salvar({
@@ -550,6 +558,32 @@ export function ControleAcessoTab() {
                         ))}
                       </Select>
                     </Field>
+                  </Campo>
+                </FormGrid>
+                <FormGrid>
+                  <Campo span={4}>
+                    <Field label="WhatsApp" hint="Canal principal dos avisos, relatórios e pedidos de assinatura.">
+                      <Input
+                        value={whatsAppEdicao}
+                        placeholder="(83) 99999-9999"
+                        inputMode="tel"
+                        onChange={(_, d) => setWhatsAppEdicao(d.value)}
+                      />
+                    </Field>
+                  </Campo>
+                  <Campo span={8}>
+                    <Checkbox
+                      checked={autorizaWhatsAppEdicao}
+                      disabled={!whatsAppEdicao.trim()}
+                      onChange={(_, d) => setAutorizaWhatsAppEdicao(!!d.checked)}
+                      label={
+                        usuarioSelecionado.consentimentoWhatsAppEm && autorizaWhatsAppEdicao
+                          ? `Autorizou receber avisos de Segurança do Trabalho pelo WhatsApp (LGPD) · registrado em ${new Date(
+                              usuarioSelecionado.consentimentoWhatsAppEm,
+                            ).toLocaleDateString('pt-BR')}${usuarioSelecionado.consentimentoWhatsAppRegistradoPor ? ` por ${usuarioSelecionado.consentimentoWhatsAppRegistradoPor}` : ''}`
+                          : 'Autorizou receber avisos de Segurança do Trabalho pelo WhatsApp (LGPD)'
+                      }
+                    />
                   </Campo>
                 </FormGrid>
                 {trabalhadorIdEdicao === OPCAO_PRESTADOR && (

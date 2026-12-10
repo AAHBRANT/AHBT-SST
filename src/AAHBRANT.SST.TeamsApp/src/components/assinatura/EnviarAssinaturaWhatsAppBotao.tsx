@@ -16,7 +16,7 @@ import {
 } from '@ui';
 
 // Botão "Enviar para assinatura no WhatsApp" (10/12/2026, modelo docs/mockups/ocorrencia-enviar-whatsapp-assinatura-2026-12-10.html).
-// Escolhe o Técnico/Engenheiro de segurança dos Contatos da obra e manda o aviso oficial com o botão "Assinar documento".
+// Escolhe o Técnico/Engenheiro de segurança (usuários com acesso à obra, WhatsApp no perfil) e manda o aviso oficial com o botão "Assinar documento".
 
 const VERDE_WHATSAPP = '#25D366';
 
@@ -61,7 +61,7 @@ export function EnviarAssinaturaWhatsAppBotao({
       setDados(d);
       setEscolhidos(d.contatos.filter((c) => c.podeReceber).map((c) => c.id));
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível carregar os contatos.');
+      setErro(e instanceof Error ? e.message : 'Não foi possível carregar a equipe de segurança.');
     } finally {
       setCarregando(false);
     }
@@ -104,8 +104,8 @@ export function EnviarAssinaturaWhatsAppBotao({
                     <FeedbackInline tom="erro">O WhatsApp não está configurado neste ambiente.</FeedbackInline>
                   )}
                   <Text style={{ textAlign: 'justify' }}>
-                    O aviso vai pelo WhatsApp oficial da AAHBRANT com o botão <b>Assinar documento</b>, que abre esta ocorrência. Só
-                    podem receber os contatos da obra com WhatsApp e autorização LGPD.
+                    O aviso vai pelo WhatsApp oficial da AAHBRANT com o botão <b>Assinar documento</b>, que abre esta ocorrência. Recebem
+                    o técnico e o engenheiro de segurança da obra que têm WhatsApp e autorização LGPD no perfil de usuário.
                   </Text>
                   {dados.contatos.map((c) => (
                     <div
@@ -141,8 +141,8 @@ export function EnviarAssinaturaWhatsAppBotao({
                   ))}
                   {semContato && (
                     <FeedbackInline tom="aviso">
-                      Nenhum técnico ou engenheiro de segurança da obra {dados.obra} tem WhatsApp com autorização. Cadastre em
-                      Obras › {dados.obra} › Contatos.
+                      Nenhum técnico ou engenheiro de segurança da obra {dados.obra} tem WhatsApp com autorização. Cadastre o
+                      WhatsApp no perfil de cada um em Administração › Acesso &amp; Auditoria.
                     </FeedbackInline>
                   )}
                 </>
@@ -154,8 +154,8 @@ export function EnviarAssinaturaWhatsAppBotao({
                 {sucesso ? 'Fechar' : 'Cancelar'}
               </Button>
               {!sucesso && semContato && dados && (
-                <Button appearance="primary" onClick={() => navigate(`/obras/${dados.obraId}`)}>
-                  Ir para Contatos
+                <Button appearance="primary" onClick={() => navigate('/administracao?aba=acesso')}>
+                  Abrir perfis de usuário
                 </Button>
               )}
               {!sucesso && !semContato && (

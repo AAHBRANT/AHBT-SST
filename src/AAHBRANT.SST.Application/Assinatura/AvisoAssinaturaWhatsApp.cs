@@ -1,39 +1,32 @@
 using System.Security.Cryptography;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Entidades;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace AAHBRANT.SST.Application.Assinatura;
 
-// Aviso de documento para assinar no WhatsApp oficial (09/12/2026). Vai para quem assina: Técnico e Engenheiro
-// de segurança cadastrados em "Contatos da obra", com WhatsApp, consentimento LGPD registrado e canal WhatsApp
-// ou Ambos. Cada envio vira um RastreioEnvioWhatsApp (trilha de assinatura) e o botão leva ?wa={token} para
-// registrar o clique. Nunca derruba quem chamou: falha de envio só vira log (e fica na trilha como "falhou").
+// Aviso de documento para assinar no WhatsApp oficial (09/12/2026; destinatários pelo perfil do usuário desde
+// 10/12/2026). Vai para o Técnico e o Engenheiro de segurança da obra que têm WhatsApp e autorização LGPD no
+// próprio perfil de usuário. Cada envio vira um RastreioEnvioWhatsApp (trilha de assinatura) e o botão leva
+// ?wa={token} para registrar o clique. Nunca derruba quem chamou: falha de envio só vira log.
 public static class AvisoAssinaturaWhatsApp
 {
     public const string Modelo = "documento_para_assinar";
 
-    public static readonly PapelContatoObra[] PapeisQueAssinam =
-        { PapelContatoObra.TecnicoSeguranca, PapelContatoObra.EngenheiroSeguranca };
-
     public static async Task<int> AvisarAsync(IAppDbContext db, IWhatsAppService? whatsapp, ILogger logger,
         Guid obraId, string entidadeTipo, Guid entidadeId, string documento, string caminhoBotao, CancellationToken ct,
-        Guid? somenteContatoId = null)
+        Guid? somenteUsuarioId = null)
     {
         if (whatsapp is null || !whatsapp.Configurado) return 0;
         var enviados = 0;
         try
         {
-            var contatos = await db.ContatosObra.IgnoreQueryFilters()
-                .Where(c => c.Ativo && c.ObraId == obraId && c.WhatsApp != null && c.ConsentimentoWhatsAppEm != null
-                    && PapeisQueAssinam.Contains(c.Papel)
-                    && (somenteContatoId == null || c.Id == somenteContatoId)
-                    && (c.CanalPreferido == CanalPreferidoContato.WhatsApp || c.CanalPreferido == CanalPreferidoContato.Ambos))
-                .Select(c => new { c.Id, c.Nome, c.WhatsApp, c.Email, c.Papel })
-                .ToListAsync(ct);
+            var equipe = (await EquipeWhatsApp.SegurancaDaObraAsync(db, obraId, ct))
+                .Where(m => m.PodeReceber && (somenteUsuarioId == null || m.UsuarioId == somenteUsuarioId))
+                .DistinctBy(m => m.WhatsApp)
+                .ToList();
 
-            foreach (var c in contatos.DistinctBy(c => c.WhatsApp))
+            foreach (var m in equipe)
             {
                 var rastreio = new RastreioEnvioWhatsApp
                 {
@@ -42,19 +35,19 @@ public static class AvisoAssinaturaWhatsApp
                     ObraId = obraId,
                     Documento = Cortar(documento, 200),
                     CaminhoBotao = Cortar(caminhoBotao, 200),
-                    ContatoObraId = c.Id,
-                    DestinatarioNome = Cortar(c.Nome, 150),
-                    DestinatarioPapel = NomePapel(c.Papel),
-                    DestinatarioEmail = c.Email,
-                    TelefoneFinal = c.WhatsApp!.Length >= 4 ? c.WhatsApp[^4..] : c.WhatsApp,
+                    UsuarioId = m.UsuarioId,
+                    DestinatarioNome = Cortar(m.Nome, 150),
+                    DestinatarioPapel = m.Papel,
+                    DestinatarioEmail = m.Email,
+                    TelefoneFinal = m.TelefoneFinal,
                     Token = NovoToken(),
                     EnviadoEm = DateTime.UtcNow,
                 };
                 try
                 {
-                    var primeiroNome = c.Nome.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? c.Nome;
+                    var primeiroNome = m.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? m.Nome;
                     var botao = $"{caminhoBotao}{(caminhoBotao.Contains('?') ? '&' : '?')}wa={rastreio.Token}";
-                    rastreio.MensagemId = await whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(c.WhatsApp!, Modelo,
+                    rastreio.MensagemId = await whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(m.WhatsApp!, Modelo,
                         new[] { primeiroNome, documento }, TipoCabecalhoWhatsApp.Nenhum, null, null, botao), ct);
                     enviados++;
                 }
@@ -66,7 +59,7 @@ public static class AvisoAssinaturaWhatsApp
                 }
                 db.RastreiosEnvioWhatsApp.Add(rastreio);
             }
-            if (contatos.Count > 0) await db.SaveChangesAsync(ct);
+            if (equipe.Count > 0) await db.SaveChangesAsync(ct);
         }
         catch (Exception ex)
         {
@@ -74,17 +67,6 @@ public static class AvisoAssinaturaWhatsApp
         }
         return enviados;
     }
-
-    public static string NomePapel(PapelContatoObra papel) => papel switch
-    {
-        PapelContatoObra.Gestor => "Gestor da obra",
-        PapelContatoObra.Engenheiro => "Engenheiro de produção",
-        PapelContatoObra.EngenheiroSeguranca => "Engenheiro de segurança",
-        PapelContatoObra.TecnicoSeguranca => "Técnico de segurança",
-        PapelContatoObra.Encarregado => "Encarregado",
-        PapelContatoObra.ClienteFiscal => "Cliente / Fiscal",
-        _ => "Contato",
-    };
 
     private static string NovoToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
 

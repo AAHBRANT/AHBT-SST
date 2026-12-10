@@ -259,7 +259,7 @@ export function TrilhaAssinaturaBotao({ entidadeTipo, entidadeId }: { entidadeTi
                                       <Text size={200} block style={{ color: 'var(--sst-color-neutral-dark)', marginTop: 6 }}>
                                         {d.etapas.falhouEm ? (d.etapas.erro ?? 'A Meta não entregou.') : pendente ? haQuanto(d.etapas.enviadoEm) : ''}
                                       </Text>
-                                      {pendente && d.contatoObraId && (
+                                      {pendente && d.usuarioId && (
                                         <Button
                                           appearance="secondary"
                                           size="small"

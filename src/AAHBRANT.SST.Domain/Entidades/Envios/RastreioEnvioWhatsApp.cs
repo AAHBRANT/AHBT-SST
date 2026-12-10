@@ -14,6 +14,7 @@ public class RastreioEnvioWhatsApp : AuditableEntity
     public string CaminhoBotao { get; set; } = string.Empty; // sem o ?wa=, para o "Reenviar aviso"
 
     public Guid? ContatoObraId { get; set; }
+    public Guid? UsuarioId { get; set; }
     public string DestinatarioNome { get; set; } = string.Empty;
     public string? DestinatarioPapel { get; set; }
     public string? DestinatarioEmail { get; set; }

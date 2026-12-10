@@ -86,17 +86,15 @@ public class ObterEnvioOcorrenciaQueryHandler : IRequestHandler<ObterEnvioOcorre
             .FirstOrDefaultAsync(a => a.Id == request.AcidenteId, ct);
         if (acidente is null) return null;
 
-        var contatos = (await _db.ContatosObra.AsNoTracking()
-                .Where(c => c.ObraId == acidente.ObraId && c.RecebeOcorrencias)
-                .OrderBy(c => c.Papel)
-                .ToListAsync(ct))
-            .Select(ContatoObraMapeamento.ParaDto).ToList();
+        // Destinatários pelo perfil de usuário (10/12/2026): equipe de segurança e quem tem perfil nesta obra.
+        var contatos = (await EquipeOcorrencia.ListarAsync(_db, acidente.ObraId, ct))
+            .Select(m => EquipeOcorrencia.ParaDto(m, acidente.ObraId)).ToList();
 
         var envios = await HistoricoEnvios.ListarAsync(_db, TipoDocumentoEnvio.Ocorrencia, acidente.Id, ct);
         var concluida = acidente.Status == StatusAcidente.Concluido;
         return new EnvioOcorrenciaPainelDto(
             concluida,
-            concluida ? null : "Conclua a ocorrência para enviá-la aos contatos da obra.",
+            concluida ? null : "Conclua a ocorrência para enviá-la à equipe da obra.",
             acidente.Obra?.Nome ?? "—",
             OcorrenciaEnvioTexto.Resumo(acidente),
             contatos,
@@ -153,12 +151,10 @@ public class EnviarOcorrenciaCommandHandler : IRequestHandler<EnviarOcorrenciaCo
             throw new InvalidOperationException("Só é possível enviar uma ocorrência concluída.");
 
         var ids = request.ContatoIds.Distinct().ToList();
-        var contatos = await _db.ContatosObra
-            .Where(c => c.ObraId == acidente.ObraId && ids.Contains(c.Id))
-            .OrderBy(c => c.Papel)
-            .ToListAsync(ct);
+        var contatos = (await EquipeOcorrencia.ListarAsync(_db, acidente.ObraId, ct))
+            .Where(m => ids.Contains(m.UsuarioId)).ToList();
         if (contatos.Count == 0)
-            throw new InvalidOperationException("Nenhum dos contatos selecionados pertence a esta obra.");
+            throw new InvalidOperationException("Nenhuma das pessoas selecionadas é da equipe desta obra.");
 
         Usuario? usuario = string.IsNullOrEmpty(request.AzureAdObjectId)
             ? null
@@ -177,7 +173,7 @@ public class EnviarOcorrenciaCommandHandler : IRequestHandler<EnviarOcorrenciaCo
         var registros = new List<EnvioDocumento>();
         foreach (var contato in contatos)
         {
-            foreach (var canal in CanaisDo(contato))
+            foreach (var canal in EquipeOcorrencia.Canais(contato))
             {
                 var destino = canal == CanalEnvio.Email ? contato.Email : contato.WhatsApp;
                 var envio = new EnvioDocumento
@@ -185,8 +181,8 @@ public class EnviarOcorrenciaCommandHandler : IRequestHandler<EnviarOcorrenciaCo
                     TipoDocumento = TipoDocumentoEnvio.Ocorrencia,
                     DocumentoId = acidente.Id,
                     ObraId = acidente.ObraId,
-                    ContatoObraId = contato.Id,
-                    Papel = contato.Papel,
+                    UsuarioDestinoId = contato.UsuarioId,
+                    Papel = EquipeOcorrencia.PapelDe(contato),
                     DestinatarioNome = contato.Nome,
                     Destino = destino ?? "—",
                     Canal = canal,
@@ -198,9 +194,9 @@ public class EnviarOcorrenciaCommandHandler : IRequestHandler<EnviarOcorrenciaCo
                 if (destino is null)
                 {
                     envio.Status = StatusEnvioDocumento.Falhou;
-                    envio.Erro = canal == CanalEnvio.Email ? "Contato sem e-mail cadastrado." : "Contato sem WhatsApp cadastrado.";
+                    envio.Erro = canal == CanalEnvio.Email ? "Usuário sem e-mail." : "Sem WhatsApp no perfil.";
                 }
-                else if (canal == CanalEnvio.WhatsApp && contato.ConsentimentoWhatsAppEm is null)
+                else if (canal == CanalEnvio.WhatsApp && !contato.Autorizado)
                 {
                     envio.Status = StatusEnvioDocumento.Falhou;
                     envio.Erro = "Sem consentimento (LGPD) registrado para WhatsApp.";
@@ -231,13 +227,6 @@ public class EnviarOcorrenciaCommandHandler : IRequestHandler<EnviarOcorrenciaCo
             .ToList();
     }
 
-    private static IEnumerable<CanalEnvio> CanaisDo(ContatoObra c) => c.CanalPreferido switch
-    {
-        CanalPreferidoContato.WhatsApp => new[] { CanalEnvio.WhatsApp },
-        CanalPreferidoContato.Ambos => new[] { CanalEnvio.Email, CanalEnvio.WhatsApp },
-        _ => new[] { CanalEnvio.Email },
-    };
-
     private static string CorpoEmail(string tipo, string numero, string obraNome, Acidente a, string destinatario, string remetente, string? mensagem)
     {
         static string H(string? s) => WebUtility.HtmlEncode(s ?? string.Empty);
@@ -260,4 +249,26 @@ public class EnviarOcorrenciaCommandHandler : IRequestHandler<EnviarOcorrenciaCo
         sb.Append("</td></tr></table></td></tr></table></body></html>");
         return sb.ToString();
     }
+}
+
+// Equipe que recebe a ocorrência (10/12/2026): usuários do sistema, nunca funcionário de campo. Técnico e engenheiro
+// de segurança com acesso à obra, mais quem tem perfil específico nesta obra. WhatsApp e e-mail vêm do perfil.
+internal static class EquipeOcorrencia
+{
+    public static async Task<List<AAHBRANT.SST.Application.Assinatura.MembroEquipeWhatsApp>> ListarAsync(IAppDbContext db, Guid obraId, CancellationToken ct) =>
+        (await AAHBRANT.SST.Application.Assinatura.EquipeWhatsApp.DaObraAsync(db, obraId, ct))
+            .Where(m => m.EhSeguranca || m.PerfilNestaObra).ToList();
+
+    public static PapelContatoObra PapelDe(AAHBRANT.SST.Application.Assinatura.MembroEquipeWhatsApp m) =>
+        m.EhEngenheiro ? PapelContatoObra.EngenheiroSeguranca : m.EhSeguranca ? PapelContatoObra.TecnicoSeguranca : PapelContatoObra.Gestor;
+
+    // WhatsApp é o canal principal: vai sempre que o perfil tem número e autorização; o e-mail leva o PDF anexo.
+    public static IEnumerable<CanalEnvio> Canais(AAHBRANT.SST.Application.Assinatura.MembroEquipeWhatsApp m) =>
+        m.PodeReceber ? new[] { CanalEnvio.WhatsApp, CanalEnvio.Email } : new[] { CanalEnvio.Email };
+
+    public static ContatoObraDto ParaDto(AAHBRANT.SST.Application.Assinatura.MembroEquipeWhatsApp m, Guid obraId) => new(
+        m.UsuarioId, obraId, PapelDe(m), m.Nome, m.Papel, m.WhatsApp, m.Email,
+        true, true, false, false,
+        m.PodeReceber ? CanalPreferidoContato.Ambos : CanalPreferidoContato.Email,
+        null, null, null, m.AutorizadoEm, null);
 }

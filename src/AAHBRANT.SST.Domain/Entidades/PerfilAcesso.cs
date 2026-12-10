@@ -58,6 +58,13 @@ public class Usuario : AuditableEntity
     public Guid? TrabalhadorId { get; set; }
     public Trabalhador? Trabalhador { get; set; }
 
+    // WhatsApp no perfil do usuário (10/12/2026): canal principal dos avisos, relatórios e pedidos de assinatura.
+    // Só usuários do sistema (administrativo, técnico, engenheiro) recebem; funcionário de campo não.
+    // E.164 (+55DDD...). Só recebe com a autorização LGPD registrada.
+    public string? WhatsApp { get; set; }
+    public DateTime? ConsentimentoWhatsAppEm { get; set; }
+    public string? ConsentimentoWhatsAppRegistradoPor { get; set; }
+
     public ICollection<UsuarioPerfilObra> PerfisPorObra { get; set; } = new List<UsuarioPerfilObra>();
 }
 
