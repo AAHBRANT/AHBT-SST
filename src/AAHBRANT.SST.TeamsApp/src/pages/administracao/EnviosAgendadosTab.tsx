@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, DataTable, FeedbackInline, Legenda, StatusChip, Switch, Text, type Coluna } from '@ui';
 import { api, TipoRelatorio, type EnvioAgendado } from '../../lib/api';
 import { CampoDataCalendario } from '../../components/CampoDataCalendario';
+import { EnviarTesteEnvioBotao } from './EnviarTesteEnvioBotao';
 
 const INFO: Record<number, { nome: string; regra: string; quando: string; recebe: string }> = {
   [TipoRelatorio.ListaPresencaDds]: {
@@ -144,6 +145,16 @@ export function EnviosAgendadosTab() {
           </div>
         ) : (
           <StatusChip tom="neutro">Ainda não rodou</StatusChip>
+        ),
+    },
+    {
+      chave: 'teste',
+      rotulo: 'Teste',
+      render: (e) =>
+        e.tipo === TipoRelatorio.AvisoDocumentosVencidos ? (
+          <Legenda>Por e-mail</Legenda>
+        ) : (
+          <EnviarTesteEnvioBotao tipo={e.tipo} nome={INFO[e.tipo]?.nome ?? ''} />
         ),
     },
   ];

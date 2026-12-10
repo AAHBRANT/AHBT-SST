@@ -133,3 +133,78 @@ public class PausarTodosEnviosCommandHandler : IRequestHandler<PausarTodosEnvios
         return Unit.Value;
     }
 }
+
+// Enviar teste (10/12/2026): manda na hora, só para a pessoa escolhida, o último relatório do envio (lista de
+// presença) ou a situação de agora (assinaturas pendentes). Não muda destinatários nem entra no histórico de envios.
+// Serve para conferir se o WhatsApp de alguém está chegando. Devolve o texto para a tela.
+public record EnviarTesteEnvioAgendadoCommand(TipoRelatorio Tipo, Guid UsuarioId) : IRequest<string>;
+
+public class EnviarTesteEnvioAgendadoCommandHandler : IRequestHandler<EnviarTesteEnvioAgendadoCommand, string>
+{
+    private readonly IAppDbContext _db;
+    private readonly IWhatsAppService _whatsapp;
+    private readonly Auditoria.IImagemAuditoriaAssinaturasService _imagemAuditoria;
+    private readonly Microsoft.Extensions.Options.IOptions<Auditoria.AuditoriaAssinaturasOpcoes> _auditoria;
+
+    public EnviarTesteEnvioAgendadoCommandHandler(IAppDbContext db, IWhatsAppService whatsapp,
+        Auditoria.IImagemAuditoriaAssinaturasService imagemAuditoria,
+        Microsoft.Extensions.Options.IOptions<Auditoria.AuditoriaAssinaturasOpcoes> auditoria)
+    {
+        _db = db; _whatsapp = whatsapp; _imagemAuditoria = imagemAuditoria; _auditoria = auditoria;
+    }
+
+    public async Task<string> Handle(EnviarTesteEnvioAgendadoCommand r, CancellationToken ct)
+    {
+        if (r.Tipo is not (TipoRelatorio.ListaPresencaDds or TipoRelatorio.AuditoriaAssinaturas))
+            throw new InvalidOperationException("O teste é só para os envios de WhatsApp.");
+        if (!_whatsapp.Configurado)
+            throw new InvalidOperationException("O WhatsApp não está configurado neste ambiente.");
+
+        var u = await _db.Usuarios.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Id == r.UsuarioId && x.Ativo)
+            .Select(x => new { x.Nome, x.WhatsApp, x.ConsentimentoWhatsAppEm })
+            .FirstOrDefaultAsync(ct) ?? throw new InvalidOperationException("Usuário não encontrado.");
+        if (u.WhatsApp is null || u.ConsentimentoWhatsAppEm is null)
+            throw new InvalidOperationException($"{u.Nome.Trim()} não tem WhatsApp com autorização LGPD no perfil.");
+        var para = $"{u.Nome.Trim()} (****{u.WhatsApp[^4..]})";
+
+        try
+        {
+            if (r.Tipo == TipoRelatorio.ListaPresencaDds)
+            {
+                var rel = await _db.RelatoriosGerados.IgnoreQueryFilters().AsNoTracking()
+                    .Where(x => x.Tipo == TipoRelatorio.ListaPresencaDds)
+                    .OrderByDescending(x => x.GeradoEm).FirstOrDefaultAsync(ct)
+                    ?? throw new InvalidOperationException("Ainda não há lista de presença gerada para enviar.");
+                var obra = rel.ObraId is { } oid
+                    ? await _db.Obras.IgnoreQueryFilters().Where(o => o.Id == oid).Select(o => o.Nome).FirstOrDefaultAsync(ct) ?? "Obra"
+                    : "Todas as obras";
+                var imagem = await _whatsapp.EnviarMidiaAsync(rel.Imagem, "image/png", "relatorio.png", ct);
+                var data = (rel.PeriodoInicio ?? rel.GeradoEm).ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+                await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(u.WhatsApp, PublicadorRelatorioService.ModeloWhatsAppListaPresenca,
+                    new[] { obra, data, PublicadorRelatorioService.ResumoParaWhatsApp(rel.Resumo) }, TipoCabecalhoWhatsApp.Imagem, imagem), ct);
+                if (rel.Pdf is { Length: > 0 } pdf)
+                {
+                    var pdfId = await _whatsapp.EnviarMidiaAsync(pdf, "application/pdf", rel.PdfNome ?? "relatorio.pdf", ct);
+                    await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(u.WhatsApp, PublicadorRelatorioService.ModeloWhatsAppPdf,
+                        new[] { rel.Titulo }, TipoCabecalhoWhatsApp.Documento, pdfId, rel.PdfNome ?? "relatorio.pdf"), ct);
+                }
+                return $"Teste enviado para {para}: {rel.Titulo}.";
+            }
+
+            var hoje = FusoBrasilia.Agora();
+            var pendencias = await Auditoria.ConsultarPendenciasAssinatura.ExecutarAsync(_db, hoje.Date, _auditoria.Value.ObrasIgnoradas, ct);
+            if (pendencias.Count == 0) return "Nenhuma assinatura pendente agora: não há o que enviar no teste.";
+            var dados = new Auditoria.AuditoriaAssinaturasDados(hoje.Date, pendencias, hoje);
+            var midia = await _whatsapp.EnviarMidiaAsync(_imagemAuditoria.Gerar(dados), "image/png", $"auditoria-{hoje:yyyy-MM-dd}.png", ct);
+            await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(u.WhatsApp, Auditoria.EnviarAuditoriaAssinaturasCommandHandler.Modelo,
+                new[] { $"{hoje:dd/MM/yyyy}", $"{dados.Total}", $"{dados.Obras}" }, TipoCabecalhoWhatsApp.Imagem, midia, null, null), ct);
+            return $"Teste enviado para {para}: {dados.Total} assinatura(s) pendente(s) em {dados.Obras} obra(s).";
+        }
+        catch (InvalidOperationException) { throw; }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            throw new InvalidOperationException($"O WhatsApp recusou o teste para {para}: {ex.Message}");
+        }
+    }
+}

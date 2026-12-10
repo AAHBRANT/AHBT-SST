@@ -8846,6 +8846,11 @@ export const api = {
       }),
     pausarTodos: (de: string, ate: string) =>
       request<void>('/api/envios-agendados/pausar-todos', { method: 'POST', body: JSON.stringify({ de, ate }) }),
+    enviarTeste: (tipo: number, usuarioId: string) =>
+      request<{ mensagem: string }>(`/api/envios-agendados/${tipo}/teste`, {
+        method: 'POST',
+        body: JSON.stringify({ usuarioId }),
+      }),
   },
   pendenciasAutomaticas: {
     listar: () => request<PendenciaAutomatica[]>('/api/pendencias-automaticas'),
