@@ -3809,6 +3809,17 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.225.0",
+            Titulo: "Relato da ocorrência em destaque",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Relato em card próprio",
+                    "O texto do relato aparecia solto no meio da página, sem título.",
+                    "Agora o relato fica no card Relato da ocorrência, antes das fotos, com destaque e texto justificado."),
+            }),
+        new(
+            Versao: "5.226.0",
             Titulo: "Assinatura do técnico por reconhecimento facial",
             DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]
