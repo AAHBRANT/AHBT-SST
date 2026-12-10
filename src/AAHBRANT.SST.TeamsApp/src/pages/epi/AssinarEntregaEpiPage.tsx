@@ -24,8 +24,13 @@ export function AssinarEntregaEpiPage() {
 
   async function carregarDocumento() {
     if (!id) return;
-    await api.assinatura.criar('EntregaEpi', id);
-    setDocumento(await api.assinatura.obter('EntregaEpi', id));
+    // Só cria quando ainda não existe: criar a cada abertura faz a tela recarregar em ciclo.
+    let doc = await api.assinatura.obter('EntregaEpi', id);
+    if (!doc) {
+      await api.assinatura.criar('EntregaEpi', id);
+      doc = await api.assinatura.obter('EntregaEpi', id);
+    }
+    setDocumento(doc);
   }
 
   useEffect(() => {

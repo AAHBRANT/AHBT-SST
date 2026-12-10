@@ -112,8 +112,8 @@ export function DdsSemanalDetalhePage() {
       setDetalhe(det);
       // Documento do motor de assinatura da semana (a facial do técnico assina nele).
       if (!det.assinaturaResponsavelDds || !det.assinaturaResponsavelObraSst) {
-        void api.assinatura.criar('DdsSemanal', id)
-          .then(() => api.assinatura.obter('DdsSemanal', id))
+        void api.assinatura.obter('DdsSemanal', id)
+          .then(async (doc) => doc ?? api.assinatura.criar('DdsSemanal', id).then(() => api.assinatura.obter('DdsSemanal', id)))
           .then((doc) => setDocumentoAssinaturaId(doc?.id ?? null))
           .catch(() => setDocumentoAssinaturaId(null));
       }
