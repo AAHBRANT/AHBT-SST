@@ -17,10 +17,16 @@ public class EpiAlertaProvider : IAlertaOrigemProvider
     {
         // Só entregas com DataValidade preenchida e ainda não devolvidas entram no motor — uma
         // entrega já devolvida (DataDevolucao preenchida) não precisa mais de alerta de vencimento.
-        var entregas = await _db.EntregasEpi
-            .Include(e => e.Trabalhador)
-            .Include(e => e.CatalogoEpi)
+        // AsNoTracking + projeção: antes o Include(Trabalhador) carregava a entidade inteira (com FotoConteudo) de todos.
+        // A navegação na projeção mantém o mesmo INNER JOIN filtrado do Include, então o conjunto de itens não muda.
+        var entregas = await _db.EntregasEpi.AsNoTracking()
             .Where(e => e.DataValidade != null && e.DataDevolucao == null)
+            .Select(e => new
+            {
+                e.Id, e.TrabalhadorId, e.DataValidade,
+                CatalogoNome = e.CatalogoEpi!.Nome,
+                TrabalhadorNome = e.Trabalhador!.Nome, TrabalhadorObraId = e.Trabalhador.ObraId,
+            })
             .ToListAsync(ct);
 
         return entregas.Select(entrega => new AlertaOrigemItem
@@ -30,9 +36,9 @@ public class EpiAlertaProvider : IAlertaOrigemProvider
             DataVencimento = entrega.DataValidade!.Value,
             TipoAlertaVencendo = TipoAlerta.EpiValidadeProxima,
             TipoAlertaVencido = TipoAlerta.EpiVencido,
-            Titulo = $"{entrega.CatalogoEpi?.Nome ?? "EPI"} de {entrega.Trabalhador?.Nome ?? "trabalhador"} — validade {entrega.DataValidade:dd/MM/yyyy}",
+            Titulo = $"{entrega.CatalogoNome ?? "EPI"} de {entrega.TrabalhadorNome ?? "trabalhador"} — validade {entrega.DataValidade:dd/MM/yyyy}",
             TrabalhadorId = entrega.TrabalhadorId,
-            ObraId = entrega.Trabalhador?.ObraId,
+            ObraId = entrega.TrabalhadorObraId,
         }).ToList();
     }
 }

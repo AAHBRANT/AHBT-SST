@@ -15,9 +15,15 @@ public class TreinamentoAlertaProvider : IAlertaOrigemProvider
 
     public async Task<List<AlertaOrigemItem>> ObterItensAsync(CancellationToken ct = default)
     {
-        var treinamentos = await _db.Treinamentos
-            .Include(t => t.Trabalhador)
-            .Include(t => t.CursoTreinamento)
+        // AsNoTracking + projeção: antes o Include(Trabalhador) carregava a entidade inteira (com FotoConteudo) de todos.
+        // A navegação na projeção mantém o mesmo INNER JOIN filtrado do Include, então o conjunto de itens não muda.
+        var treinamentos = await _db.Treinamentos.AsNoTracking()
+            .Select(t => new
+            {
+                t.Id, t.TrabalhadorId, t.CursoTreinamentoId, t.DataValidade, t.DataRealizacao,
+                CursoNome = t.CursoTreinamento!.Nome,
+                TrabalhadorNome = t.Trabalhador!.Nome, TrabalhadorObraId = t.Trabalhador.ObraId,
+            })
             .ToListAsync(ct);
 
         // O treinamento vigente de cada trabalhador em cada curso é o de validade mais distante; os
@@ -34,9 +40,9 @@ public class TreinamentoAlertaProvider : IAlertaOrigemProvider
             DataVencimento = t.DataValidade,
             TipoAlertaVencendo = TipoAlerta.TreinamentoVencendo,
             TipoAlertaVencido = TipoAlerta.TreinamentoVencido,
-            Titulo = $"{t.CursoTreinamento?.Nome ?? "Treinamento"} de {t.Trabalhador?.Nome ?? "trabalhador"} — validade {t.DataValidade:dd/MM/yyyy}",
+            Titulo = $"{t.CursoNome ?? "Treinamento"} de {t.TrabalhadorNome ?? "trabalhador"} — validade {t.DataValidade:dd/MM/yyyy}",
             TrabalhadorId = t.TrabalhadorId,
-            ObraId = t.Trabalhador?.ObraId,
+            ObraId = t.TrabalhadorObraId,
         }).ToList();
     }
 }

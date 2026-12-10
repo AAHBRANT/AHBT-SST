@@ -25,10 +25,16 @@ public class ObterDdsDetalheQueryHandler : IRequestHandler<ObterDdsDetalheQuery,
             .Where(i => i.DdsId == dds.Id && i.Ativo)
             .ToListAsync(ct);
 
+        // 10/12: sem Include(p => p.Trabalhador). Trabalhador tem filtro global (Ativo + escopo por obra) e a navegação
+        // obrigatória vira INNER JOIN — participante inativado/transferido sumia da presença de DDS já realizado (e do PDF).
+        // O DDS acima continua filtrado pelo escopo; aqui só se leem os trabalhadores já vinculados a ele, sem o filtro.
+        // Consulta rastreada de propósito: o EF faz o fixup de p.Trabalhador (mesmo comportamento do Include).
         var participantes = await _db.DdsParticipantes
             .Where(p => p.DdsId == dds.Id && p.Ativo)
-            .Include(p => p.Trabalhador)
             .ToListAsync(ct);
+        var idsParticipantes = participantes.Select(p => p.TrabalhadorId).Distinct().ToList();
+        if (idsParticipantes.Count > 0)
+            await _db.Trabalhadores.IgnoreQueryFilters().Where(t => idsParticipantes.Contains(t.Id)).LoadAsync(ct);
         var participantesReais = participantes.ToList();
 
         var fotosEvidencia = await _db.DdsFotosEvidencia
@@ -36,11 +42,20 @@ public class ObterDdsDetalheQueryHandler : IRequestHandler<ObterDdsDetalheQuery,
             .OrderBy(f => f.Ordem)
             .ToListAsync(ct);
 
-        var selecionados = await _db.DdsFuncionariosSelecionados.AsNoTracking()
+        // Mesmo caso da presença: nome/matrícula lidos à parte, sem o filtro global, só dos ids deste DDS.
+        var idsSelecionados = await _db.DdsFuncionariosSelecionados.AsNoTracking()
             .Where(s => s.DdsId == dds.Id)
-            .OrderBy(s => s.Trabalhador!.Nome)
-            .Select(s => new DdsFuncionarioDto(s.TrabalhadorId, s.Trabalhador!.Nome, s.Trabalhador.Matricula))
+            .Select(s => s.TrabalhadorId)
             .ToListAsync(ct);
+        var dadosSelecionados = await _db.Trabalhadores.IgnoreQueryFilters().AsNoTracking()
+            .Where(t => idsSelecionados.Contains(t.Id))
+            .Select(t => new { t.Id, t.Nome, t.Matricula })
+            .ToDictionaryAsync(t => t.Id, ct);
+        var selecionados = idsSelecionados
+            .Where(dadosSelecionados.ContainsKey)
+            .Select(id => new DdsFuncionarioDto(id, dadosSelecionados[id].Nome, dadosSelecionados[id].Matricula))
+            .OrderBy(s => s.Nome)
+            .ToList();
 
         // Assinatura por trabalhador (04/09) — a presença biométrica já vale como assinatura (ver
         // RegistrarParticipanteCommand); busca aqui só pra exibir na lista de presença, sem duplicar
@@ -61,7 +76,7 @@ public class ObterDdsDetalheQueryHandler : IRequestHandler<ObterDdsDetalheQuery,
             .Where(t => t != trabalhadorResponsavelId && participantes.All(p => p.TrabalhadorId != t)).ToList();
         if (semPresenca.Count > 0)
         {
-            var trabalhadores = await _db.Trabalhadores.AsNoTracking().Where(t => semPresenca.Contains(t.Id)).ToListAsync(ct);
+            var trabalhadores = await _db.Trabalhadores.IgnoreQueryFilters().AsNoTracking().Where(t => semPresenca.Contains(t.Id)).ToListAsync(ct);
             participantes.AddRange(trabalhadores.Select(t => new Domain.Entidades.DdsParticipante
             {
                 Id = t.Id, DdsId = dds.Id, TrabalhadorId = t.Id, Trabalhador = t,

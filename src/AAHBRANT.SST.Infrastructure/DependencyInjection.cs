@@ -235,15 +235,9 @@ public static class DependencyInjection
         services.AddScoped<IPontoGrhClient, PontoGrhDbClient>();
         services.Configure<AAHBRANT.SST.Application.Relatorios.ConfrontoPontoOpcoes>(
             configuration.GetSection(AAHBRANT.SST.Application.Relatorios.ConfrontoPontoOpcoes.Secao));
-        var grhDbConnectionString = configuration["GrhDb:ConnectionString"];
-        var grhClientSecret = configuration["Grh:ClientSecret"];
-        // Correção de emergência (22/09): Colaborador entrou nesta mesma rodada de polling (ver
-        // GrhDbPollingService) como rede de segurança pro evento de Service Bus que pode se perder —
-        // por isso o serviço agora também liga quando só Grh:ClientSecret está configurado, mesmo sem
-        // GrhDb:ConnectionString (são integrações independentes que só passaram a compartilhar o
-        // mesmo BackgroundService).
-        if (!string.IsNullOrWhiteSpace(grhDbConnectionString) || !string.IsNullOrWhiteSpace(grhClientSecret))
-            services.AddHostedService<GrhDbPollingService>();
+        // 10/12: o GrhDbPollingService saiu daqui. AddInfrastructure é chamado pela Api e pelo Worker, então o polling
+        // rodava em todos os processos/réplicas (sincronização duplicada, e-mail repetido). Agora é registrado só no
+        // Worker, via AddGrhPolling (Integracao/Grh/GrhRegistro.cs), no mesmo padrão do G-NESIS.
 
         // Fila de retry para falhas de envio (PROJECT RULES.md §4). Usa Azure Service Bus quando
         // "ServiceBus:ConnectionString" estiver preenchida (recurso provisionado manualmente no

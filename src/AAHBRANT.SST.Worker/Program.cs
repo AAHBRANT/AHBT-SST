@@ -1,6 +1,7 @@
 using AAHBRANT.SST.Application;
 using AAHBRANT.SST.Infrastructure;
 using AAHBRANT.SST.Infrastructure.Integracao.GNesis;
+using AAHBRANT.SST.Infrastructure.Integracao.Grh;
 using AAHBRANT.SST.Infrastructure.Persistencia.Seed;
 using AAHBRANT.SST.Worker;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddGNesis(builder.Configuration);
+builder.Services.AddGrhPolling(builder.Configuration);
 
 builder.Services.AddHostedService<AlertaEngineWorker>();
 builder.Services.AddHostedService<RelatoriosAgendadosWorker>();
