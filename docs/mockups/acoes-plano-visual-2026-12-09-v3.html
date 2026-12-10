@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ações do plano — v3 (mockup 09/12/2026)</title>
+<style>
+  :root{--vinho:#670000;--bege:#ebe9ad;--txt:#1d1d1f;--sub:#6b6b73;--linha:#e9e7ee;--fundo:#f6f5f2;--verde:#0f8a4a;--verde-bg:#e7f5ed;--laranja:#c66a12;--laranja-bg:#fcefe0;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--txt);padding:32px}
+  .card{max-width:1200px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.05);overflow:hidden}
+
+  /* Cabeçalho */
+  .topo{padding:24px 28px 20px;border-bottom:1px solid var(--linha)}
+  .l1{display:flex;align-items:flex-start;gap:16px}
+  .l1 h2{margin:0;font-size:20px;font-weight:700}
+  .l1 .sub{font-size:13px;color:var(--sub);margin-top:3px}
+  .l1 .acoes{margin-left:auto;display:flex;gap:8px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr) 2fr;gap:12px;margin-top:18px}
+  .kpi{border:1px solid var(--linha);border-radius:10px;padding:10px 14px}
+  .kpi .v{font-size:22px;font-weight:700;line-height:1}
+  .kpi .k{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-top:6px}
+  .kpi.ok .v{color:var(--verde)} .kpi.and .v{color:var(--laranja)} .kpi.atr .v{color:var(--vinho)}
+  .prog{border:1px solid var(--linha);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center}
+  .prog .rot{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:8px}
+  .prog .rot b{color:var(--verde)}
+  .barra{height:8px;border-radius:99px;background:#eee;overflow:hidden}
+  .barra i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#14a85d,#0f8a4a)}
+  .filtros{display:flex;gap:6px;margin-top:18px}
+  .filtro{font:600 12px "Segoe UI";padding:6px 12px;border-radius:99px;border:1px solid var(--linha);background:#fff;color:var(--sub);cursor:pointer}
+  .filtro.on{background:var(--vinho);border-color:var(--vinho);color:#fff}
+  .filtro span{opacity:.7;margin-left:4px}
+
+  /* Cabeçalho de colunas */
+  .colunas,.linha{display:grid;grid-template-columns:44px minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.7fr) 150px;column-gap:20px}
+  .colunas{padding:12px 28px;background:#fbfaf8;border-bottom:1px solid var(--linha);font:600 11px "Segoe UI";color:var(--sub);text-transform:uppercase;letter-spacing:.5px}
+
+  /* Linhas */
+  .linha{padding:20px 28px;border-bottom:1px solid var(--linha);position:relative;align-items:start}
+  .linha:last-child{border-bottom:0}
+  .linha::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0}
+  .linha.critica::before{background:var(--vinho)} .linha.alta::before{background:#d9822b}
+  .linha:hover{background:#fcfbf9}
+  .n{width:32px;height:32px;border-radius:8px;background:#f3f1f5;font:700 13px "Segoe UI";display:grid;place-items:center;color:var(--sub)}
+
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .chip{font:600 11px "Segoe UI";padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .chip.tipo{background:var(--bege);color:#4a4500}
+  .chip.crit{background:#f7e3e3;color:var(--vinho)} .chip.alta{background:var(--laranja-bg);color:#9a5410}
+  .chip.auto{background:#eef0f4;color:#4a5363}
+  .desc{font-size:14px;font-weight:600;line-height:1.5;margin:0}
+  .desc.curta{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .desc.curta.aberto{-webkit-line-clamp:unset}
+  .base{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.45}
+  .mais{font:600 12px "Segoe UI";color:#15803d;background:none;border:0;padding:4px 0 0;cursor:pointer}
+
+  .dado{margin-bottom:10px}
+  .dado:last-child{margin-bottom:0}
+  .dado .k{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+  .dado .v{font-size:13px;font-weight:600}
+  .pessoa{display:flex;align-items:center;gap:8px}
+  .av{width:26px;height:26px;flex:none;border-radius:50%;background:var(--vinho);color:#fff;font:700 10px "Segoe UI";display:grid;place-items:center}
+
+  .evid{border:1px solid var(--linha);border-radius:10px;padding:12px;display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start;background:#fff}
+  .ico{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font:700 10px "Segoe UI"}
+  .ico.insp{background:#f7e3e3;color:var(--vinho)} .ico.dds{background:var(--bege);color:#4a4500} .ico.reu{background:#eef0f4;color:#4a5363}
+  .evid .t{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.4px}
+  .evid .c{font-size:13px;font-weight:700;margin:2px 0}
+  .evid .d{font-size:12px;color:var(--sub);line-height:1.45}
+  .relato{font-size:12.5px;line-height:1.5;color:#3a3a40;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+  .relato.aberto{-webkit-line-clamp:unset}
+  .falta{font-size:12px;color:var(--laranja);margin-top:8px;display:flex;gap:6px;align-items:center}
+
+  .status{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .st{font:600 12px "Segoe UI";padding:6px 10px;border-radius:8px;text-align:center}
+  .st.ok{background:var(--verde-bg);color:var(--verde)}
+  .st small{display:block;font-weight:400;font-size:11px;opacity:.85}
+  /* === Botões no padrão do sistema (estiloBotao.ts + index.css) ===
+     pílula · Montserrat 600 · small = 34px / 13px
+     primary   → verde sólido #16a34a com sombra
+     secondary → neutro, borda #c9c3c8
+     subtle    → texto verde #15803d, fundo leve ao passar o mouse */
+  .btn{font:600 13px/16px 'Montserrat','Segoe UI',sans-serif;letter-spacing:.005em;min-height:34px;padding:0 14px;border-radius:999px;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .15s,border .15s,color .15s,box-shadow .15s}
+  .btn.primary{background:#16a34a;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 14px -6px rgba(22,163,74,.55)}
+  .btn.primary:hover{background:#15803d}
+  .btn.secondary{background:#fff;border-color:#c9c3c8;color:#242424}
+  .btn.secondary:hover{border-color:#8f8890}
+  .btn.subtle{background:transparent;color:#15803d}
+  .btn.subtle:hover{background:rgba(22,163,74,.10)}
+  .status .btn{width:100%}
+  .btn.toggle{min-height:34px}
+  .btn.toggle.on{background:#16a34a;color:#fff;border-color:#16a34a}
+  .nota{max-width:1200px;margin:18px auto 0;font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="topo">
+    <div class="l1">
+      <div><h2>Ações do plano</h2><div class="sub">Medidas definidas a partir da investigação da ocorrência</div></div>
+      <div class="acoes"><button class="btn secondary">Reabrir concluídas sem execução</button></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">3</div><div class="k">Ações</div></div>
+      <div class="kpi ok"><div class="v">3</div><div class="k">Concluídas</div></div>
+      <div class="kpi and"><div class="v">0</div><div class="k">Em andamento</div></div>
+      <div class="kpi atr"><div class="v">0</div><div class="k">Fora do prazo</div></div>
+      <div class="prog"><div class="rot"><span>Andamento do plano</span><b>100%</b></div><div class="barra"><i></i></div></div>
+    </div>
+    <div class="filtros">
+      <button class="btn toggle on">Todas<span>3</span></button>
+      <button class="btn secondary toggle">Em andamento<span>0</span></button>
+      <button class="btn secondary toggle">Concluídas<span>3</span></button>
+    </div>
+  </div>
+
+  <div class="colunas"><div>#</div><div>Ação</div><div>Responsável e prazo</div><div>Evidência</div><div style="text-align:center">Situação</div></div>
+
+  <!-- 1 -->
+  <div class="linha critica">
+    <div class="n">1</div>
+    <div>
+      <div class="chips"><span class="chip tipo">Restabelecimento</span><span class="chip crit">Crítica</span><span class="chip auto">Automática</span></div>
+      <p class="desc curta" id="d1">Recompor o isolamento da escavação com barreira rígida contínua, afastada da via, e restabelecer a sinalização da via pública – placas de advertência, sinalizadores luminosos e canalização do fluxo de veículos e ciclistas –, verificando as demais frentes com interface com a via, após liberação do local pelas autoridades e pela investigação.</p>
+      <button class="mais" onclick="d1.classList.toggle('aberto');this.textContent=d1.classList.contains('aberto')?'Ver menos':'Ver descrição completa'">Ver descrição completa</button>
+      <div class="base">Hierarquia de medidas de prevenção (NR-01) · Controle de engenharia/coletivo</div>
+    </div>
+    <div>
+      <div class="dado"><div class="k">Responsável</div><div class="v pessoa"><span class="av">GL</span>Gabriel Gonçalves de Lima</div></div>
+      <div class="dado"><div class="k">Prazo</div><div class="v">18/11/2026</div></div>
+    </div>
+    <div>
+      <div class="evid"><div class="ico insp">INSP</div><div>
+        <div class="t">Inspeção</div><div class="c">INSP-2026-0018</div>
+        <div class="d">Proteções Coletivas (EPC)<br>09/12/2026 · Gabriel Gonçalves de Lima</div>
+      </div><button class="btn subtle">Abrir</button></div>
+    </div>
+    <div class="status">
+      <div class="st ok">Concluída<small>em 09/12/2026</small></div>
+      <button class="btn subtle">Trocar evidência</button>
+      <button class="btn subtle">Reabrir ação</button>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="linha alta">
+    <div class="n">2</div>
+    <div>
+      <div class="chips"><span class="chip tipo">Preventiva</span><span class="chip alta">Alta</span><span class="chip auto">Automática</span></div>
+      <p class="desc">Realizar o DDS "Isolamento de escavações junto a vias públicas" com a equipe da obra.</p>
+      <div class="base">DDS do dia seguinte · tema gerado a partir da ocorrência (obrigatório)</div>
+    </div>
+    <div>
+      <div class="dado"><div class="k">Responsável</div><div class="v pessoa"><span class="av">GL</span>Gabriel Gonçalves de Lima</div></div>
+      <div class="dado"><div class="k">Prazo</div><div class="v">18/11/2026</div></div>
+    </div>
+    <div>
+      <div class="evid"><div class="ico dds">DDS</div><div>
+        <div class="t">DDS</div><div class="c">DDS-D-2026-0066</div>
+        <div class="d">Isolamento de escavações junto a vias públicas<br>18/11/2026 · Gabriel Gonçalves de Lima</div>
+      </div><button class="btn subtle">Abrir</button></div>
+    </div>
+    <div class="status">
+      <div class="st ok">Concluída<small>em 18/11/2026</small></div>
+      <button class="btn subtle">Trocar evidência</button>
+      <button class="btn subtle">Reabrir ação</button>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="linha alta">
+    <div class="n">3</div>
+    <div>
+      <div class="chips"><span class="chip tipo">Restabelecimento</span><span class="chip alta">Alta</span><span class="chip auto">Automática</span></div>
+      <p class="desc">Realizar a reunião de análise da ocorrência para validar as causas e o plano de ação.</p>
+      <div class="base">Reunião de análise · obrigatória em toda ocorrência</div>
+    </div>
+    <div>
+      <div class="dado"><div class="k">Responsável</div><div class="v pessoa"><span class="av">GL</span>Gabriel Gonçalves de Lima</div></div>
+      <div class="dado"><div class="k">Prazo</div><div class="v">18/11/2026</div></div>
+    </div>
+    <div>
+      <div class="evid" style="grid-template-columns:34px 1fr"><div class="ico reu">REU</div><div>
+        <div class="t">Relato da resolução</div>
+        <div class="relato" id="r3">"Foi realizada reunião de análise da ocorrência envolvendo o ciclista que perdeu o controle da bicicleta e caiu na área de escavação da obra. Durante a análise, foram avaliadas as circunstâncias do acidente, as condições de sinalização e isolamento da área, bem como as medidas preventivas existentes. Foi constatado que a área possuía sinalização e isolamento, os quais foram ultrapassados durante a..."</div>
+        <button class="mais" onclick="r3.classList.toggle('aberto');this.textContent=r3.classList.contains('aberto')?'Ver menos':'Ver relato completo'">Ver relato completo</button>
+        <div class="falta">● Sem inspeção ou DDS vinculado</div>
+      </div></div>
+    </div>
+    <div class="status">
+      <div class="st ok">Concluída<small>23/11 · Gabriel G. de Lima</small></div>
+      <button class="btn primary">Vincular inspeção</button>
+      <button class="btn primary">Vincular DDS</button>
+      <button class="btn subtle">Reabrir ação</button>
+    </div>
+  </div>
+</div>
+<p class="nota">Mockup v3 · 09/12/2026 — botões no padrão do sistema (pílula, Montserrat, primário verde, terciário em texto verde).</p>
+</body>
+</html>

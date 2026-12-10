@@ -3762,6 +3762,17 @@ public static class NovidadesSeeder
                     "A descrição e a conclusão da ocorrência não podiam ser corrigidas pela tela, e uma alteração não deixava registro do texto anterior.",
                     "O administrador tem o botão Revisar registro enquanto a ocorrência não estiver assinada. O motivo é obrigatório e o histórico mostra o texto antes e depois. Depois de assinada, a ocorrência não pode mais ser alterada."),
             }),
+        new(
+            Versao: "5.222.0",
+            Titulo: "Ações do plano mais organizadas",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Ações do plano com resumo e filtro",
+                    "A tabela de ações era apertada, com botões espalhados e textos cortados.",
+                    "Agora o plano mostra no topo quantas ações há, quantas foram concluídas, quantas estão fora do prazo e o andamento em %. Dá para filtrar por em andamento ou concluídas. Ação de DDS e a reunião de análise concluem sozinhas; as demais se comprovam pela inspeção."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

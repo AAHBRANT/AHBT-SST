@@ -270,6 +270,39 @@ public class ResolucaoVinculadaAcaoPlanoTests
         Assert.Equal(StatusControleRisco.Pendente, salva.Status);
     }
 
+    // 09/12/2026: Inspeção pode ser criada sem tipo — a inspeção específica é escolhida depois, na linha.
+    // Sem tipo, nenhuma inspeção conclui sozinha: só o vínculo manual.
+    [Fact]
+    public async Task CriarAcao_InspecaoSemTipo_AceitaENaoConcluiSozinha()
+    {
+        var c = await CenarioAsync();
+        var id = await new CriarAcaoPlanoCommandHandler(c.Db).Handle(new(
+            nameof(Acidente), c.Acidente.Id, TipoAcaoPlano.Preventiva, "Instalar guarda-corpo", c.Tecnico.Id, PrioridadeAcao.Alta, null,
+            TipoResolucaoAcaoPlano.Inspecao), default);
+        var salva = await c.Db.AcoesPlano.SingleAsync(a => a.Id == id);
+        Assert.Equal(TipoResolucaoAcaoPlano.Inspecao, salva.TipoResolucao);
+        Assert.Null(salva.ResolucaoTipoInspecao);
+
+        c.Db.Add(Inspecao(c.Obra.Id, TipoInspecao.Andaimes, StatusInspecao.Concluida, c.Tecnico.Id));
+        await c.Db.SaveChangesAsync();
+        Assert.Equal(0, await ResolucaoVinculadaAcaoPlano.ConcluirAtendidasAsync(c.Db, new[] { c.Acidente.Id }, default));
+        var avaliacao = (await ResolucaoVinculadaAcaoPlano.AvaliarAsync(c.Db, new[] { c.Acidente.Id }, default))[id];
+        Assert.False(avaliacao.Atendida);
+    }
+
+    [Fact]
+    public async Task CriarAcao_Dds_AgendaTemaNoDiaSeguinteLigadoAAcao()
+    {
+        var c = await CenarioAsync();
+        var id = await new CriarAcaoPlanoCommandHandler(c.Db).Handle(new(
+            nameof(Acidente), c.Acidente.Id, TipoAcaoPlano.Preventiva, "Orientar a equipe sobre içamento", c.Tecnico.Id, PrioridadeAcao.Alta, null,
+            TipoResolucaoAcaoPlano.Dds), default);
+        var agendado = await c.Db.TemasDdsAgendados.SingleAsync(t => t.AcaoPlanoId == id);
+        Assert.Equal(c.Obra.Id, agendado.ObraId);
+        var salva = await c.Db.AcoesPlano.SingleAsync(a => a.Id == id);
+        Assert.Equal(agendado.Data, salva.Prazo);
+    }
+
     // O tema do usuário (ex.: Andaime): só vale a inspeção de um item DAQUELE tema, finalizada pelo responsável.
     [Fact]
     public async Task InspecaoDeTema_SoConcluiComItemDoTemaFinalizadoPeloResponsavel()
