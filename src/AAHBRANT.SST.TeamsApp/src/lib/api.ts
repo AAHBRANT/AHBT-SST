@@ -2721,7 +2721,22 @@ export const TipoRelatorio = {
   ListaPresencaDds: 1,
   BoletimSemanal: 2,
   Ocorrencia: 3,
+  AvisoDocumentosVencidos: 4,
+  AuditoriaAssinaturas: 5,
 } as const;
+
+// Envios agendados (10/12/2026): liga/desliga e pausa de cada envio automático.
+export interface EnvioAgendado {
+  tipo: number;
+  ligado: boolean;
+  pausadoDe: string | null;
+  pausadoAte: string | null;
+  emPausaHoje: boolean;
+  ultimaExecucaoEm: string | null;
+  ultimaQuantidade: number | null;
+  alteradoPorNome: string | null;
+  alteradoEm: string | null;
+}
 
 export const tipoRelatorioLabel: Record<number, string> = {
   [TipoRelatorio.ListaPresencaDds]: 'Lista de presença',
@@ -8821,6 +8836,16 @@ export const api = {
       if (!response.ok) throw new ErroAgenteIa('', response.status);
       return response.blob();
     },
+  },
+  enviosAgendados: {
+    listar: () => request<EnvioAgendado[]>('/api/envios-agendados'),
+    salvar: (tipo: number, ligado: boolean, pausadoDe: string | null, pausadoAte: string | null) =>
+      request<void>(`/api/envios-agendados/${tipo}`, {
+        method: 'PUT',
+        body: JSON.stringify({ ligado, pausadoDe, pausadoAte }),
+      }),
+    pausarTodos: (de: string, ate: string) =>
+      request<void>('/api/envios-agendados/pausar-todos', { method: 'POST', body: JSON.stringify({ de, ate }) }),
   },
   pendenciasAutomaticas: {
     listar: () => request<PendenciaAutomatica[]>('/api/pendencias-automaticas'),

@@ -99,8 +99,9 @@ public static class ConsultarPendenciasAssinatura
         return brutos
             .Select(b => (b, Obra: b.ObraId is { } id && obras.TryGetValue(id, out var n) ? n : "(sem obra)"))
             .Where(x => !ignoradas.Contains(x.Obra))
-            .GroupBy(x => (x.b.Documento, x.b.FaltaDe, x.Obra, x.b.Responsavel))
-            .Select(g => new PendenciaAssinatura(g.Key.Documento, g.Key.FaltaDe, g.Key.Obra, g.Key.Responsavel, g.Count(), g.Min(x => x.b.Data)))
+            .GroupBy(x => (x.b.Documento, x.b.FaltaDe, x.Obra, x.b.Responsavel, x.b.ObraId))
+            .Select(g => new PendenciaAssinatura(g.Key.Documento, g.Key.FaltaDe, g.Key.Obra, g.Key.Responsavel, g.Count(), g.Min(x => x.b.Data),
+                g.Key.ObraId))
             .ToList();
     }
 }

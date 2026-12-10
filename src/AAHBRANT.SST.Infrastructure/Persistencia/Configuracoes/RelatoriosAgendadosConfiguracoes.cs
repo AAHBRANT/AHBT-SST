@@ -54,3 +54,12 @@ public class ExecucaoRelatorioAgendadoConfiguracao : IEntityTypeConfiguration<Ex
         builder.HasIndex(e => new { e.Tipo, e.Data }).IsUnique();
     }
 }
+
+public class ConfiguracaoEnvioAgendadoConfiguracao : IEntityTypeConfiguration<ConfiguracaoEnvioAgendado>
+{
+    public void Configure(EntityTypeBuilder<ConfiguracaoEnvioAgendado> builder)
+    {
+        builder.HasIndex(c => c.Tipo).IsUnique();
+        builder.Property(c => c.AlteradoPorNome).HasMaxLength(200);
+    }
+}
