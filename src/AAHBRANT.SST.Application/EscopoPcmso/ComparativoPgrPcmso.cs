@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.Common.Seguranca;
 using AAHBRANT.SST.Domain.Entidades;
@@ -142,7 +143,7 @@ public class CriarRascunhoPcmsoDoPgrCommandHandler : IRequestHandler<CriarRascun
         {
             NumeroDocumento = await _geradorNumero.GerarAsync("PCMSO", ct),
             Nome = $"PCMSO {escopo.ObraNome} · rascunho do PGR de {pgr!.DataElaboracao:dd/MM/yyyy}",
-            DataEmissao = DateTime.UtcNow.Date,
+            DataEmissao = FusoBrasilia.Hoje(),
             ObraId = request.ObraId,
             Status = StatusPcmsoDocumento.Rascunho,
             FuncoesContempladas = string.Join("; ", funcoes),

@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Domain.Interfaces;
@@ -99,7 +100,7 @@ public class TrocaFuncaoSemAsoAlertaProvider : IAlertaOrigemProvider
         {
             EntidadeOrigemTipo = EntidadeOrigemTipo,
             EntidadeOrigemId = id,
-            DataVencimento = DateTime.UtcNow.Date,
+            DataVencimento = FusoBrasilia.Hoje(),
             TipoAlertaVencendo = TipoAlerta.TrocaFuncaoSemAsoMudancaRisco,
             Substituido = true,
         }));

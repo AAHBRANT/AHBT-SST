@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Funcoes;
 using AAHBRANT.SST.Application.Integracoes;
 using System.Globalization;
@@ -58,7 +59,7 @@ public class PlanoIntegracaoService : IPlanoIntegracaoService
     }
 
     public static bool AdmissaoRecente(DateTime dataAdmissao) =>
-        dataAdmissao.Date >= DateTime.UtcNow.Date - JanelaAdmissaoRecente;
+        dataAdmissao.Date >= FusoBrasilia.Hoje() - JanelaAdmissaoRecente;
 
     public async Task SincronizarAsync(Guid trabalhadorId, MotivoPlanoIntegracao? motivo, CancellationToken ct = default)
     {
@@ -225,10 +226,10 @@ public class PlanoIntegracaoService : IPlanoIntegracaoService
     // NR-06, NR-18 e NR-35 com treinamento dentro da validade. A comparação é POR NORMA (não por curso
     // específico): qualquer curso cuja norma normalizada seja NR-06/NR-18/NR-35 conta, e o curso marcado
     // AtendeNr6 vale como NR-06. Data de validade igual à da liberação para o trabalho
-    // (ObterLiberacaoParaTrabalhoQuery): DataValidade.Date >= DateTime.UtcNow.Date.
+    // (ObterLiberacaoParaTrabalhoQuery): DataValidade.Date >= FusoBrasilia.Hoje().
     private async Task<bool> PacoteValidoAsync(Guid trabalhadorId, CancellationToken ct)
     {
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
         var idsValidos = await _db.Treinamentos
             .Where(t => t.TrabalhadorId == trabalhadorId && t.DataValidade.Date >= hoje)
             .Select(t => t.CursoTreinamentoId)

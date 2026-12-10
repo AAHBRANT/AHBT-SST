@@ -63,7 +63,7 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
             ? a.Envolvidos.Select(e => e.Nome).ToList()
             : a.TrabalhadorNome is not null ? new List<string> { a.TrabalhadorNome } : new List<string>();
 
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
         // Evidências vinculadas viram anexos (A, B, C...) no fim do PDF, na ordem do plano (08/12/2026).
         var anexos = new List<(char Letra, Guid? InspecaoId, Guid? DdsId)>();
         var letraPorAcao = new Dictionary<Guid, char>();

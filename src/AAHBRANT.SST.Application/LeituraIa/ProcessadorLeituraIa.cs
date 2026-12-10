@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.MatrizRisco;
 using System.Text.Json;
 using AAHBRANT.SST.Application.Common.Interfaces;
@@ -105,7 +106,7 @@ public class ProcessadorLeituraIa
     private async Task<ResultadoLeituraIa> MontarPgrAsync(LeituraDocumentoIa leitura, Dictionary<(int P, int S), int> matriz,
         LeituraPgrIa lida, CancellationToken ct)
     {
-        var divergencias = MontagemLeituraIa.ConferirPgr(lida, matriz, DateTime.UtcNow.Date);
+        var divergencias = MontagemLeituraIa.ConferirPgr(lida, matriz, FusoBrasilia.Hoje());
         var funcoes = MontagemLeituraIa.CasarFuncoes(
             lida.Ghes.SelectMany(g => g.Funcoes.Select(f => (f.Nome, f.Cbo, (int?)g.Numero, 0))),
             await FuncoesExistentesAsync(ct));
@@ -149,7 +150,7 @@ public class ProcessadorLeituraIa
             lida.Cabecalho,
             funcoes.Select(f => (f.NomeDocumento, f.FuncaoIdSugerida)).ToList(),
             idsFuncoesGhe.Distinct().Select(id => new MontagemLeituraIa.FuncaoAtual(id, nomesGhe.TryGetValue(id, out var f) ? f.Nome : "")).ToList(),
-            DateTime.UtcNow.Date));
+            FusoBrasilia.Hoje()));
 
         var examesAtuais = await _db.ExamesFuncaoObra
             .Where(e => e.ObraId == leitura.ObraId)

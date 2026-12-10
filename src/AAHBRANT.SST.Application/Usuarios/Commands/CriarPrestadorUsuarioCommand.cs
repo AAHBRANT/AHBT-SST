@@ -45,7 +45,7 @@ public class CriarPrestadorUsuarioCommandHandler : IRequestHandler<CriarPrestado
             Nome = usuario.Nome,
             Cpf = request.Cpf,
             Vinculo = TipoVinculo.PrestadorServico,
-            DataAdmissao = DateTime.UtcNow.Date,
+            DataAdmissao = FusoBrasilia.Hoje(),
         };
         _db.Trabalhadores.Add(prestador);
         usuario.Trabalhador = prestador;

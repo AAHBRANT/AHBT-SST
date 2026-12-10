@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.Trabalhadores.Queries;
 using AAHBRANT.SST.Domain.Enums;
@@ -48,7 +49,7 @@ public class CadastroFacialAlertaProvider : IAlertaOrigemProvider
         {
             EntidadeOrigemTipo = EntidadeOrigemTipo,
             EntidadeOrigemId = id,
-            DataVencimento = DateTime.UtcNow.Date,
+            DataVencimento = FusoBrasilia.Hoje(),
             TipoAlertaVencendo = TipoAlerta.CadastroFacialFraco,
             Substituido = true,
         }));

@@ -1,4 +1,5 @@
-﻿using AAHBRANT.SST.Application.Relatorios;
+﻿using AAHBRANT.SST.Application.Common;
+using AAHBRANT.SST.Application.Relatorios;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

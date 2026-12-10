@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Entidades;
 using MediatR;
@@ -63,7 +64,7 @@ public class ImportarAsoGrhCommandHandler : IRequestHandler<ImportarAsoGrhComman
         // O aviso nunca derruba a sincronização: a desativação já foi gravada, e cada envio trata a própria falha.
         try
         {
-            await AvisoAsoDesativadoGrh.EnviarAsync(_db, _email, _mediator, _logger, desativados, DateTime.UtcNow.Date, ct);
+            await AvisoAsoDesativadoGrh.EnviarAsync(_db, _email, _mediator, _logger, desativados, FusoBrasilia.Hoje(), ct);
         }
         catch (Exception ex)
         {

@@ -49,7 +49,7 @@ public class ObterLiberacaoParaTrabalhoQueryHandler : IRequestHandler<ObterLiber
 
     public async Task<LiberacaoTrabalhoDto> Handle(ObterLiberacaoParaTrabalhoQuery request, CancellationToken ct)
     {
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
 
         // Consultas simples sobre tabelas isoladas e junção em memória, de propósito: projetar pela
         // navegação obrigatória faria o INNER JOIN esconder a linha quando o pai está excluído (soft delete).

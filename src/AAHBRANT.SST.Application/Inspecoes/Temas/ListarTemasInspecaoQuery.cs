@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
 using MediatR;
@@ -38,7 +39,7 @@ public class ListarTemasInspecaoQueryHandler : IRequestHandler<ListarTemasInspec
             .Where(i => i.ItemInspecionavelId != null)
             .Select(i => new { ItemId = i.ItemInspecionavelId!.Value, i.Status, i.Data })
             .ToListAsync(ct);
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
         // Próxima inspeção de cada item: mesma regra da lista de itens (ListarItensInspecionaveisQuery).
         var proximaPorItem = itens.ToDictionary(
             i => i.Id,

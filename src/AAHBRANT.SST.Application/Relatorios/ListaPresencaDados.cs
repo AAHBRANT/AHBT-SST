@@ -44,25 +44,3 @@ public interface IImagemListaPresencaService
 {
     byte[] Gerar(ListaPresencaDados dados);
 }
-
-public static class FusoBrasilia
-{
-    private static readonly TimeZoneInfo Fuso = Obter();
-
-    public static DateTime ParaBrasilia(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Fuso);
-
-    // Horário de Brasília (sem Kind) para UTC, usado para filtrar no banco colunas gravadas em UTC.
-    public static DateTime ParaUtc(DateTime brasilia) =>
-        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(brasilia, DateTimeKind.Unspecified), Fuso);
-
-    public static DateTime Agora() => ParaBrasilia(DateTime.UtcNow);
-
-    public static DateTime Hoje() => Agora().Date;
-
-    private static TimeZoneInfo Obter()
-    {
-        try { return TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"); }
-        catch (TimeZoneNotFoundException) { return TimeZoneInfo.FindSystemTimeZoneById("E. South America Standard Time"); }
-    }
-}

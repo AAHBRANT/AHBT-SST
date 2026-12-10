@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Asos;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.EntregasEpi;
@@ -186,7 +187,7 @@ public class ObterPerfilCompletoTrabalhadorQueryHandler : IRequestHandler<ObterP
         AsoVigente.Marcar(asos);
         asos = asos.OrderBy(a => AsoVigente.Resumo(a), AsoVigente.Comparador).ToList();
         var vigente = asos.Count == 0 ? (AsoResumo?)null : AsoVigente.Resumo(asos[0]);
-        var statusAptidao = AsoVigente.RotuloAptidao(vigente, DateTime.UtcNow.Date);
+        var statusAptidao = AsoVigente.RotuloAptidao(vigente, FusoBrasilia.Hoje());
 
         var entregasEpi = await _db.EntregasEpi
             .Where(x => x.TrabalhadorId == request.Id)

@@ -16,7 +16,7 @@ public static class CalculadoraLiberacaoTerceirizado
         IAppDbContext db, Guid trabalhadorId, Guid funcaoId, CancellationToken ct = default)
     {
         var pendencias = new List<string>();
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
         var funcaoNome = await db.Funcoes
             .Where(f => f.Id == funcaoId)
             .Select(f => f.Nome)

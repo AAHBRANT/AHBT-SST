@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Asos;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
@@ -34,7 +35,7 @@ public class AsoValidoRule : IEligibilityRule
             };
         }
 
-        var situacao = AsoVigente.Classificar(aso, DateTime.UtcNow.Date);
+        var situacao = AsoVigente.Classificar(aso, FusoBrasilia.Hoje());
         var atendido = situacao == SituacaoAso.Liberado;
 
         string? detalhe = situacao switch

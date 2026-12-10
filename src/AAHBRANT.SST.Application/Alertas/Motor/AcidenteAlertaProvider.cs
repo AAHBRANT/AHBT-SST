@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Acidentes;
 using AAHBRANT.SST.Application.Acidentes.Commands;
 using AAHBRANT.SST.Application.Common.Interfaces;
@@ -38,7 +39,7 @@ public class AcidenteAlertaProvider : IAlertaOrigemProvider
 
     public async Task<List<AlertaOrigemItem>> ObterItensAsync(CancellationToken ct = default)
     {
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
 
         var idsObitoExterno = await _db.AcidentesPessoasExternas
             .Where(p => p.Resultado == ResultadoPessoaExterna.Obito)

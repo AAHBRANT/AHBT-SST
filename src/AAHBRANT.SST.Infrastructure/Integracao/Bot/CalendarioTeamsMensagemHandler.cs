@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
@@ -46,13 +47,13 @@ internal static class CalendarioTeamsMensagemHandler
                         // Redelivery/duplicata — trata como atualização para não duplicar o evento.
                         await calendario.AtualizarEventoAsync(
                             mensagem.OrganizadorUsuarioId, registro.GraphEventId, mensagem.Titulo ?? string.Empty,
-                            mensagem.Descricao, mensagem.Data ?? DateTime.UtcNow.Date, ct);
+                            mensagem.Descricao, mensagem.Data ?? FusoBrasilia.Hoje(), ct);
                     }
                     else
                     {
                         registro.GraphEventId = await calendario.CriarEventoAsync(
                             mensagem.OrganizadorUsuarioId, mensagem.Titulo ?? string.Empty, mensagem.Descricao,
-                            mensagem.Data ?? DateTime.UtcNow.Date, ct);
+                            mensagem.Data ?? FusoBrasilia.Hoje(), ct);
                     }
                     registro.Status = StatusCalendarioEvento.Criado;
                     registro.MensagemErro = null;
@@ -64,7 +65,7 @@ internal static class CalendarioTeamsMensagemHandler
 
                     await calendario.AtualizarEventoAsync(
                         mensagem.OrganizadorUsuarioId, registro.GraphEventId, mensagem.Titulo ?? string.Empty,
-                        mensagem.Descricao, mensagem.Data ?? DateTime.UtcNow.Date, ct);
+                        mensagem.Descricao, mensagem.Data ?? FusoBrasilia.Hoje(), ct);
                     registro.MensagemErro = null;
                     break;
 

@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Asos;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.Common.Seguranca;
@@ -68,7 +69,7 @@ public class ResolverTrabalhadorPublicoQueryHandler : IRequestHandler<ResolverTr
                 .Where(a => a.TrabalhadorId == trabalhadorId)
                 .Select(a => new AsoResumo(a.Id, a.TrabalhadorId, a.DataExame, a.DataValidade, a.ResultadoStatus))
                 .ToListAsync(ct));
-            statusAptidao = AsoVigente.RotuloAptidao(vigente, DateTime.UtcNow.Date);
+            statusAptidao = AsoVigente.RotuloAptidao(vigente, FusoBrasilia.Hoje());
         }
 
         var episAtivos = await _db.EntregasEpi

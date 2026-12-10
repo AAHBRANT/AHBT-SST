@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using System.Security.Cryptography;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.Relatorios;

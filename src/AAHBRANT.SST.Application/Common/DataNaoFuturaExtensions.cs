@@ -9,7 +9,7 @@ public static class DataNaoFuturaExtensions
 {
     private static readonly TimeZoneInfo FusoBrasilia = ObterFusoBrasilia();
 
-    public static DateTime HojeBrasilia() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, FusoBrasilia).Date;
+    public static DateTime HojeBrasilia() => Common.FusoBrasilia.Hoje();
 
     public static IRuleBuilderOptions<T, DateTime> NaoFutura<T>(this IRuleBuilder<T, DateTime> regra, string campo) =>
         regra.Must(data => data.Date <= HojeBrasilia())

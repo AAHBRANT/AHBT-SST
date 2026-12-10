@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Assinatura;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.Tests.TestSupport;
@@ -141,7 +142,7 @@ public class AvisoAssinaturaWhatsAppTests
             ana.Id, AAHBRANT.SST.Application.Relatorios.OpcoesDocumento.Ocorrencia));
 
         // Obra em pausa: nada sai e o clique explica o motivo.
-        var hoje = AAHBRANT.SST.Application.Relatorios.FusoBrasilia.Agora().Date;
+        var hoje = AAHBRANT.SST.Application.Common.FusoBrasilia.Agora().Date;
         db.PausasEnvioObra.Add(new PausaEnvioObra { Tipo = TipoRelatorio.DocumentoParaAssinar, ObraId = obra, PausadoDe = hoje, PausadoAte = hoje.AddDays(2) });
         await db.SaveChangesAsync();
         Assert.Contains("pausa", await AvisoAssinaturaWhatsApp.BloqueioAsync(db, obra, AAHBRANT.SST.Application.Relatorios.OpcoesDocumento.Ocorrencia, default));

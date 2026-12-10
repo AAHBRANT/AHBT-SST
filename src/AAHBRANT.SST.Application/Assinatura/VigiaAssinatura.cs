@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Relatorios;
 
 namespace AAHBRANT.SST.Application.Assinatura;

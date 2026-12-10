@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Dds.Queries;
 using AAHBRANT.SST.Application.Relatorios;
 using AAHBRANT.SST.Application.Tests.TestSupport;

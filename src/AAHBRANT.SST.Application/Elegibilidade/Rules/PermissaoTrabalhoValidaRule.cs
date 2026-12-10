@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Domain.Interfaces;
@@ -33,9 +34,10 @@ public class PermissaoTrabalhoValidaRule : IEligibilityRule
             };
         }
 
+        var hoje = FusoBrasilia.Hoje();
         var possuiPtValida = await _db.PermissoesTrabalho
             .Where(p => p.AtividadeId == request.AtividadeId.Value && p.Status == StatusPt.Autorizada)
-            .AnyAsync(p => p.Validade == null || p.Validade.Value.Date >= DateTime.UtcNow.Date, ct);
+            .AnyAsync(p => p.Validade == null || p.Validade.Value.Date >= hoje, ct);
 
         return new EligibilityCheckItem
         {
