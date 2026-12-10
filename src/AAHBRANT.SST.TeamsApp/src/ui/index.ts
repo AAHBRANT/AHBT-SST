@@ -76,3 +76,6 @@ export { WorkflowActions, type WorkflowActionsProps, type AcaoWorkflow } from '.
 
 export * from './graficos';
 export { CalendarioMensal } from './compostos/CalendarioMensal/CalendarioMensal';
+
+// Microanimações (Fase 1, 09/12/2026).
+export * from './efeitos';

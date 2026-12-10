@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using AAHBRANT.SST.Application.Assinatura;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -9,7 +11,7 @@ namespace AAHBRANT.SST.Api.Controllers;
 
 // Webhook da API oficial do WhatsApp (Meta Cloud API), 09/12/2026. A Meta só informa o destino de cada mensagem
 // (enviada, entregue, lida ou falhou, com o código do erro) por aqui; sem ele, um envio aceito que não chega fica
-// sem explicação. Por enquanto só registra no log: nada é gravado no banco.
+// sem explicação. Registra no log e atualiza a trilha de assinatura (RastreioEnvioWhatsApp) dos avisos enviados.
 // GET: verificação do cadastro do webhook (hub.verify_token = WhatsApp:WebhookTokenVerificacao).
 // POST: só aceita corpo assinado pela Meta (X-Hub-Signature-256, HMAC-SHA256 com WhatsApp:AppSecret).
 // Sem as duas configurações a rota fica desligada (404).
@@ -27,11 +29,13 @@ public class WhatsAppWebhookController : ControllerBase
 
     private readonly IConfiguration _configuracao;
     private readonly ILogger<WhatsAppWebhookController> _logger;
+    private readonly IMediator _mediator;
 
-    public WhatsAppWebhookController(IConfiguration configuracao, ILogger<WhatsAppWebhookController> logger)
+    public WhatsAppWebhookController(IConfiguration configuracao, ILogger<WhatsAppWebhookController> logger, IMediator mediator)
     {
         _configuracao = configuracao;
         _logger = logger;
+        _mediator = mediator;
     }
 
     [HttpGet]
@@ -62,7 +66,8 @@ public class WhatsAppWebhookController : ControllerBase
 
         try
         {
-            foreach (var s in LerStatus(corpo))
+            var status = LerStatus(corpo);
+            foreach (var s in status)
             {
                 if (s.Status == "failed")
                     _logger.LogWarning("WhatsApp: mensagem {MensagemId} para {Destino} FALHOU. Erro {Codigo}: {Titulo} {Detalhe}",
@@ -71,10 +76,20 @@ public class WhatsAppWebhookController : ControllerBase
                     _logger.LogInformation("WhatsApp: mensagem {MensagemId} para {Destino} {Status}.",
                         s.MensagemId, s.DestinoMascarado, s.Status);
             }
+            if (status.Count > 0)
+                await _mediator.Send(new AtualizarStatusWhatsAppCommand(status
+                    .Select(s => new StatusWhatsAppRecebido(s.MensagemId, s.Status, s.EmUtc,
+                        s.CodigoErro is null ? s.TituloErro : $"{s.CodigoErro}: {s.TituloErro} {s.DetalheErro}".Trim()))
+                    .ToList()), ct);
         }
         catch (JsonException ex)
         {
             _logger.LogWarning(ex, "WhatsApp: corpo do webhook ilegível.");
+        }
+        catch (Exception ex)
+        {
+            // Nunca devolve erro à Meta (ela reenviaria em loop); o log basta.
+            _logger.LogError(ex, "WhatsApp: falha ao gravar a trilha de assinatura.");
         }
 
         // Sempre 200 depois da assinatura válida: senão a Meta fica reenviando.
@@ -88,7 +103,8 @@ public class WhatsAppWebhookController : ControllerBase
         return Iguais(esperado, cabecalho.ToLowerInvariant());
     }
 
-    public sealed record StatusMensagem(string MensagemId, string Status, string DestinoMascarado, int? CodigoErro, string? TituloErro, string? DetalheErro);
+    public sealed record StatusMensagem(string MensagemId, string Status, string DestinoMascarado, int? CodigoErro, string? TituloErro, string? DetalheErro,
+        DateTime? EmUtc = null);
 
     public static IReadOnlyList<StatusMensagem> LerStatus(byte[] corpo)
     {
@@ -113,12 +129,16 @@ public class WhatsAppWebhookController : ControllerBase
                         detalhe = e.TryGetProperty("error_data", out var d) ? Texto(d, "details") : null;
                     }
                     lista.Add(new StatusMensagem(Texto(s, "id") ?? "?", Texto(s, "status") ?? "?",
-                        Mascarar(Texto(s, "recipient_id")), codigo, titulo, detalhe));
+                        Mascarar(Texto(s, "recipient_id")), codigo, titulo, detalhe, Momento(Texto(s, "timestamp"))));
                 }
             }
         }
         return lista;
     }
+
+    // A Meta manda o horário em segundos Unix, como texto.
+    private static DateTime? Momento(string? unix) =>
+        long.TryParse(unix, out var seg) ? DateTimeOffset.FromUnixTimeSeconds(seg).UtcDateTime : null;
 
     // Só os 4 últimos dígitos no log (LGPD).
     public static string Mascarar(string? numero) =>

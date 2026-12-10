@@ -1,12 +1,14 @@
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Entidades;
+using AAHBRANT.SST.Domain.Enums;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AAHBRANT.SST.Application.EnviosDocumento;
 
-// Contatos fixos da obra (Gestor, Engenheiro, Encarregado, Cliente/Fiscal) que recebem documentos.
+// Contatos fixos da obra (Gestor, Engenheiro de produção, Engenheiro e Técnico de segurança, Encarregado,
+// Cliente/Fiscal) que recebem documentos.
 
 public record ContatoObraDto(
     Guid Id,
@@ -51,6 +53,44 @@ public class ListarContatosObraQueryHandler : IRequestHandler<ListarContatosObra
             .OrderBy(c => c.Papel)
             .ToListAsync(ct);
         return contatos.Select(ContatoObraMapeamento.ParaDto).ToList();
+    }
+}
+
+// Sugestões vindas do perfil de acesso: quem tem perfil vinculado a ESTA obra (vínculo explícito, não
+// global) já aparece no slot do papel correspondente, para o cadastro puxar nome e e-mail. O WhatsApp
+// não existe no cadastro de usuário e continua sendo digitado (com o consentimento da pessoa).
+public record SugestaoContatoObraDto(PapelContatoObra Papel, Guid UsuarioId, string Nome, string Email, string Cargo);
+
+public record ListarSugestoesContatoObraQuery(Guid ObraId) : IRequest<List<SugestaoContatoObraDto>>;
+
+public class ListarSugestoesContatoObraQueryHandler : IRequestHandler<ListarSugestoesContatoObraQuery, List<SugestaoContatoObraDto>>
+{
+    private static readonly Dictionary<TipoPerfilAcesso, (PapelContatoObra Papel, string Cargo)> Mapa = new()
+    {
+        [TipoPerfilAcesso.GestorDeObra] = (PapelContatoObra.Gestor, "Gestor da obra"),
+        [TipoPerfilAcesso.EngenheiroSeguranca] = (PapelContatoObra.EngenheiroSeguranca, "Engenheiro de Segurança do Trabalho"),
+        [TipoPerfilAcesso.TecnicoSeguranca] = (PapelContatoObra.TecnicoSeguranca, "Técnico de Segurança do Trabalho"),
+        [TipoPerfilAcesso.Encarregado] = (PapelContatoObra.Encarregado, "Encarregado"),
+    };
+
+    private readonly IAppDbContext _db;
+
+    public ListarSugestoesContatoObraQueryHandler(IAppDbContext db) => _db = db;
+
+    public async Task<List<SugestaoContatoObraDto>> Handle(ListarSugestoesContatoObraQuery request, CancellationToken ct)
+    {
+        var tipos = Mapa.Keys.Cast<TipoPerfilAcesso?>().ToList();
+        var vinculos = await _db.UsuariosPerfilObra.AsNoTracking()
+            .Where(v => v.ObraId == request.ObraId)
+            .Where(v => tipos.Contains(v.PerfilAcesso!.Tipo))
+            .Where(v => v.Usuario!.Status == StatusUsuario.Ativo)
+            .Select(v => new { v.UsuarioId, v.Usuario!.Nome, v.Usuario.Email, Tipo = v.PerfilAcesso!.Tipo!.Value })
+            .ToListAsync(ct);
+        return vinculos
+            .Select(v => new SugestaoContatoObraDto(Mapa[v.Tipo].Papel, v.UsuarioId, v.Nome, v.Email, Mapa[v.Tipo].Cargo))
+            .DistinctBy(s => (s.Papel, s.UsuarioId))
+            .OrderBy(s => s.Papel).ThenBy(s => s.Nome)
+            .ToList();
     }
 }
 

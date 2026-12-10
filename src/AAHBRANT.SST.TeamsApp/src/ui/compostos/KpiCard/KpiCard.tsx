@@ -7,6 +7,8 @@ import { useTipografia } from '../../tokens/tipografia';
 import { useEstilosEsmeralda } from '../../tokens/esmeralda';
 import { escalonado } from '../../tokens/movimento';
 import { Carregando } from '../../primitivos/Carregando/Carregando';
+import { Minigrafico, calcularTendencia, type MelhorQuando } from '../../efeitos/Minigrafico';
+import '../../efeitos/efeitos.css';
 
 // Verde dos botões do sistema (o mesmo do "Atalhos"): usado no contorno ao passar o mouse.
 const VERDE = 'var(--sst-botao-marca)';
@@ -73,13 +75,18 @@ export interface KpiCardProps {
   destaque?: boolean;
   /** Conteúdo extra abaixo do valor (ex.: barra de proporção do destaque). */
   extra?: ReactNode;
+  /**
+   * Tendência dos últimos dias (Início, 10/12/2026): no lugar do ícone, minigráfico + etiqueta
+   * "▲ 12% vs. semana anterior" verde quando a mudança é boa e vermelha quando é ruim.
+   */
+  tendencia?: { serie: number[]; rotulos?: string[]; melhorQuando: MelhorQuando; sufixo?: string };
 }
 
 // Cartão de indicador (spec §3): valor grande + rótulo à esquerda, ícone em círculo lavado à direita,
 // pílulas de variação. Promove components/dashboard/KpiCard.tsx trocando `cor: string` por `tom` —
 // é o que elimina os 41 hex soltos dos painéis. Entrada escalonada pelo `indice`. Deltas de
 // vencimento podem pulsar (`pulsar`): vencido rápido, a vencer leve — pedido do usuário, 07/09.
-export function KpiCard({ rotulo, valor, tom, icone, deltas, indice = 0, carregando, onClick, ariaLabel, destaque, extra }: KpiCardProps) {
+export function KpiCard({ rotulo, valor, tom, icone, deltas, indice = 0, carregando, onClick, ariaLabel, destaque, extra, tendencia }: KpiCardProps) {
   const e = useStyles(); const esm = useEstilosEsmeralda(); const tipo = useTipografia(); const tons = useTons(); const pulsos = usePulsos();
   if (carregando) return <Carregando variante="kpi" linhas={1} />;
   const Elemento = onClick ? motion.button : motion.div;
@@ -106,7 +113,28 @@ export function KpiCard({ rotulo, valor, tom, icone, deltas, indice = 0, carrega
           })}</div>
         )}
       </div>
-      {icone && <div className={mergeClasses(e.icone, tons[tom], destaque && e.iconeDestaque)}>{icone}</div>}
+      {tendencia && !destaque ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, flex: '0 1 46%', minWidth: 110 }}>
+          {(() => {
+            const t = calcularTendencia(tendencia.serie, tendencia.melhorQuando);
+            return (
+              <span className="sst-tendencia" data-tipo={t.tipo} title="Últimos 7 dias comparados aos 7 anteriores">
+                <span className="sst-tendencia__seta">{t.seta}</span>
+                {t.percentual === 0 ? 'estável' : `${Math.abs(t.percentual)}%`} <small>vs. semana ant.</small>
+              </span>
+            );
+          })()}
+          <Minigrafico
+            serie={tendencia.serie}
+            rotulos={tendencia.rotulos}
+            sufixo={tendencia.sufixo}
+            tipo={calcularTendencia(tendencia.serie, tendencia.melhorQuando).tipo}
+            atraso={indice * 0.06}
+          />
+        </div>
+      ) : (
+        icone && <div className={mergeClasses(e.icone, tons[tom], destaque && e.iconeDestaque)}>{icone}</div>
+      )}
     </Elemento>
   );
 }

@@ -3763,9 +3763,54 @@ public static class NovidadesSeeder
                     "O administrador tem o botão Revisar registro enquanto a ocorrência não estiver assinada. O motivo é obrigatório e o histórico mostra o texto antes e depois. Depois de assinada, a ocorrência não pode mais ser alterada."),
             }),
         new(
-            Versao: "5.223.0",
-            Titulo: "Relato da ocorrência em destaque",
+            Versao: "5.222.0",
+            Titulo: "Ações do plano mais organizadas",
             DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Ações do plano com resumo e filtro",
+                    "A tabela de ações era apertada, com botões espalhados e textos cortados.",
+                    "Agora o plano mostra no topo quantas ações há, quantas foram concluídas, quantas estão fora do prazo e o andamento em %. Dá para filtrar por em andamento ou concluídas. Ação de DDS e a reunião de análise concluem sozinhas; as demais se comprovam pela inspeção."),
+            }),
+        new(
+            Versao: "5.223.0",
+            Titulo: "Contatos de segurança e trilha de assinatura",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Novos contatos na obra",
+                    "A aba Contatos e envios não tinha lugar para o Técnico nem para o Engenheiro de segurança, e o Engenheiro não dizia se era de produção ou de segurança.",
+                    "A aba agora tem Engenheiro de produção, Engenheiro de segurança e Técnico de segurança. Quem tem perfil de acesso vinculado à obra já aparece sugerido, com nome e e-mail preenchidos; basta informar o WhatsApp e a autorização. O WhatsApp deixou de aparecer como em breve."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Trilha de assinatura",
+                    "Não dava para saber se o aviso de assinatura no WhatsApp tinha chegado, se a pessoa leu ou se abriu o link.",
+                    "Na inspeção, o botão Trilha de assinatura mostra para cada pessoa avisada: enviado, entregue, lido, abriu o link e assinou, com data e hora. Quem ainda não assinou pode receber o aviso de novo pelo botão Reenviar aviso. O aviso de assinatura passa a ir para o Técnico e o Engenheiro de segurança da obra."),
+            }),
+        new(
+            Versao: "5.224.0",
+            Titulo: "Sistema com mais vida: animações e tendências",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Tendência nos cards do Início",
+                    "Os cards do Início mostravam só o número de hoje, com um ícone decorativo no canto.",
+                    "Obras, Funcionários, EPIs entregues e DDS agora mostram um minigráfico dos últimos 14 dias e se a semana subiu ou desceu, em verde quando a mudança é boa e em vermelho quando é ruim. Passe o mouse no gráfico para ver cada dia."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Relato por voz e leitura com IA",
+                    "Enquanto o microfone gravava ou a IA lia um documento, só aparecia um ponto piscando ou um ícone girando.",
+                    "O microfone ganhou um brilho que acompanha a sua voz, e a leitura com IA (EAP, PGR, PCMSO, ocorrências e Suporte IA) mostra o documento sendo lido. A EAP agora pode ser arrastada para a tela."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Botões com animação",
+                    "Os botões não davam retorno do que estava acontecendo.",
+                    "Baixar PDF enche de verde com a porcentagem; o envio da ocorrência é feito arrastando o botão; a lixeira abre a tampa e a linha excluída se desfaz; aprovar o PGR solta confete; a assinatura confirmada desenha o rabisco; o sininho balança com aviso novo; a digital e o rosto mostram a leitura acontecendo."),
+            }),
+        new(
+            Versao: "5.225.0",
+            Titulo: "Relato da ocorrência em destaque",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]
             {
                 new NovidadeSeedItem(CategoriaNovidade.Melhoria,

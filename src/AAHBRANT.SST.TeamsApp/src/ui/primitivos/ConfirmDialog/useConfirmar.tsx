@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, makeStyles } from '@fluentui/react-components';
 import { designTokens, tokensUi } from '../../tokens/tokens';
+import { consumirAlvoExclusao, reduzirMovimento, vibrar } from '../../efeitos/comum';
+import { virarPo } from '../../efeitos/BotaoLixeira';
 
 const useStyles = makeStyles({
   // Destrutivo é ação, não estado — única exceção declarada à regra "status nunca sólido" (spec §3).
@@ -32,7 +34,15 @@ export function useConfirmar() {
     return new Promise<boolean>((resolve) => { resolverRef.current = resolve; });
   }, []);
 
-  function responder(v: boolean) { setAberto(false); resolverRef.current?.(v); resolverRef.current = null; }
+  function responder(v: boolean) {
+    // Exclusão confirmada: a linha que pediu a exclusão vira pó e o celular vibra (Microanimações, 10/12/2026).
+    const alvo = consumirAlvoExclusao();
+    if (v && (opcoes.tom ?? 'destrutivo') === 'destrutivo') {
+      vibrar([20, 40, 30]);
+      if (alvo && !reduzirMovimento()) void virarPo(alvo);
+    }
+    setAberto(false); resolverRef.current?.(v); resolverRef.current = null;
+  }
 
   const destrutivo = (opcoes.tom ?? 'destrutivo') === 'destrutivo';
   const dialogElement = (

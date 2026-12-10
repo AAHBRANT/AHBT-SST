@@ -21,7 +21,7 @@ public class WhatsAppWebhookTests
             [WhatsAppWebhookController.ConfiguracaoTokenVerificacao] = token,
             [WhatsAppWebhookController.ConfiguracaoAppSecret] = segredo,
         }).Build();
-        return new WhatsAppWebhookController(config, NullLogger<WhatsAppWebhookController>.Instance)
+        return new WhatsAppWebhookController(config, NullLogger<WhatsAppWebhookController>.Instance, new MediadorNulo())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -77,5 +77,20 @@ public class WhatsAppWebhookTests
         Assert.Equal(131042, s.CodigoErro);
         Assert.Equal("****4606", s.DestinoMascarado);
         Assert.Equal("Pagamento", s.DetalheErro);
+    }
+
+    // Só registra o que o webhook mandaria para a trilha de assinatura.
+    private sealed class MediadorNulo : MediatR.IMediator
+    {
+        public List<object> Enviados { get; } = new();
+        public Task<TResponse> Send<TResponse>(MediatR.IRequest<TResponse> request, CancellationToken ct = default)
+        { Enviados.Add(request); return Task.FromResult(default(TResponse)!); }
+        public Task Send<TRequest>(TRequest request, CancellationToken ct = default) where TRequest : MediatR.IRequest
+        { Enviados.Add(request!); return Task.CompletedTask; }
+        public Task<object?> Send(object request, CancellationToken ct = default) { Enviados.Add(request); return Task.FromResult<object?>(null); }
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(MediatR.IStreamRequest<TResponse> request, CancellationToken ct = default) => throw new NotSupportedException();
+        public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task Publish(object notification, CancellationToken ct = default) => Task.CompletedTask;
+        public Task Publish<TNotification>(TNotification notification, CancellationToken ct = default) where TNotification : MediatR.INotification => Task.CompletedTask;
     }
 }

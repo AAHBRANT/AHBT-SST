@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { escolherObraInicial, useObraLembrada } from '../../hooks/useObraLembrada';
 import {
+  BotaoBaixarPdf,
   Button,
   Card,
   DataTable,
@@ -147,7 +148,7 @@ export function EscopoPcmsoTab() {
               <Button onClick={() => visualizar({ titulo: 'Escopo para o PCMSO', nomeArquivo, obter: () => api.escopoPcmso.pdf(obraId) })}>
                 Visualizar PDF
               </Button>
-              <Button onClick={baixar}>Baixar PDF</Button>
+              <BotaoBaixarPdf aoBaixar={baixar} />
               <BotaoRascunhoPcmso obraId={obraId} />
               <Button appearance="primary" onClick={() => setDialogoEnvio(true)}>
                 Enviar ao médico por e-mail

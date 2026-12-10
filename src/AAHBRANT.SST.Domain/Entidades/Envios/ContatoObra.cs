@@ -10,7 +10,10 @@ public enum PapelContatoObra
     Gestor = 1,
     Engenheiro = 2,
     Encarregado = 3,
-    ClienteFiscal = 4
+    ClienteFiscal = 4,
+    // 09/12/2026: separados do "Engenheiro" (que passa a ser o de produção) para diferenciar.
+    EngenheiroSeguranca = 5,
+    TecnicoSeguranca = 6
 }
 
 public enum CanalPreferidoContato

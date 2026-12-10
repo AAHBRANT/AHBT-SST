@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { registrarCliqueWhatsApp } from './lib/cliqueWhatsApp';
 import { FluentProvider } from '@fluentui/react-components';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ganchosEstiloBotao } from './ui/primitivos/Botao/estiloBotao';
@@ -102,6 +103,8 @@ function RedirecionarParaPilar({ pilar, secao }: { pilar: string; secao: string 
 }
 
 // HashRouter evita depender de configuração de rota no servidor durante o sideload no Teams.
+registrarCliqueWhatsApp();
+
 function App() {
   return (
     // Cache de leituras compartilhado entre telas — ver lib/consultas.ts.

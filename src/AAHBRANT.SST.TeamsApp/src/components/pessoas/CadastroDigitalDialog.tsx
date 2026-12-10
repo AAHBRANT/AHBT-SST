@@ -7,7 +7,7 @@ import {
   DialogSurface,
   DialogTitle,
 } from '@fluentui/react-components';
-import { Button, Checkbox, Text, FeedbackInline } from '@ui';
+import { Button, Checkbox, Text, FeedbackInline, LeituraDigital } from '@ui';
 import { BotaoBiometriaDigital } from '../assinatura/BotaoBiometriaDigital';
 import { api, DedoBiometria } from '../../lib/api';
 import { capturarDigitalParaCadastro, estaAgenteLocalDisponivel, sincronizarTemplatesLocal } from '../../lib/agenteBiometricoLocal';
@@ -216,7 +216,7 @@ export function CadastroDigitalDialog({
                 Continuar
               </Button>
             )}
-            {capturando && etapaCaptura && <FeedbackInline tom="info">{etapaCaptura}</FeedbackInline>}
+            {capturando && etapaCaptura && <LeituraDigital texto={etapaCaptura} />}
             {consentimentosSalvos && !cadastrada && (
               <BotaoBiometriaDigital onClick={capturarDigital} disabled={!agenteDisponivel || capturando}>
                 Capturar digital

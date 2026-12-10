@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AssinaturaDesenhada } from '@ui';
 
 const DURACAO_MS = 2500;
 
@@ -36,6 +37,8 @@ export function AssinaturaConfirmadaTelaCheia({ nome }: { nome: string | null })
       </div>
       <div className="assinatura-ok__texto">
         <div className="assinatura-ok__nome">{visivel.nome}</div>
+        {/* Rabisco de assinatura desenhado como caneta (Microanimações, 10/12/2026). */}
+        <div className="assinatura-ok__rabisco"><AssinaturaDesenhada largura={200} /></div>
         <div className="assinatura-ok__sub">Assinatura registrada · {visivel.hora}</div>
       </div>
     </div>,
@@ -48,6 +51,7 @@ const CSS = `
   align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;cursor:pointer;
   font-family:'Segoe UI','Segoe UI Web (West European)',-apple-system,BlinkMacSystemFont,Roboto,'Helvetica Neue',sans-serif;
   animation:assinaturaOkFundo 2.5s ease-in-out both}
+.assinatura-ok__rabisco{display:flex;justify-content:center;margin:2px 0 -4px}.assinatura-ok__rabisco path{stroke:#fff!important;opacity:.9}
 .assinatura-ok__icone{position:relative;width:150px;height:150px}
 .assinatura-ok__anel{position:absolute;inset:0;border-radius:50%;border:4px solid #fff;animation:assinaturaOkAnel 1.2s ease-out .35s both}
 .assinatura-ok__disco{position:absolute;inset:0;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;

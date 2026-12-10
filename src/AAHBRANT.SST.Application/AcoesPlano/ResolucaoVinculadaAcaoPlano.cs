@@ -84,6 +84,11 @@ public static class ResolucaoVinculadaAcaoPlano
                             $"{feitos} de {envolvidos.Count} envolvido(s) treinado(s)");
                     break;
                 }
+                case TipoResolucaoAcaoPlano.Inspecao when acao.ResolucaoTipoInspecao is null:
+                    // Inspeção sem tipo definido: só conclui quando a inspeção é vinculada na linha da ação.
+                    avaliacao = new Avaliacao(false, "Ao vincular a inspeção finalizada e assinada na linha da ação",
+                        "Aguardando vínculo da inspeção", null);
+                    break;
                 case TipoResolucaoAcaoPlano.Inspecao:
                 {
                     var tipo = acao.ResolucaoTipoInspecao == TipoInspecao.Tema

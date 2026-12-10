@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  Button, Card, Carregando, Checkbox, FeedbackInline, Field, Input, PageHeader, Select, StatusChip, Text, Textarea, designTokens,
+  BotaoBaixarPdf, BotaoFeixe, Button, Card, Carregando, Checkbox, FeedbackInline, Field, Input, PageHeader, Select, StatusChip, Text, Textarea, designTokens,
 } from '@ui';
+import { EnvioPdfComIa } from '../../components/leitura-ia/EnvioPdfComIa';
+import { soltarConfete } from '@ui';
 import {
   api, ErroApi, type AcaoPlanoGerada, type AtividadeGerada, type CatalogoEpi, type CategoriaMedida, type EstruturaGeracaoPgr, type GeracaoPgrEap,
   type GheGerado, type ItemEapGerado, type Obra, type ResumoPorFuncaoGeracaoPgr, type RiscoGerado,
@@ -137,16 +139,23 @@ function Passo1Envio() {
           <Field label="Data de elaboração" required><Input type="date" value={dataElaboracao} onChange={(_, d) => setDataElaboracao(d.value)} /></Field>
           <Field label="Próxima revisão" hint="Sempre 1 ano após a elaboração"><Input type="date" value={proximaRevisao} disabled /></Field>
         </div>
-        <div style={{ marginTop: 16, border: '2px dashed var(--colorNeutralStroke1)', borderRadius: 8, padding: 20, textAlign: 'center' }}>
-          <Text weight="semibold" style={{ display: 'block' }}>Arquivo da EAP</Text>
-          <Text size={200} style={{ display: 'block', marginBottom: 8 }}>
-            Excel (.xlsx), XML do MS Project (no Project: Arquivo › Salvar como › XML) ou PDF · até 20 MB
-          </Text>
-          <input type="file" accept=".xlsx,.xlsm,.xml,.pdf,.csv" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+        <div style={{ marginTop: 16 }}>
+          <EnvioPdfComIa
+            arquivo={arquivo}
+            lendo={lendo}
+            lido={false}
+            aoEscolher={setArquivo}
+            aoRemover={() => setArquivo(null)}
+            aceitar=".xlsx,.xlsm,.xml,.pdf,.csv"
+            rotulo="Arquivo da EAP"
+            dicaSemArquivo="Arraste ou clique · Excel (.xlsx), XML do MS Project (Arquivo › Salvar como › XML), CSV ou PDF · até 20 MB"
+            detalheComArquivo="Pronto para a IA ler. Clique para trocar o arquivo."
+            textoLendo="Lendo a EAP com IA…"
+          />
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
           <Button onClick={() => navigate('/gestao-sst?secao=pgr')}>Cancelar</Button>
-          <Button appearance="primary" disabled={lendo} onClick={() => void ler()}>{lendo ? 'Lendo a EAP com IA…' : 'Ler EAP com IA'}</Button>
+          <BotaoFeixe disabled={lendo} onClick={() => void ler()}>{lendo ? 'Lendo a EAP com IA…' : '✦ Ler EAP com IA'}</BotaoFeixe>
         </div>
       </Card>
     </div>
@@ -410,9 +419,10 @@ function Assistente({ id }: { id: string }) {
           baixarMinuta={previsualizar}
           aprovar={() => void executar('Assinando e aprovando o PGR…', async () => {
             const { pgrId } = await api.geracoesPgrEap.aprovar(id);
+            soltarConfete();
             navigate(`/prevencao/pgr/${pgrId}`);
           })}
-          baixarPdf={() => void executar('Gerando o PDF…', async () => {
+          baixarPdf={() => executar('Gerando o PDF…', async () => {
             const blob = await api.geracoesPgrEap.baixarPdf(id);
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -928,7 +938,7 @@ function Aprovacao({ g, ocupado, devolver, aprovar, baixarPdf, baixarMinuta }: {
   ocupado: boolean;
   devolver: (motivo: string) => void;
   aprovar: () => void;
-  baixarPdf: () => void;
+  baixarPdf: () => Promise<unknown>;
   baixarMinuta: () => void;
 }) {
   const comp = g.estrutura.complementares;
@@ -947,9 +957,11 @@ function Aprovacao({ g, ocupado, devolver, aprovar, baixarPdf, baixarMinuta }: {
             PDF do PGR com identificação, GHE, funções, inventário de riscos, medidas aceitas, plano de ação, cronograma de treinamentos e registro da aprovação.
           </Text>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Button appearance="primary" disabled={ocupado} onClick={baixarPdf}>
-              {comp?.tecnico && !comp.tecnico.aMao ? 'Baixar PDF assinado' : 'Baixar PDF do PGR'}
-            </Button>
+            <BotaoBaixarPdf
+              disabled={ocupado}
+              rotulo={comp?.tecnico && !comp.tecnico.aMao ? 'Baixar PDF assinado' : 'Baixar PDF do PGR'}
+              aoBaixar={async () => { await baixarPdf(); }}
+            />
             {g.pgrId && <Button onClick={() => navigate(`/prevencao/pgr/${g.pgrId}`)}>Abrir o PGR</Button>}
           </div>
         </Card>

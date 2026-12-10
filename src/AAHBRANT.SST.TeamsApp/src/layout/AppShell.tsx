@@ -1252,7 +1252,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className={estilos.sinoAlertas}>
             <Button
               appearance="subtle"
-              icon={<Alert24Regular />}
+              // Balança uma vez quando o número de alertas muda (chegou aviso novo) — Microanimações, 10/12/2026.
+              icon={<span key={alertasAbertos ?? 0} className={alertasAbertos ? 'sst-sino-balanca' : undefined} style={{ display: 'inline-flex' }}><Alert24Regular /></span>}
               aria-label="Alertas"
               title="Alertas"
               onClick={() => navigate('/alertas')}

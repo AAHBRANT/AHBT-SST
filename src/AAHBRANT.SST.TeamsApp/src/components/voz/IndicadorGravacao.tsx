@@ -1,65 +1,23 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { HaloVoz, OndasVoz } from '@ui';
 import { formatarTempoGravacao } from './useGravacaoVoz';
 
-const useStyles = makeStyles({
-  raiz: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    width: '100%',
-    boxSizing: 'border-box',
-    padding: '8px 10px',
-    borderRadius: '4px',
-    background: tokens.colorNeutralBackground1,
-    color: tokens.colorNeutralForeground1,
-    fontSize: '13px',
-  },
-  ponto: {
-    width: '10px',
-    height: '10px',
-    borderRadius: '50%',
-    flexShrink: 0,
-    background: tokens.colorPaletteRedBackground3,
-    animationName: { '50%': { opacity: 0.3 } },
-    animationDuration: '1.2s',
-    animationIterationCount: 'infinite',
-    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
-  },
-  tempo: {
-    fontVariantNumeric: 'tabular-nums',
-    fontWeight: 700,
-  },
-  barras: {
-    display: 'flex',
-    gap: '2px',
-    alignItems: 'center',
-    height: '16px',
-    flex: 1,
-    minWidth: 0,
-    overflow: 'hidden',
-  },
-  barra: {
-    width: '3px',
-    minHeight: '3px',
-    borderRadius: '2px',
-    background: tokens.colorPaletteRedBackground3,
-    opacity: 0.7,
-  },
-});
-
-// "Gravando 00:23 ▮▮▮" — retorno visual de que o microfone está captando (Suporte IA e Ocorrências).
+// "Gravando 00:23" com o halo de voz do Comunicados (microfone com brilho e barrinhas em volta) e
+// ondas no estilo Siri reagindo à fala (Microanimações v4, 09/12/2026). Usado em todo "Relatar por
+// voz": Ocorrências, Suporte IA e SST IA.
 export function IndicadorGravacao({ segundos, niveis }: { segundos: number; niveis: number[] }) {
-  const estilos = useStyles();
   return (
-    <div className={estilos.raiz} role="status">
-      <span className={estilos.ponto} />
-      <span>Gravando</span>
-      <span className={estilos.tempo}>{formatarTempoGravacao(segundos)}</span>
-      <span className={estilos.barras} aria-hidden="true">
-        {niveis.map((nivel, i) => (
-          <i key={i} className={estilos.barra} style={{ height: `${Math.round(3 + nivel * 13)}px` }} />
-        ))}
+    <div className="sst-gravando" role="status">
+      <HaloVoz ativo niveis={niveis} tamanho={34}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+        </svg>
+      </HaloVoz>
+      <span className="sst-gravando__info">
+        <b>{formatarTempoGravacao(segundos)}</b>
+        <span>Ouvindo…</span>
       </span>
+      <OndasVoz niveis={niveis} altura={44} />
     </div>
   );
 }
