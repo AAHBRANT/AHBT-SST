@@ -25,6 +25,9 @@ public class ObterUsuarioPorIdQueryHandler : IRequestHandler<ObterUsuarioPorIdQu
                 Status = u.Status,
                 UltimoLoginUtc = u.UltimoLoginUtc,
                 TrabalhadorId = u.TrabalhadorId,
+                WhatsApp = u.WhatsApp,
+                ConsentimentoWhatsAppEm = u.ConsentimentoWhatsAppEm,
+                ConsentimentoWhatsAppRegistradoPor = u.ConsentimentoWhatsAppRegistradoPor,
                 PerfisPorObra = u.PerfisPorObra.Select(pp => new UsuarioPerfilObraDto
                 {
                     Id = pp.Id,

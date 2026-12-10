@@ -75,7 +75,7 @@ public class RegistrarCliqueWhatsAppCommandHandler : IRequestHandler<RegistrarCl
 public record EtapaTrilhaDto(DateTime EnviadoEm, DateTime? EntregueEm, DateTime? LidoEm, DateTime? FalhouEm, string? Erro,
     DateTime? AbriuLinkEm, DateTime? AssinouEm);
 
-public record DestinatarioTrilhaDto(Guid RastreioId, Guid? ContatoObraId, string Nome, string? Papel, string TelefoneFinal,
+public record DestinatarioTrilhaDto(Guid RastreioId, Guid? UsuarioId, string Nome, string? Papel, string TelefoneFinal,
     EtapaTrilhaDto Etapas, string Situacao);
 
 public record AssinaturaTrilhaDto(string Nome, DateTime AssinadoEm);
@@ -128,7 +128,7 @@ public class ObterTrilhaAssinaturaQueryHandler : IRequestHandler<ObterTrilhaAssi
             if (r.DestinatarioEmail is not null && trabalhadorPorEmail.TryGetValue(r.DestinatarioEmail.ToLower(), out var tid))
                 assinou = assinaturas.Where(a => a.TrabalhadorId == tid).Select(a => (DateTime?)a.Em).Min();
             var etapas = new EtapaTrilhaDto(r.EnviadoEm, r.EntregueEm, r.LidoEm, r.FalhouEm, r.Erro, r.AbriuLinkEm, assinou);
-            return new DestinatarioTrilhaDto(r.Id, r.ContatoObraId, r.DestinatarioNome, r.DestinatarioPapel, r.TelefoneFinal,
+            return new DestinatarioTrilhaDto(r.Id, r.UsuarioId, r.DestinatarioNome, r.DestinatarioPapel, r.TelefoneFinal,
                 etapas, Situacao(etapas, finalizado));
         }).ToList();
 
@@ -168,14 +168,14 @@ public class ReenviarAvisoAssinaturaCommandHandler : IRequestHandler<ReenviarAvi
     {
         var r = await _db.RastreiosEnvioWhatsApp.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.RastreioId, ct)
             ?? throw new KeyNotFoundException("Envio não encontrado.");
-        if (r.ObraId is null || r.ContatoObraId is null)
-            throw new InvalidOperationException("Este envio não tem contato da obra para reenviar.");
+        if (r.ObraId is null || r.UsuarioId is null)
+            throw new InvalidOperationException("Este envio não tem usuário para reenviar.");
         if (!_whatsapp.Configurado)
             throw new InvalidOperationException("O WhatsApp não está configurado neste ambiente.");
         var n = await AvisoAssinaturaWhatsApp.AvisarAsync(_db, _whatsapp, _logger, r.ObraId.Value, r.EntidadeTipo, r.EntidadeId,
-            r.Documento, r.CaminhoBotao, ct, r.ContatoObraId);
+            r.Documento, r.CaminhoBotao, ct, r.UsuarioId);
         if (n == 0)
-            throw new InvalidOperationException("Não foi possível reenviar: confira se o contato ainda tem WhatsApp, autorização e papel de Técnico ou Engenheiro de segurança.");
+            throw new InvalidOperationException("Não foi possível reenviar: confira se a pessoa ainda tem WhatsApp e autorização no perfil e função de Técnico ou Engenheiro de segurança.");
         return n;
     }
 }

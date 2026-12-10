@@ -9,7 +9,7 @@ import {
   type EnvioDocumento,
   type EnvioOcorrenciaPainel,
 } from '../../lib/api';
-import { formatarWhatsApp } from '../obras/ContatosObraTab';
+import { formatarWhatsApp } from '../../lib/formatarWhatsApp';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
 import {
   ArrastarParaEnviar,
@@ -121,7 +121,7 @@ export function BotaoEnviarOcorrencia({
       setPainel(p);
       setSelecionados(p.contatos.map((c) => c.id));
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Falha ao carregar os contatos da obra.');
+      setErro(e instanceof Error ? e.message : 'Falha ao carregar a equipe da obra.');
     } finally {
       setCarregando(false);
     }
@@ -155,11 +155,11 @@ export function BotaoEnviarOcorrencia({
 
   return (
     <>
-      {concluida ? botao : <Tooltip content="Conclua a ocorrência para enviá-la aos contatos da obra." relationship="description">{botao}</Tooltip>}
+      {concluida ? botao : <Tooltip content="Conclua a ocorrência para enviá-la à equipe da obra." relationship="description">{botao}</Tooltip>}
       <Dialog open={aberto} onOpenChange={(_, d) => !d.open && setAberto(false)}>
         <DialogSurface style={{ maxWidth: 680 }}>
           <DialogBody>
-            <DialogTitle>Enviar ocorrência aos contatos da obra</DialogTitle>
+            <DialogTitle>Enviar ocorrência à equipe da obra</DialogTitle>
             <DialogContent>
               {carregando || !painel ? (
                 erro ? <FeedbackInline tom="erro">{erro}</FeedbackInline> : <Spinner label="Carregando…" />
@@ -196,8 +196,8 @@ export function BotaoEnviarOcorrencia({
                     </Text>
                     {painel.contatos.length === 0 ? (
                       <FeedbackInline tom="aviso">
-                        Nenhum contato desta obra recebe ocorrências. Cadastre em Administração › Obras › Editar › Contatos e
-                        envios.
+                        Ninguém da equipe desta obra tem acesso a ela. Vincule o técnico ou o engenheiro à obra em Administração › Controle
+                        de acesso.
                       </FeedbackInline>
                     ) : (
                       painel.contatos.map((c) => {

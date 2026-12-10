@@ -37,6 +37,7 @@ public class EnvioDocumento : AuditableEntity
 
     public Guid? ContatoObraId { get; set; }
     public ContatoObra? ContatoObra { get; set; }
+    public Guid? UsuarioDestinoId { get; set; }
     public PapelContatoObra? Papel { get; set; }
     public string DestinatarioNome { get; set; } = string.Empty;
     // E-mail ou telefone E.164, conforme o canal.

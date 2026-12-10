@@ -16,34 +16,6 @@ public class EnviosDocumentoController : ControllerBase
 
     public EnviosDocumentoController(IMediator mediator) => _mediator = mediator;
 
-    [Authorize(Policy = "organizacional:ver")]
-    [HttpGet("api/obras/{obraId:guid}/contatos")]
-    public async Task<IActionResult> ListarContatos(Guid obraId, CancellationToken ct)
-        => Ok(await _mediator.Send(new ListarContatosObraQuery(obraId), ct));
-
-    [Authorize(Policy = "organizacional:ver")]
-    [HttpGet("api/obras/{obraId:guid}/contatos/sugestoes")]
-    public async Task<IActionResult> ListarSugestoesContatos(Guid obraId, CancellationToken ct)
-        => Ok(await _mediator.Send(new ListarSugestoesContatoObraQuery(obraId), ct));
-
-    [Authorize(Policy = "organizacional:editar")]
-    [HttpPost("api/obras/{obraId:guid}/contatos")]
-    public async Task<IActionResult> CriarContato(Guid obraId, SalvarContatoObraRequestBody body, CancellationToken ct)
-        => Ok(await _mediator.Send(body.ParaComando(obraId, null, NomeUsuario()), ct));
-
-    [Authorize(Policy = "organizacional:editar")]
-    [HttpPut("api/obras/{obraId:guid}/contatos/{contatoId:guid}")]
-    public async Task<IActionResult> AtualizarContato(Guid obraId, Guid contatoId, SalvarContatoObraRequestBody body, CancellationToken ct)
-        => Ok(await _mediator.Send(body.ParaComando(obraId, contatoId, NomeUsuario()), ct));
-
-    [Authorize(Policy = "organizacional:editar")]
-    [HttpDelete("api/obras/{obraId:guid}/contatos/{contatoId:guid}")]
-    public async Task<IActionResult> RemoverContato(Guid obraId, Guid contatoId, CancellationToken ct)
-    {
-        await _mediator.Send(new RemoverContatoObraCommand(obraId, contatoId), ct);
-        return NoContent();
-    }
-
     [Authorize(Policy = "acidente:ver")]
     [HttpGet("api/acidentes/{id:guid}/envios")]
     public async Task<IActionResult> ObterEnvioOcorrencia(Guid id, CancellationToken ct)
@@ -63,24 +35,3 @@ public class EnviosDocumentoController : ControllerBase
 }
 
 public record EnviarOcorrenciaRequestBody(List<Guid>? ContatoIds, string? Mensagem);
-
-public record SalvarContatoObraRequestBody(
-    PapelContatoObra Papel,
-    string Nome,
-    string? Cargo,
-    string? WhatsApp,
-    string? Email,
-    bool RecebeOcorrencias,
-    bool RecebeRelatorios,
-    bool RecebeDds,
-    bool RecebeInspecoes,
-    CanalPreferidoContato CanalPreferido,
-    string? SubstitutoNome,
-    string? SubstitutoWhatsApp,
-    string? SubstitutoEmail,
-    bool ConsentimentoWhatsApp)
-{
-    public SalvarContatoObraCommand ParaComando(Guid obraId, Guid? id, string? registradoPor) => new(
-        obraId, id, Papel, Nome ?? string.Empty, Cargo, WhatsApp, Email, RecebeOcorrencias, RecebeRelatorios, RecebeDds, RecebeInspecoes,
-        CanalPreferido, SubstitutoNome, SubstitutoWhatsApp, SubstitutoEmail, ConsentimentoWhatsApp, registradoPor);
-}

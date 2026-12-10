@@ -11,6 +11,9 @@ public class UsuarioDto
     public StatusUsuario Status { get; set; }
     public DateTime? UltimoLoginUtc { get; set; }
     public Guid? TrabalhadorId { get; set; }
+    public string? WhatsApp { get; set; }
+    public DateTime? ConsentimentoWhatsAppEm { get; set; }
+    public string? ConsentimentoWhatsAppRegistradoPor { get; set; }
     public List<UsuarioPerfilObraDto> PerfisPorObra { get; set; } = new();
 }
 

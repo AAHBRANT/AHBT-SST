@@ -3851,6 +3851,21 @@ public static class NovidadesSeeder
                     "Para o engenheiro ou o técnico de segurança assinar a ocorrência, era preciso avisá-lo por fora do sistema.",
                     "A faixa de assinatura da ocorrência ganhou o botão verde Enviar para assinatura no WhatsApp. Você escolhe o técnico ou o engenheiro de segurança cadastrado em Contatos da obra e ele recebe o aviso oficial da AAHBRANT com o botão Assinar documento, que abre a ocorrência. O envio aparece no Histórico de envios."),
             }),
+        new(
+            Versao: "5.229.0",
+            Titulo: "WhatsApp no perfil do usuário e canal principal",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "WhatsApp fica no perfil de cada usuário",
+                    "O número do técnico e do engenheiro era cadastrado de novo numa aba de contatos da obra, repetindo nome e e-mail que já estavam no perfil.",
+                    "Em Administração › Acesso & Auditoria, ao editar um usuário, há o campo WhatsApp e a autorização LGPD. A aba Contatos da obra saiu. Recebem só usuários do sistema (administrativo, técnico e engenheiro), nunca funcionário de campo."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "WhatsApp é o canal principal",
+                    "Os relatórios saíam primeiro no Telegram e só a lista de presença ia ao WhatsApp.",
+                    "Lista de presença, boletim semanal e ocorrência vão primeiro ao WhatsApp dos destinatários com número e autorização no perfil, depois sininho e Telegram. Pedido de assinatura e envio de ocorrência também usam o WhatsApp do perfil."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

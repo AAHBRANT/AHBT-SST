@@ -58,6 +58,8 @@ public class UsuarioConfiguracao : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.AzureAdObjectId).HasMaxLength(36);
         builder.Property(u => u.Email).IsRequired().HasMaxLength(200);
         builder.Property(u => u.Nome).IsRequired().HasMaxLength(200);
+        builder.Property(u => u.WhatsApp).HasMaxLength(20);
+        builder.Property(u => u.ConsentimentoWhatsAppRegistradoPor).HasMaxLength(200);
         // SQL Server trata cada NULL como distinto num índice único — múltiplos usuários
         // pré-cadastrados (sem primeiro login ainda) podem conviver com AzureAdObjectId nulo.
         builder.HasIndex(u => u.AzureAdObjectId).IsUnique();
