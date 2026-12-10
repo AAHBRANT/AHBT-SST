@@ -12,6 +12,7 @@ import {
 import { formatarWhatsApp } from '../obras/ContatosObraTab';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
 import {
+  ArrastarParaEnviar,
   Button,
   Checkbox,
   Dialog,
@@ -253,14 +254,12 @@ export function BotaoEnviarOcorrencia({
               <Button appearance="secondary" onClick={() => setAberto(false)}>
                 Fechar
               </Button>
-              <Button
-                appearance="primary"
-                icon={<Send24Regular />}
-                onClick={enviar}
-                disabled={enviando || !painel?.podeEnviar || selecionados.length === 0}
-              >
-                {enviando ? 'Enviando…' : `Enviar para ${selecionados.length}`}
-              </Button>
+              <ArrastarParaEnviar
+                cor="#16a34a"
+                texto={enviando ? 'Enviando…' : `Arraste para enviar a ${selecionados.length}`}
+                aoEnviar={enviar}
+                desabilitado={enviando || !painel?.podeEnviar || selecionados.length === 0}
+              />
             </DialogActions>
           </DialogBody>
         </DialogSurface>

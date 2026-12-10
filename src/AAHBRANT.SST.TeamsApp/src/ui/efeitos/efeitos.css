@@ -1,0 +1,142 @@
+/* Microanimações da Fase 1 (artefato "G-SST Microanimações v4", 09/12/2026). */
+
+@keyframes sst-brilho-corre { to { background-position: -200% 0; } }
+
+.sst-brilho, .sst-brilho-verde, .sst-brilho-claro {
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sst-brilho-corre 1.6s linear infinite;
+}
+.sst-brilho { background-image: linear-gradient(90deg, #670000 0%, #d6503c 40%, #670000 60%); }
+.sst-brilho-verde { background-image: linear-gradient(90deg, #0f7a37 0, #7fd69e 40%, #0f7a37 60%); animation-duration: 2.2s; }
+.sst-brilho-claro { background-image: linear-gradient(90deg, #bbf7d0 0, #fff 45%, #bbf7d0 60%); }
+
+/* Halo de voz */
+.sst-halo-voz { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; }
+.sst-halo-voz canvas { position: absolute; inset: 0; pointer-events: none; }
+.sst-halo-voz__centro {
+  position: relative; z-index: 1; display: grid; place-items: center; border-radius: 50%;
+  color: #fff; background: linear-gradient(140deg, #9a1612, #670000 55%, #3a0000);
+  box-shadow: 0 6px 18px rgba(103, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25);
+  transition: transform .2s;
+}
+.sst-halo-voz__centro[data-ativo] { transform: scale(1.04); }
+.sst-ondas-voz { flex: 1; min-width: 60px; width: 100%; display: block; }
+
+/* Indicador de gravação novo */
+.sst-gravando {
+  display: flex; align-items: center; gap: 4px; width: 100%; box-sizing: border-box;
+  padding: 0 12px 0 0; border-radius: 14px; font-size: 13px;
+  background: radial-gradient(circle at 40px 50%, #3a0606, #1a0303 70%); color: #fff;
+  overflow: hidden;
+}
+.sst-gravando__info { display: flex; flex-direction: column; line-height: 1.2; flex-shrink: 0; }
+.sst-gravando__info b { font-variant-numeric: tabular-nums; font-size: 15px; color: #ebe9ad; }
+.sst-gravando__info span { font-size: 11.5px; opacity: .8; }
+
+/* IA lendo */
+.sst-ia-lendo {
+  position: relative; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(circle at 60% 40%, #2a0606, #120202); color: #fff;
+}
+.sst-ia-lendo canvas { display: block; width: 100%; }
+.sst-ia-lendo__texto {
+  position: absolute; left: 0; right: 0; bottom: 14px; display: flex; flex-direction: column;
+  align-items: center; gap: 2px; text-align: center; padding: 0 12px;
+}
+.sst-ia-lendo__texto .sst-brilho {
+  background-image: linear-gradient(90deg, #c9b98a 0%, #fff 45%, #c9b98a 60%);
+  font-weight: 600; font-size: 14px;
+}
+.sst-ia-lendo__texto small { font-size: 12px; opacity: .75; }
+.sst-ia-lendo__barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .08); }
+.sst-ia-lendo__barra i { display: block; height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); transition: width .6s cubic-bezier(.2, 0, 0, 1); }
+
+/* Lixeirinha */
+.sst-lixeira {
+  width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; cursor: pointer;
+  position: relative; display: inline-grid; place-items: center; color: #7c7470; flex-shrink: 0;
+  transition: background .15s, color .15s; touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.sst-lixeira:hover, .sst-lixeira:focus-visible, .sst-lixeira[data-segurando] { background: #fdecec; color: #dc2626; }
+.sst-lixeira:disabled { opacity: .4; cursor: default; }
+.sst-lixeira svg { position: relative; z-index: 1; }
+.sst-lixeira__tampa { transform-origin: 15px 6px; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.sst-lixeira:hover .sst-lixeira__tampa, .sst-lixeira[data-segurando] .sst-lixeira__tampa { transform: rotate(-24deg) translate(-1px, -1px); }
+.sst-lixeira__enche { position: absolute; inset: 0; border-radius: 8px; background: #dc2626; clip-path: inset(100% 0 0 0); transition: clip-path .2s ease-out; }
+.sst-lixeira[data-segurando] .sst-lixeira__enche { clip-path: inset(0 0 0 0); transition: clip-path 1s linear; }
+.sst-lixeira[data-segurando] svg { color: #fff; transition: color .2s .5s; }
+
+/* Arrastar para enviar */
+.sst-arrastar { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.sst-arrastar__trilho {
+  position: relative; width: 280px; max-width: 100%; height: 56px; border-radius: 28px; overflow: hidden;
+  background: color-mix(in srgb, var(--cor) 12%, #fff); border: 1px solid color-mix(in srgb, var(--cor) 35%, #fff);
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.sst-arrastar__trilho[aria-disabled] { opacity: .5; }
+.sst-arrastar__rastro {
+  position: absolute; inset: 0 auto 0 0; border-radius: 28px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cor) 15%, transparent), color-mix(in srgb, var(--cor) 65%, transparent));
+  transition: width .35s cubic-bezier(.2, 0, 0, 1);
+}
+.sst-arrastar__texto { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 40px; font-weight: 600; font-size: 14px; }
+.sst-arrastar__botao {
+  position: absolute; left: 3px; top: 3px; width: 48px; height: 48px; border-radius: 50%; border: 0;
+  background: var(--cor); color: #fff; display: grid; place-items: center; cursor: grab; z-index: 1;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--cor) 50%, transparent);
+  transition: transform .35s cubic-bezier(.2, 0, 0, 1);
+}
+.sst-arrastar__trilho[data-enviado] .sst-arrastar__botao svg { animation: sst-aviao .6s cubic-bezier(.5, 0, .7, .4) forwards; }
+@keyframes sst-aviao { to { transform: translate(60px, -40px) rotate(-20deg) scale(.6); opacity: 0; } }
+.sst-arrastar__alternativa { border: 0; background: none; color: #6b6460; font-size: 12px; text-decoration: underline; cursor: pointer; }
+
+/* Botão com feixe */
+@property --sst-feixe-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes sst-feixe-gira { to { --sst-feixe-ang: 360deg; } }
+@keyframes sst-feixe-passa { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.sst-feixe {
+  position: relative; isolation: isolate; overflow: hidden; height: 40px; padding: 0 20px; border: 0; border-radius: 10px;
+  display: inline-flex; align-items: center; gap: 8px; color: #fff; font: inherit; font-weight: 700; font-size: 14px;
+  background: #16a34a; cursor: pointer; transition: transform .12s;
+}
+.sst-feixe::before {
+  content: ''; position: absolute; inset: -60%; z-index: -2;
+  background: conic-gradient(from var(--sst-feixe-ang), transparent 0 70%, #ebe9ad 80%, #fff 85%, transparent 92%);
+  animation: sst-feixe-gira 3s linear infinite;
+}
+.sst-feixe::after { content: ''; position: absolute; inset: 2px; border-radius: 8px; z-index: -1; background: linear-gradient(180deg, #1bb455, #15803d); }
+.sst-feixe__passada { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .35) 50%, transparent 60%); animation: sst-feixe-passa 2.8s ease-in-out infinite; }
+.sst-feixe:active { transform: scale(.97); }
+.sst-feixe:disabled { opacity: .55; cursor: default; }
+.sst-feixe:disabled::before, .sst-feixe:disabled .sst-feixe__passada { animation: none; opacity: 0; }
+
+/* Baixar PDF líquido */
+.sst-baixar {
+  position: relative; overflow: hidden; height: 40px; min-width: 150px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid #bfe6cc; background: #fff; color: #0f7a37; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+}
+.sst-baixar:hover { background: #f0faf3; }
+.sst-baixar:disabled { opacity: .5; cursor: default; }
+.sst-baixar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sst-baixar[data-estado='parado'] canvas { display: none; }
+.sst-baixar__rotulo { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; transition: color .2s; }
+.sst-baixar__rotulo[data-cheio] { color: #fff; }
+.sst-baixar[data-estado='pronto'] { background: #16a34a; }
+
+/* Salvo */
+.sst-salvo { display: inline-flex; align-items: center; gap: 6px; }
+.sst-salvo path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sst-desenha .45s .05s cubic-bezier(.65, 0, .35, 1) forwards; }
+@keyframes sst-desenha { to { stroke-dashoffset: 0; } }
+
+/* Assinatura */
+.sst-assinatura path { fill: none; stroke: #14213d; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sst-brilho, .sst-brilho-verde, .sst-brilho-claro, .sst-feixe::before, .sst-feixe__passada { animation: none; }
+  .sst-brilho, .sst-brilho-verde, .sst-brilho-claro { color: inherit; background: none; }
+  .sst-lixeira__tampa, .sst-lixeira__enche { transition: none !important; }
+  .sst-salvo path { animation: none; stroke-dashoffset: 0; }
+}
