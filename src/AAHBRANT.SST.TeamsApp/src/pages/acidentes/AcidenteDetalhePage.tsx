@@ -37,6 +37,7 @@ import { MapaCorporal } from '../../components/mapaCorporal/MapaCorporal';
 import { AcoesPlanoLista } from './AcoesPlanoLista';
 import { CartaoReuniaoAnalise } from './CartaoReuniaoAnalise';
 import { BotaoEnviarOcorrencia } from './BotaoEnviarOcorrencia';
+import { DocumentosAnexosOcorrencia } from './DocumentosAnexosOcorrencia';
 import { BlocoCat } from './BlocoCat';
 import { AvisoRevisaoRegistro, RevisarRegistroOcorrencia, useHistoricoRegistro } from './RevisarRegistroOcorrencia';
 import { SeletorEvidenciaAcao } from './SeletorEvidenciaAcao';
@@ -870,6 +871,9 @@ export function AcidenteDetalhePage() {
           onRemoverFoto={async fotoId => { try { await api.acidentes.removerFoto(fotoId); await carregar(); } catch (e) { setErro(e instanceof Error ? e.message : 'Falha ao remover foto.'); } }}
           onErroValidacao={setErro} />
       </Card>
+
+      <DocumentosAnexosOcorrencia acidenteId={a.id} podeEditar={podeNaObra(usuario, 'acidente:editar', a.obraId)}
+        aoMudar={() => void historicoRegistro.recarregar()} />
 
       {(a.tipo === TipoOcorrencia.Acidente || a.tipo === TipoOcorrencia.DoencaOcupacional || Boolean(a.lesao) || regioesCorpo.length > 0) && (
         <Card titulo="Partes do corpo atingidas" subtitulo="Saem no relatório de investigação, junto com a lesão.">

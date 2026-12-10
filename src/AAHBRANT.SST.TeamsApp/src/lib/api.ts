@@ -4660,6 +4660,28 @@ export interface RevisaoRegistroAcidente {
   descricaoDepois?: string | null;
   conclusaoAntes?: string | null;
   conclusaoDepois?: string | null;
+  arquivo?: string | null;
+}
+
+// Documentos anexos da ocorrência (10/12/2026).
+export interface DocumentoAcidente {
+  id: string;
+  tipo: number;
+  tipoRotulo: string;
+  nomeArquivo: string;
+  contentType: string;
+  tamanho: number;
+  descricao?: string | null;
+  hashSha256: string;
+  anexadoEmUtc: string;
+  anexadoPor?: string | null;
+  aposAssinatura: boolean;
+  motivoAposAssinatura?: string | null;
+}
+
+export interface DocumentosAcidente {
+  assinada: boolean;
+  documentos: DocumentoAcidente[];
 }
 
 export interface AcidenteDetalhe {
@@ -8519,6 +8541,22 @@ export const api = {
         throw new Error(extrairMensagemErro(corpo, response.status, response.statusText));
       }
     },
+    documentos: (id: string) => request<DocumentosAcidente>(`/api/acidentes/${id}/documentos`),
+    anexarDocumento: async (id: string, dados: { arquivo: File; tipo: number; descricao?: string | null; motivo?: string | null }) => {
+      const form = new FormData();
+      form.append('arquivo', dados.arquivo);
+      form.append('tipo', String(dados.tipo));
+      if (dados.descricao?.trim()) form.append('descricao', dados.descricao.trim());
+      if (dados.motivo?.trim()) form.append('motivo', dados.motivo.trim());
+      const response = await fetch(`${API_BASE_URL}/api/acidentes/${id}/documentos`, { method: 'POST', headers: await montarHeadersAuth(), body: form });
+      if (!response.ok) {
+        const corpo = await response.text().catch(() => '');
+        throw new Error(extrairMensagemErro(corpo, response.status, response.statusText));
+      }
+      return (await response.json()) as { id: string };
+    },
+    baixarDocumento: (documentoId: string) => baixarBlobOuNulo(`/api/acidentes/documentos/${documentoId}`),
+    removerDocumento: (documentoId: string) => request<void>(`/api/acidentes/documentos/${documentoId}`, { method: 'DELETE' }),
     baixarComprovanteCat: (id: string) => baixarBlobOuNulo(`/api/acidentes/${id}/cat/comprovante`),
     atualizarProvidenciasObito: (id: string, itens: { codigo: string; concluida: boolean; observacao?: string | null }[]) =>
       request<void>(`/api/acidentes/${id}/providencias-obito`, { method: 'PUT', body: JSON.stringify({ itens }) }),

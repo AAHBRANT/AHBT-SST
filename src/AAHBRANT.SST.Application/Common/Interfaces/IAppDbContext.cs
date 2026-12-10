@@ -163,6 +163,7 @@ public interface IAppDbContext
     DbSet<AcidenteEnvolvido> AcidentesEnvolvidos { get; }
     DbSet<AcidentePessoaExterna> AcidentesPessoasExternas { get; }
     DbSet<AcidenteCatComprovante> AcidentesCatComprovantes { get; }
+    DbSet<AcidenteDocumento> AcidentesDocumentos { get; }
     DbSet<RegistroHhtMensal> RegistrosHhtMensais { get; }
 
     DbSet<AtivoSst> AtivosSst { get; }

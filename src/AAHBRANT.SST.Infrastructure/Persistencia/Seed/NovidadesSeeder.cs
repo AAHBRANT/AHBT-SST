@@ -3818,6 +3818,17 @@ public static class NovidadesSeeder
                     "O texto do relato aparecia solto no meio da página, sem título.",
                     "Agora o relato fica no card Relato da ocorrência, antes das fotos, com destaque e texto justificado."),
             }),
+        new(
+            Versao: "5.226.0",
+            Titulo: "Documentos anexos na ocorrência",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Anexar vistorias, atas, laudos e outros documentos",
+                    "A ocorrência só aceitava as fotos do local; vistorias, atas e laudos ficavam fora do sistema.",
+                    "O bloco Documentos anexos aceita PDF, imagem, Word e Excel de até 20 MB, com tipo, quem anexou e data. Antes da assinatura dá para remover; depois, só acrescentar com motivo, marcado como Após a assinatura. Cada anexo guarda o código SHA-256 e a lista sai no PDF da ocorrência."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

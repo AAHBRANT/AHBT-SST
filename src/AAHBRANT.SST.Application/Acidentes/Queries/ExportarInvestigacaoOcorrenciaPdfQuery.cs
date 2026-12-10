@@ -141,6 +141,17 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
                 $"Investigação de ocorrência — {tipoRotulo} · {a.Data:dd/MM/yyyy} · {a.ObraNome}",
                 a.ObraNome ?? string.Empty, obraLogoConteudo, rastreio, painel, compacto: false, ct);
 
+        var documentosAnexos = (await (from d in _db.AcidentesDocumentos.AsNoTracking()
+                                       where d.AcidenteId == request.Id && !d.AposAssinatura
+                                       join u in _db.Usuarios on d.AnexadoPorUsuarioId equals u.Id into us
+                                       from u in us.DefaultIfEmpty()
+                                       orderby d.CreatedAtUtc
+                                       select new { d.NomeArquivo, d.Tipo, d.CreatedAtUtc, Usuario = u != null ? u.Nome : null, d.HashSha256 })
+                .ToListAsync(ct))
+            .Select(d => new InvestigacaoOcorrenciaPdfDocumentoModelo(d.NomeArquivo,
+                AAHBRANT.SST.Application.Acidentes.Commands.DocumentosOcorrencia.Rotulo(d.Tipo), d.CreatedAtUtc, d.Usuario, d.HashSha256))
+            .ToList();
+
         var modelo = new InvestigacaoOcorrenciaPdfModelo(
             a.ObraNome,
             obraLogoConteudo,
@@ -181,7 +192,8 @@ public class ExportarInvestigacaoOcorrenciaPdfQueryHandler : IRequestHandler<Exp
             signatarios,
             documentoAssinado?.ConteudoHash,
             certificado,
-            a.Tipo == TipoOcorrencia.RegistroOcorrencia);
+            a.Tipo == TipoOcorrencia.RegistroOcorrencia,
+            documentosAnexos);
 
         var pdf = _pdf.Gerar(modelo);
 

@@ -76,7 +76,8 @@ public static class AssinaturaOcorrencia
 }
 
 public record RevisaoRegistroAcidenteDto(DateTime Quando, string Acao, string? Usuario, string? Motivo,
-    string? DescricaoAntes, string? DescricaoDepois, string? ConclusaoAntes, string? ConclusaoDepois);
+    string? DescricaoAntes, string? DescricaoDepois, string? ConclusaoAntes, string? ConclusaoDepois,
+    string? Arquivo = null);
 
 // Histórico do registro: assinaturas, finalização, cancelamento e revisões, em ordem.
 public record ListarHistoricoRegistroAcidenteQuery(Guid Id) : IRequest<List<RevisaoRegistroAcidenteDto>>;
@@ -98,7 +99,7 @@ public class ListarHistoricoRegistroAcidenteQueryHandler : IRequestHandler<Lista
 
         return linhas.Select(l =>
         {
-            string? motivo = null, dAntes = null, dDepois = null, cAntes = null, cDepois = null;
+            string? motivo = null, arquivo = null, dAntes = null, dDepois = null, cAntes = null, cDepois = null;
             if (!string.IsNullOrWhiteSpace(l.DadosDepoisJson))
             {
                 try
@@ -106,12 +107,13 @@ public class ListarHistoricoRegistroAcidenteQueryHandler : IRequestHandler<Lista
                     using var doc = JsonDocument.Parse(l.DadosDepoisJson);
                     var raiz = doc.RootElement;
                     motivo = Texto(raiz, "Motivo");
+                    arquivo = Texto(raiz, "Arquivo");
                     if (raiz.TryGetProperty("Antes", out var a)) { dAntes = Texto(a, "Descricao"); cAntes = Texto(a, "ConclusaoInvestigacao"); }
                     if (raiz.TryGetProperty("Depois", out var d)) { dDepois = Texto(d, "Descricao"); cDepois = Texto(d, "ConclusaoInvestigacao"); }
                 }
                 catch (JsonException) { }
             }
-            return new RevisaoRegistroAcidenteDto(DateTime.SpecifyKind(l.Timestamp, DateTimeKind.Utc), l.Acao, l.Usuario, motivo, dAntes, dDepois, cAntes, cDepois);
+            return new RevisaoRegistroAcidenteDto(DateTime.SpecifyKind(l.Timestamp, DateTimeKind.Utc), l.Acao, l.Usuario, motivo, dAntes, dDepois, cAntes, cDepois, arquivo);
         }).ToList();
     }
 
