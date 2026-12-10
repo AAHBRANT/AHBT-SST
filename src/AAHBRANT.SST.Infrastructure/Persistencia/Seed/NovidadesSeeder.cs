@@ -3807,6 +3807,17 @@ public static class NovidadesSeeder
                     "Os botões não davam retorno do que estava acontecendo.",
                     "Baixar PDF enche de verde com a porcentagem; o envio da ocorrência é feito arrastando o botão; a lixeira abre a tampa e a linha excluída se desfaz; aprovar o PGR solta confete; a assinatura confirmada desenha o rabisco; o sininho balança com aviso novo; a digital e o rosto mostram a leitura acontecendo."),
             }),
+        new(
+            Versao: "5.225.0",
+            Titulo: "Relato da ocorrência em destaque",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Relato em card próprio",
+                    "O texto do relato aparecia solto no meio da página, sem título.",
+                    "Agora o relato fica no card Relato da ocorrência, antes das fotos, com destaque e texto justificado."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
