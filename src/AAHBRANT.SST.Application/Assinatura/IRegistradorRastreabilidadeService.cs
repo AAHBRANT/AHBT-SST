@@ -57,7 +57,7 @@ public class RegistradorRastreabilidadeService : IRegistradorRastreabilidadeServ
         if (documento.Status != StatusDocumentoAssinatura.Finalizado)
         {
             var signatariosParaHash = documento.Signatarios
-                .Select(s => new DocumentoSignatarioDto(s.TrabalhadorId, string.Empty, s.MetodoAutenticacao, s.AssinadoEm))
+                .Select(s => new DocumentoSignatarioDto(s.TrabalhadorId, string.Empty, s.MetodoAutenticacao, s.AssinadoEm, null, s.Papel))
                 .ToList();
             documento.ConteudoHash = HashConteudoDocumentoCalculador.Calcular(entidadeTipo, entidadeId, signatariosParaHash);
         }

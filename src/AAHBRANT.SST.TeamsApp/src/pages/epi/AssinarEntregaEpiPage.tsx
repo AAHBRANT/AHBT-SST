@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, FeedbackInline, PageHeader, Text } from '@ui';
-import { api, type CatalogoEpi, type EntregaEpi, type Trabalhador } from '../../lib/api';
+import { api, ehAssinaturaDoResponsavel, type CatalogoEpi, type DocumentoAssinatura, type EntregaEpi, type Trabalhador } from '../../lib/api';
 import { AssinaturaQuiosque } from '../../components/assinatura/AssinaturaQuiosque';
+import { AssinaturaFacialResponsavel } from '../../components/assinatura/AssinaturaFacialResponsavel';
 import { FotoCatalogoEpi } from './FotoCatalogoEpi';
 
 // Tela de quiosque para a ficha de entrega de EPI, mesmo padrão de AssinarDdsPage.tsx/AssinarPtPage.tsx
@@ -17,6 +18,27 @@ export function AssinarEntregaEpiPage() {
   const [epi, setEpi] = useState<CatalogoEpi | null>(null);
   const [trabalhador, setTrabalhador] = useState<Trabalhador | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // Assinatura do técnico/engenheiro (entregador) também aqui, para quem não assinou logo após registrar.
+  const [documento, setDocumento] = useState<DocumentoAssinatura | null>(null);
+  const [versao, setVersao] = useState(0);
+
+  async function carregarDocumento() {
+    if (!id) return;
+    // Só cria quando ainda não existe: criar a cada abertura faz a tela recarregar em ciclo.
+    let doc = await api.assinatura.obter('EntregaEpi', id);
+    if (!doc) {
+      await api.assinatura.criar('EntregaEpi', id);
+      doc = await api.assinatura.obter('EntregaEpi', id);
+    }
+    setDocumento(doc);
+  }
+
+  useEffect(() => {
+    void carregarDocumento().catch(() => setDocumento(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const responsavelAssinou = documento?.signatarios.some(ehAssinaturaDoResponsavel) ?? false;
 
   useEffect(() => {
     if (!id) return;
@@ -62,7 +84,26 @@ export function AssinarEntregaEpiPage() {
         </Card>
       )}
 
-      <AssinaturaQuiosque entidadeTipo="EntregaEpi" entidadeId={id} obraId={trabalhador?.obraId ?? ''} />
+      <Card titulo="Assinatura do entregador" densidade="compacta">
+        {responsavelAssinou ? (
+          <FeedbackInline tom="sucesso">Assinado pelo técnico/engenheiro de segurança.</FeedbackInline>
+        ) : (
+          <>
+            <Text style={{ display: 'block', marginBottom: 8 }}>
+              Técnico ou engenheiro de segurança: assine por reconhecimento facial.
+            </Text>
+            <AssinaturaFacialResponsavel
+              documentoIds={documento ? [documento.id] : []}
+              aoAssinar={async () => {
+                await carregarDocumento();
+                setVersao((v) => v + 1);
+              }}
+            />
+          </>
+        )}
+      </Card>
+
+      <AssinaturaQuiosque key={versao} entidadeTipo="EntregaEpi" entidadeId={id} obraId={trabalhador?.obraId ?? ''} />
     </div>
   );
 }

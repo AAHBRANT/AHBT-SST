@@ -49,9 +49,9 @@ public static class ConsultarPendenciasAssinatura
         {
             var a = Assin("EntregaEpi", e.Id).ToList();
             Guid? operador = a.Select(x => x.Operador).FirstOrDefault(x => x != null);
-            if (!a.Any(x => x.Metodo == MetodoAutenticacaoAssinatura.SessaoLogada))
+            if (!a.Any(x => Assinatura.AssinaturaDoResponsavel.Eh(x.Metodo, x.Papel)))
                 brutos.Add(new("Entrega de EPI", "Técnico", ObraDe(e.TrabalhadorId), NomeUsuario(operador) ?? NomeUsuario(e.CreatedBy), e.DataEntrega));
-            if (!a.Any(x => x.Metodo != MetodoAutenticacaoAssinatura.SessaoLogada))
+            if (!a.Any(x => !Assinatura.AssinaturaDoResponsavel.Eh(x.Metodo, x.Papel)))
                 brutos.Add(new("Entrega de EPI", "Trabalhador", ObraDe(e.TrabalhadorId), null, e.DataEntrega));
         }
 
@@ -59,7 +59,7 @@ public static class ConsultarPendenciasAssinatura
         var uniformes = await db.EntregasUniforme.IgnoreQueryFilters().Where(e => e.Ativo)
             .Select(e => new { e.Id, e.TrabalhadorId, e.DataEntrega }).ToListAsync(ct);
         foreach (var e in uniformes.Where(e => !Assin("EntregaUniforme", e.Id)
-                     .Any(x => x.Metodo != MetodoAutenticacaoAssinatura.SessaoLogada)))
+                     .Any(x => !Assinatura.AssinaturaDoResponsavel.Eh(x.Metodo, x.Papel))))
             brutos.Add(new("Entrega de uniforme", "Trabalhador", ObraDe(e.TrabalhadorId), null, e.DataEntrega));
 
         // Turma de treinamento já realizada sem o instrutor

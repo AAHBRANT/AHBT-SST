@@ -113,6 +113,18 @@ public class RegistradorAssinaturaService : IRegistradorAssinaturaService
         // OS (16/11): o técnico assina só por biometria. A sessão logada nunca mais registra a assinatura do técnico
         // (OS antigas já assinadas por login continuam válidas: são só lidas, ver AssinaturasOrdemServico). O papel
         // TecnicoSegurancaOs só existe na OS.
+        // Fim do login (10/12/2026): fora do PGR, toda assinatura é por facial ou digital.
+        if (resultado.Metodo == MetodoAutenticacaoAssinatura.SessaoLogada
+            && !AssinaturaDoResponsavel.TiposComLoginPermitido.Contains(documento.EntidadeTipo))
+            throw new InvalidOperationException(AssinaturaDoResponsavel.MensagemLoginDesativado);
+
+        // Responsável de SST (técnico/engenheiro) na entrega/devolução de EPI e na entrega de uniforme: só por facial ou
+        // digital, só nesses documentos e só com a função de segurança. Não é o dono, então pula a conferência de dono.
+        var comoResponsavelSst = papel == PapelAssinatura.ResponsavelSst;
+        if (comoResponsavelSst && (!AssinaturaDoResponsavel.TiposComResponsavelSst.Contains(documento.EntidadeTipo)
+            || resultado.Metodo is not (MetodoAutenticacaoAssinatura.Biometria or MetodoAutenticacaoAssinatura.ReconhecimentoFacial)))
+            throw new InvalidOperationException("A assinatura do responsável de segurança vale só na entrega ou devolução de EPI e na entrega de uniforme, por facial ou digital.");
+
         var ehOs = documento.EntidadeTipo == OrdemServico.EntidadeTipoAssinatura;
         if (ehOs && resultado.Metodo == MetodoAutenticacaoAssinatura.SessaoLogada)
             throw new InvalidOperationException(TecnicoOrdemServicoRegra.MensagemLoginRecusado);
@@ -126,7 +138,7 @@ public class RegistradorAssinaturaService : IRegistradorAssinaturaService
         // O instrutor da integração pode ser de outra obra: a identidade dele é conferida explicitamente na regra da OS.
         // Ocorrência: o engenheiro de segurança que assina pode ser de outra obra (23/11/2026).
         var ehOcorrencia = documento.EntidadeTipo == "Acidente";
-        var trabalhador = await (comoInstrutor || comoTecnicoOs || ehOcorrencia ? _db.Trabalhadores.IgnoreQueryFilters() : _db.Trabalhadores)
+        var trabalhador = await (comoInstrutor || comoTecnicoOs || ehOcorrencia || comoResponsavelSst ? _db.Trabalhadores.IgnoreQueryFilters() : _db.Trabalhadores)
             .Include(t => t.Funcao).FirstAsync(t => t.Id == resultado.TrabalhadorId, ct);
         var permiteDuplaAssinaturaTecnicoEpi = documento.EntidadeTipo == "EntregaEpi"
             && FuncaoSstClassifier.EhTecnicoSeguranca(trabalhador.Funcao?.Nome);
@@ -142,7 +154,11 @@ public class RegistradorAssinaturaService : IRegistradorAssinaturaService
 
         // O instrutor não é o dono do certificado: a conferência "a digital é do dono do documento" não vale
         // para ele (a identidade dele já foi conferida contra o instrutor da turma antes do registro).
-        if (!comoInstrutor && !comoTecnicoOs)
+        if (comoResponsavelSst && !FuncaoSstClassifier.EhTecnicoSeguranca(trabalhador.Funcao?.Nome)
+            && !FuncaoSstClassifier.EhEngenheiroSeguranca(trabalhador.Funcao?.Nome))
+            throw new InvalidOperationException("O rosto reconhecido não é de um Técnico ou Engenheiro de Segurança.");
+
+        if (!comoInstrutor && !comoTecnicoOs && !comoResponsavelSst)
             await GarantirQueEhOSignatarioEsperadoAsync(documento, resultado, trabalhador, ct);
 
         // Regras específicas de Inspeção/Patrulha de Segurança (pedido do usuário, 01/09) — o Motor
@@ -235,7 +251,7 @@ public class RegistradorAssinaturaService : IRegistradorAssinaturaService
         if (fechaAgora && _mediator is not null)
             await FinalizacaoAutomaticaDocumento.TentarAsync(_db, _mediator, _logger, documento.Id, ct);
 
-        return new DocumentoSignatarioDto(trabalhador.Id, trabalhador.Nome, signatario.MetodoAutenticacao, signatario.AssinadoEm, signatario.IpAddress);
+        return new DocumentoSignatarioDto(trabalhador.Id, trabalhador.Nome, signatario.MetodoAutenticacao, signatario.AssinadoEm, signatario.IpAddress, signatario.Papel);
     }
 
     // Papel da pessoa na APR, na ordem: elaboração, supervisão, envolvido — o primeiro que ela ainda não

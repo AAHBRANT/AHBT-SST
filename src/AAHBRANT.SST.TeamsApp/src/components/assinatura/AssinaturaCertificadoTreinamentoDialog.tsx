@@ -10,7 +10,8 @@ import {
   Text,
   tokens,
 } from '@fluentui/react-components';
-import { Checkmark24Filled, PersonBoard24Regular } from '@fluentui/react-icons';
+import { Checkmark24Filled } from '@fluentui/react-icons';
+import { AssinaturaFacialResponsavel } from './AssinaturaFacialResponsavel';
 import { api, MetodoAutenticacaoAssinatura, type DocumentoAssinatura } from '../../lib/api';
 import { usePageStyles } from '../../pages/pageStyles';
 import { AssinaturaQuiosque } from './AssinaturaQuiosque';
@@ -57,7 +58,6 @@ export function AssinaturaCertificadoTreinamentoDialog({
 }: AssinaturaCertificadoTreinamentoDialogProps) {
   const estilos = usePageStyles();
   const [documento, setDocumento] = useState<DocumentoAssinatura | null>(null);
-  const [assinandoInstrutor, setAssinandoInstrutor] = useState(false);
   const [erroInstrutor, setErroInstrutor] = useState<string | null>(null);
 
   async function carregarDocumento() {
@@ -78,23 +78,12 @@ export function AssinaturaCertificadoTreinamentoDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, treinamentoId]);
 
+  // Antigas: sessão logada. Desde 10/12/2026: facial com papel de instrutor (5).
   const instrutorJaAssinou = documento?.signatarios.some(
-    (s) => s.metodoAutenticacao === MetodoAutenticacaoAssinatura.SessaoLogada
+    (s) => s.metodoAutenticacao === MetodoAutenticacaoAssinatura.SessaoLogada || s.papel === 5
   );
 
-  async function assinarComoInstrutor() {
-    if (!documento) return;
-    try {
-      setAssinandoInstrutor(true);
-      setErroInstrutor(null);
-      await api.assinatura.assinarComSessao(documento.id);
-      await carregarDocumento();
-    } catch (e) {
-      setErroInstrutor(extrairMensagemErro(e, 'Falha ao assinar como instrutor/responsável.'));
-    } finally {
-      setAssinandoInstrutor(false);
-    }
-  }
+
 
   return (
     <Dialog open={open} onOpenChange={(_, data) => !data.open && onClose()}>
@@ -126,14 +115,11 @@ export function AssinaturaCertificadoTreinamentoDialog({
                   <Text>Assinado.</Text>
                 </div>
               ) : (
-                <Button
-                  appearance="primary"
-                  icon={<PersonBoard24Regular />}
-                  onClick={assinarComoInstrutor}
-                  disabled={assinandoInstrutor || !documento}
-                >
-                  Assinar como instrutor/responsável
-                </Button>
+                <AssinaturaFacialResponsavel
+                  documentoIds={documento ? [documento.id] : []}
+                  rotulo="Instrutor: assinar com facial"
+                  aoAssinar={() => carregarDocumento()}
+                />
               )}
             </div>
 

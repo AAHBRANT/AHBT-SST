@@ -133,7 +133,7 @@ public class InspecoesController : ControllerBase
     public async Task<IActionResult> Encerrar(Guid id, CancellationToken ct)
     {
         await _mediator.Send(new EncerrarInspecaoCommand(id), ct);
-        // Quem realizou a inspeção assina na hora (um clique, sessão logada) e a inspeção vira Concluída.
+        // Fim do login (10/12/2026): a inspeção não se assina mais sozinha; fica aguardando a facial do técnico/engenheiro.
         // Se não puder (outro usuário, função fora de Técnico/Engenheiro de Segurança), fica aguardando.
         var azureAdObjectId = User.FindFirst("oid")?.Value ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         var assinatura = await _mediator.Send(new AssinarInspecaoAoFinalizarCommand(id, azureAdObjectId), ct);

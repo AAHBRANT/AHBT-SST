@@ -10,10 +10,11 @@ import {
   Text,
   tokens,
 } from '@fluentui/react-components';
-import { Checkmark24Filled, PersonBoard24Regular, Warning24Regular } from '@fluentui/react-icons';
+import { Checkmark24Filled, Warning24Regular } from '@fluentui/react-icons';
 import { BotaoBiometriaDigital } from './BotaoBiometriaDigital';
 import { AssinaturaConfirmadaTelaCheia } from './AssinaturaConfirmadaTelaCheia';
-import { api, MetodoAutenticacaoAssinatura, type DocumentoAssinatura } from '../../lib/api';
+import { api, ehAssinaturaDoResponsavel, type DocumentoAssinatura } from '../../lib/api';
+import { AssinaturaFacialResponsavel } from './AssinaturaFacialResponsavel';
 import { capturarDigitalLocal, credencialLeitura, estaAgenteLocalDisponivel, obterDispositivoLocal, type DispositivoLocal } from '../../lib/agenteBiometricoLocal';
 import { tocarBipeAssinaturaAceita } from '../../lib/bipeAssinatura';
 import { MutacaoEnfileiradaOfflineError } from '../../lib/offline/syncEngine';
@@ -75,8 +76,6 @@ export function AssinaturaEntregaEpiLoteDialog({
   const estilos = usePageStyles();
   const [documentos, setDocumentos] = useState<Record<string, DocumentoAssinatura>>({});
   const [carregandoDocs, setCarregandoDocs] = useState(false);
-  const [assinandoEntregador, setAssinandoEntregador] = useState(false);
-  const [erroEntregador, setErroEntregador] = useState<string | null>(null);
   const [processandoReceptor, setProcessandoReceptor] = useState(false);
   const [erroReceptor, setErroReceptor] = useState<string | null>(null);
   const [erroFacialReceptor, setErroFacialReceptor] = useState<string | null>(null);
@@ -98,7 +97,6 @@ export function AssinaturaEntregaEpiLoteDialog({
   async function carregarDocumentos() {
     try {
       setCarregandoDocs(true);
-      setErroEntregador(null);
       setErroReceptor(null);
       const mapa: Record<string, DocumentoAssinatura> = {};
       for (const item of itens) {
@@ -108,7 +106,7 @@ export function AssinaturaEntregaEpiLoteDialog({
       }
       setDocumentos(mapa);
     } catch (e) {
-      setErroEntregador(extrairMensagemErro(e, 'Falha ao preparar a assinatura.'));
+      setErroReceptor(extrairMensagemErro(e, 'Falha ao preparar a assinatura.'));
     } finally {
       setCarregandoDocs(false);
     }
@@ -117,7 +115,6 @@ export function AssinaturaEntregaEpiLoteDialog({
   useEffect(() => {
     if (!open) return;
     setDocumentos({});
-    setErroEntregador(null);
     setErroReceptor(null);
     setErroFacialReceptor(null);
     setUltimoAssinante(null);
@@ -126,35 +123,21 @@ export function AssinaturaEntregaEpiLoteDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, itens.map((i) => i.entregaId).join(',')]);
 
-  function assinouComo(entregaId: string, metodo: number): boolean {
-    return documentos[entregaId]?.signatarios.some((s) => s.metodoAutenticacao === metodo) ?? false;
+  function responsavelAssinou(entregaId: string): boolean {
+    return documentos[entregaId]?.signatarios.some(ehAssinaturaDoResponsavel) ?? false;
   }
 
-  // Receptor pode assinar por digital (Biometria) OU reconhecimento facial — qualquer método que
-  // não seja SessaoLogada (exclusivo do entregador) conta como "o receptor já assinou".
+  // Receptor: digital ou facial do próprio funcionário (tudo que não é a assinatura do responsável).
   function receptorAssinou(entregaId: string): boolean {
-    return documentos[entregaId]?.signatarios.some((s) => s.metodoAutenticacao !== MetodoAutenticacaoAssinatura.SessaoLogada) ?? false;
+    return documentos[entregaId]?.signatarios.some((s) => !ehAssinaturaDoResponsavel(s)) ?? false;
   }
 
-  const entregadorAssinouTodos = itens.length > 0 && itens.every((i) => assinouComo(i.entregaId, MetodoAutenticacaoAssinatura.SessaoLogada));
+  const entregadorAssinouTodos = itens.length > 0 && itens.every((i) => responsavelAssinou(i.entregaId));
   const receptorAssinouTodos = itens.length > 0 && itens.every((i) => receptorAssinou(i.entregaId));
-
-  async function assinarComoEntregador() {
-    try {
-      setAssinandoEntregador(true);
-      setErroEntregador(null);
-      for (const item of itens) {
-        const doc = documentos[item.entregaId];
-        if (!doc || assinouComo(item.entregaId, MetodoAutenticacaoAssinatura.SessaoLogada)) continue;
-        await api.assinatura.assinarComSessao(doc.id);
-      }
-      await carregarDocumentos();
-    } catch (e) {
-      setErroEntregador(extrairMensagemErro(e, 'Falha ao assinar como entregador.'));
-    } finally {
-      setAssinandoEntregador(false);
-    }
-  }
+  const documentosSemResponsavel = itens
+    .filter((i) => !responsavelAssinou(i.entregaId))
+    .map((i) => documentos[i.entregaId]?.id)
+    .filter((id): id is string => !!id);
 
   // Uma única captura de digital, propagada para o documento de cada item do lote que ainda não
   // tem a assinatura do receptor — o trabalhador toca o leitor uma vez, não uma vez por EPI.
@@ -259,21 +242,22 @@ export function AssinaturaEntregaEpiLoteDialog({
               <Text weight="semibold" style={{ display: 'block', marginBottom: 12 }}>
                 Assinatura do entregador
               </Text>
-              {erroEntregador && <Text className={estilos.erro}>{erroEntregador}</Text>}
               {entregadorAssinouTodos ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Checkmark24Filled style={{ color: tokens.colorPaletteGreenForeground1 }} />
                   <Text>Assinado.</Text>
                 </div>
               ) : (
-                <Button
-                  appearance="primary"
-                  icon={<PersonBoard24Regular />}
-                  onClick={assinarComoEntregador}
-                  disabled={assinandoEntregador || carregandoDocs || Object.keys(documentos).length === 0}
-                >
-                  Assinar como entregador
-                </Button>
+                <>
+                  <Text size={200} style={{ display: 'block', marginBottom: 8 }}>
+                    Técnico ou engenheiro de segurança: assine por reconhecimento facial.
+                  </Text>
+                  <AssinaturaFacialResponsavel
+                    documentoIds={documentosSemResponsavel}
+                    desabilitado={carregandoDocs}
+                    aoAssinar={() => carregarDocumentos()}
+                  />
+                </>
               )}
             </div>
 
