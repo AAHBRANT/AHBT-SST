@@ -8337,12 +8337,22 @@ export const api = {
     },
     // Fim do login (10/12/2026): técnico/engenheiro de segurança por facial (EPI, devolução, uniforme, DDS semanal,
     // inspeção, ocorrência). No DDS semanal, papelDdsSemanal diz qual campo (1 ou 2).
-    assinarResponsavelFacial: (documentoId: string, foto: File, papelDdsSemanal?: 1 | 2) =>
-      enviarFotoAssinaturaFacial<DocumentoSignatario>(
-        `/api/documentos/${documentoId}/responsavel/facial${papelDdsSemanal ? `?papelDdsSemanal=${papelDdsSemanal}` : ''}`,
-        foto,
-        true,
-      ),
+    // Offline-aware como a facial do funcionário: sem sinal, entra na fila e lança MutacaoEnfileiradaOfflineError.
+    assinarResponsavelFacial: async (documentoId: string, foto: File, papelDdsSemanal?: 1 | 2) => {
+      const formData = new FormData();
+      formData.append('foto', foto);
+      anexarDadosFoto(formData, foto);
+      formData.append('capturadaEm', new Date().toISOString());
+      if (papelDdsSemanal) formData.append('papelDdsSemanal', String(papelDdsSemanal));
+      const localizacao = await obterLocalizacaoAssinatura();
+      formData.append('localizacaoStatus', String(localizacao.status));
+      if (localizacao.latitude != null) formData.append('latitude', String(localizacao.latitude));
+      if (localizacao.longitude != null) formData.append('longitude', String(localizacao.longitude));
+      if (localizacao.precisaoMetros != null) formData.append('precisaoMetros', String(localizacao.precisaoMetros));
+      return syncMutateMultipart<DocumentoSignatario>(
+        `/api/documentos/${documentoId}/responsavel/facial`, formData, await montarHeadersAuth(),
+      );
+    },
     assinarTecnicoOsFacial: (documentoId: string, foto: File) =>
       enviarFotoAssinaturaFacial<DocumentoSignatario>(`/api/documentos/${documentoId}/tecnico-os/facial`, foto, true),
     // Assinatura via reconhecimento facial (Azure Face API) — multipart e offline-aware, mesmo

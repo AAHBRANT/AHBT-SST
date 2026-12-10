@@ -3,6 +3,7 @@ import { FeedbackInline } from '@ui';
 import { api, type DocumentoSignatario } from '../../lib/api';
 import { tocarBipeAssinaturaAceita } from '../../lib/bipeAssinatura';
 import { classificarErroAssinatura } from '../../lib/erroAssinatura';
+import { MutacaoEnfileiradaOfflineError } from '../../lib/offline/syncEngine';
 import { SeletorFotoCamera } from '../SeletorFotoCamera';
 import { ErroFacialDialog } from './ErroFacialDialog';
 
@@ -37,12 +38,28 @@ export function AssinaturaFacialResponsavel({
       setAviso(null);
       const ids = documentoIds.length > 0 ? documentoIds : [await prepararDocumentoId!()].filter((x): x is string => !!x);
       let ultima: DocumentoSignatario | null = null;
-      for (const id of ids) ultima = await api.assinatura.assinarResponsavelFacial(id, foto, papelDdsSemanal);
+      let enfileiradas = 0;
+      for (const id of ids) {
+        try {
+          ultima = await api.assinatura.assinarResponsavelFacial(id, foto, papelDdsSemanal);
+        } catch (e) {
+          if (!(e instanceof MutacaoEnfileiradaOfflineError)) throw e;
+          enfileiradas++;
+        }
+      }
+      if (enfileiradas > 0) {
+        setAviso('Sem internet: a assinatura foi guardada neste aparelho e será enviada sozinha quando o sinal voltar.');
+        return;
+      }
       tocarBipeAssinaturaAceita();
       if (ultima) await aoAssinar?.(ultima);
     } catch (e) {
       const { tipo, texto } = classificarErroAssinatura(e, 'os');
       if (tipo === 'ja_assinou') setAviso(texto);
+      else if (/não reconhecid|nenhum funcionário|vínculo/i.test(texto))
+        setErroFacial(`${texto}
+
+Se o seu rosto ainda não foi cadastrado, faça o cadastro em Pessoas › sua ficha › aba Cofre (cadastro facial) e tente de novo.`);
       else setErroFacial(texto);
     } finally {
       setEnviando(false);
@@ -62,6 +79,9 @@ export function AssinaturaFacialResponsavel({
         modoCaptura="assinatura"
         exigirCamera
       />
+      <div style={{ fontSize: 12, marginTop: 6 }}>
+        Sem rosto cadastrado? Faça o cadastro em Pessoas › sua ficha › aba Cofre.
+      </div>
       {aviso && (
         <div style={{ marginTop: 8 }}>
           <FeedbackInline tom="info">{aviso}</FeedbackInline>
