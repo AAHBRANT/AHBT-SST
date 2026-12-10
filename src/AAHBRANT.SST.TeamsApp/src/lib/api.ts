@@ -6212,14 +6212,58 @@ async function anexarLocalizacaoPresenca(formData: FormData) {
 }
 
 // Contatos fixos da obra que recebem documentos + histórico de envios (09/12/2026).
-export const PapelContatoObra = { Gestor: 1, Engenheiro: 2, Encarregado: 3, ClienteFiscal: 4 } as const;
+export const PapelContatoObra = {
+  Gestor: 1,
+  Engenheiro: 2,
+  Encarregado: 3,
+  ClienteFiscal: 4,
+  EngenheiroSeguranca: 5,
+  TecnicoSeguranca: 6,
+} as const;
 export type PapelContatoObra = (typeof PapelContatoObra)[keyof typeof PapelContatoObra];
 export const papelContatoObraLabel: Record<PapelContatoObra, string> = {
   1: 'Gestor da obra',
-  2: 'Engenheiro',
+  2: 'Engenheiro de produção',
   3: 'Encarregado',
   4: 'Cliente / Fiscal',
+  5: 'Engenheiro de segurança',
+  6: 'Técnico de segurança',
 };
+export interface EtapaTrilha {
+  enviadoEm: string;
+  entregueEm: string | null;
+  lidoEm: string | null;
+  falhouEm: string | null;
+  erro: string | null;
+  abriuLinkEm: string | null;
+  assinouEm: string | null;
+}
+export type SituacaoTrilha = 'assinado' | 'documento_assinado' | 'falhou' | 'abriu' | 'lido' | 'entregue' | 'enviado';
+export interface DestinatarioTrilha {
+  rastreioId: string;
+  contatoObraId: string | null;
+  nome: string;
+  papel: string | null;
+  telefoneFinal: string;
+  etapas: EtapaTrilha;
+  situacao: SituacaoTrilha;
+}
+export interface TrilhaAssinatura {
+  entidadeTipo: string;
+  entidadeId: string;
+  documento: string | null;
+  documentoAssinado: boolean;
+  documentoFinalizadoEm: string | null;
+  destinatarios: DestinatarioTrilha[];
+  assinaturas: { nome: string; assinadoEm: string }[];
+}
+export interface SugestaoContatoObra {
+  papel: PapelContatoObra;
+  usuarioId: string;
+  nome: string;
+  email: string;
+  cargo: string;
+}
 export const CanalPreferidoContato = { WhatsApp: 1, Email: 2, Ambos: 3 } as const;
 export type CanalPreferidoContato = (typeof CanalPreferidoContato)[keyof typeof CanalPreferidoContato];
 export const CanalEnvio = { Email: 1, WhatsApp: 2 } as const;
@@ -9093,8 +9137,15 @@ export const api = {
       },
     },
   },
+  trilhaAssinatura: {
+    obter: (entidadeTipo: string, entidadeId: string) =>
+      requestOnline<TrilhaAssinatura>(`/api/assinaturas/trilha/${entidadeTipo}/${entidadeId}`),
+    reenviar: (rastreioId: string) =>
+      requestOnline<{ enviados: number }>(`/api/assinaturas/trilha/envios/${rastreioId}/reenviar`, { method: 'POST' }),
+  },
   contatosObra: {
     listar: (obraId: string) => request<ContatoObra[]>(`/api/obras/${obraId}/contatos`),
+    sugestoes: (obraId: string) => request<SugestaoContatoObra[]>(`/api/obras/${obraId}/contatos/sugestoes`),
     criar: (obraId: string, dados: SalvarContatoObra) =>
       request<ContatoObra>(`/api/obras/${obraId}/contatos`, { method: 'POST', body: JSON.stringify(dados) }),
     atualizar: (obraId: string, contatoId: string, dados: SalvarContatoObra) =>

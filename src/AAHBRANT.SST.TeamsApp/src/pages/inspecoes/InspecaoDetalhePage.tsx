@@ -1,5 +1,6 @@
 import { pendenciasFoto } from '../../lib/dadosFoto';
 import { EnvioEmailInspecaoCard } from './EnvioEmailInspecaoCard';
+import { TrilhaAssinaturaBotao } from '../../components/assinatura/TrilhaAssinaturaBotao';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -517,6 +518,8 @@ export function InspecaoDetalhePage() {
               PDF
             </BotaoAcao>
             {dialogoVisualizador}
+            {(inspecao.status === StatusInspecao.AguardandoAssinatura || inspecao.status === StatusInspecao.Concluida) &&
+              !sync.criacaoPendente && <TrilhaAssinaturaBotao entidadeTipo="Inspecao" entidadeId={id} />}
             {inspecao.status === StatusInspecao.AguardandoAssinatura && (
               <BotaoAcao
                 tom="assinar"

@@ -38,3 +38,24 @@ public class EnvioDocumentoConfiguracao : IEntityTypeConfiguration<EnvioDocument
         builder.HasIndex(e => new { e.TipoDocumento, e.DocumentoId });
     }
 }
+
+public class RastreioEnvioWhatsAppConfiguracao : IEntityTypeConfiguration<RastreioEnvioWhatsApp>
+{
+    public void Configure(EntityTypeBuilder<RastreioEnvioWhatsApp> builder)
+    {
+        builder.ToTable("RastreiosEnvioWhatsApp");
+        builder.Property(r => r.EntidadeTipo).IsRequired().HasMaxLength(60);
+        builder.Property(r => r.Documento).IsRequired().HasMaxLength(200);
+        builder.Property(r => r.CaminhoBotao).IsRequired().HasMaxLength(200);
+        builder.Property(r => r.DestinatarioNome).IsRequired().HasMaxLength(150);
+        builder.Property(r => r.DestinatarioPapel).HasMaxLength(60);
+        builder.Property(r => r.DestinatarioEmail).HasMaxLength(200);
+        builder.Property(r => r.TelefoneFinal).IsRequired().HasMaxLength(4);
+        builder.Property(r => r.MensagemId).HasMaxLength(128);
+        builder.Property(r => r.Token).IsRequired().HasMaxLength(32);
+        builder.Property(r => r.Erro).HasMaxLength(300);
+        builder.HasIndex(r => new { r.EntidadeTipo, r.EntidadeId });
+        builder.HasIndex(r => r.MensagemId).IsUnique().HasFilter("[MensagemId] IS NOT NULL");
+        builder.HasIndex(r => r.Token).IsUnique();
+    }
+}

@@ -134,6 +134,7 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<ContatoEmailRelatorio> ContatosEmailRelatorio => Set<ContatoEmailRelatorio>();
     public DbSet<EnvioEmailInspecao> EnviosEmailInspecao => Set<EnvioEmailInspecao>();
     public DbSet<ContatoObra> ContatosObra => Set<ContatoObra>();
+    public DbSet<RastreioEnvioWhatsApp> RastreiosEnvioWhatsApp => Set<RastreioEnvioWhatsApp>();
     public DbSet<EnvioDocumento> EnviosDocumento => Set<EnvioDocumento>();
 
     public DbSet<Alojamento> Alojamentos => Set<Alojamento>();
@@ -291,6 +292,8 @@ public class SstDbContext : DbContext, IAppDbContext
             c.Ativo && (c.ObraId == null || _usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId.Value)));
         modelBuilder.Entity<ContatoObra>().HasQueryFilter(c =>
             c.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId)));
+        modelBuilder.Entity<RastreioEnvioWhatsApp>().HasQueryFilter(r =>
+            r.Ativo && (r.ObraId == null || _usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(r.ObraId.Value)));
         modelBuilder.Entity<EnvioDocumento>().HasQueryFilter(e =>
             e.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(e.ObraId)));
         modelBuilder.Entity<AcidenteFoto>().HasQueryFilter(f =>

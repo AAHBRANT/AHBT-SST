@@ -3773,6 +3773,21 @@ public static class NovidadesSeeder
                     "A tabela de ações era apertada, com botões espalhados e textos cortados.",
                     "Agora o plano mostra no topo quantas ações há, quantas foram concluídas, quantas estão fora do prazo e o andamento em %. Dá para filtrar por em andamento ou concluídas. Ação de DDS e a reunião de análise concluem sozinhas; as demais se comprovam pela inspeção."),
             }),
+        new(
+            Versao: "5.223.0",
+            Titulo: "Contatos de segurança e trilha de assinatura",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Novos contatos na obra",
+                    "A aba Contatos e envios não tinha lugar para o Técnico nem para o Engenheiro de segurança, e o Engenheiro não dizia se era de produção ou de segurança.",
+                    "A aba agora tem Engenheiro de produção, Engenheiro de segurança e Técnico de segurança. Quem tem perfil de acesso vinculado à obra já aparece sugerido, com nome e e-mail preenchidos; basta informar o WhatsApp e a autorização. O WhatsApp deixou de aparecer como em breve."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Trilha de assinatura",
+                    "Não dava para saber se o aviso de assinatura no WhatsApp tinha chegado, se a pessoa leu ou se abriu o link.",
+                    "Na inspeção, o botão Trilha de assinatura mostra para cada pessoa avisada: enviado, entregue, lido, abriu o link e assinou, com data e hora. Quem ainda não assinou pode receber o aviso de novo pelo botão Reenviar aviso. O aviso de assinatura passa a ir para o Técnico e o Engenheiro de segurança da obra."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

@@ -7,6 +7,7 @@ import {
   papelContatoObraLabel,
   type ContatoObra,
   type SalvarContatoObra,
+  type SugestaoContatoObra,
 } from '../../lib/api';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
 import {
@@ -30,12 +31,15 @@ import {
   useConfirmar,
 } from '@ui';
 
-// Aba "Contatos e envios" da obra (09/12/2026): quatro slots fixos — Gestor, Engenheiro, Encarregado e
-// Cliente/Fiscal — que recebem os documentos enviados manualmente (ocorrências, depois relatórios).
+// Aba "Contatos e envios" da obra (09/12/2026): slots fixos — Gestor, Engenheiro de produção, Engenheiro e
+// Técnico de segurança, Encarregado e Cliente/Fiscal. Slot vazio mostra quem tem o perfil vinculado à obra
+// ("Do perfil") e o Adicionar já vem com nome, cargo e e-mail dessa pessoa. — que recebem os documentos enviados manualmente (ocorrências, depois relatórios).
 
 const PAPEIS: PapelContatoObra[] = [
   PapelContatoObra.Gestor,
   PapelContatoObra.Engenheiro,
+  PapelContatoObra.EngenheiroSeguranca,
+  PapelContatoObra.TecnicoSeguranca,
   PapelContatoObra.Encarregado,
   PapelContatoObra.ClienteFiscal,
 ];
@@ -96,6 +100,7 @@ const vazioParaNull = (v: string) => (v.trim() === '' ? null : v);
 
 export function ContatosObraTab({ obraId }: { obraId: string }) {
   const [contatos, setContatos] = useState<ContatoObra[]>([]);
+  const [sugestoes, setSugestoes] = useState<SugestaoContatoObra[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [editando, setEditando] = useState<{ id: string | null; form: SalvarContatoObra } | null>(null);
@@ -107,7 +112,12 @@ export function ContatosObraTab({ obraId }: { obraId: string }) {
   const carregar = useCallback(async () => {
     setCarregando(true);
     try {
-      setContatos(await api.contatosObra.listar(obraId));
+      const [lista, sug] = await Promise.all([
+        api.contatosObra.listar(obraId),
+        api.contatosObra.sugestoes(obraId).catch(() => [] as SugestaoContatoObra[]),
+      ]);
+      setContatos(lista);
+      setSugestoes(sug);
       setErro(null);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao carregar os contatos da obra.');
@@ -120,10 +130,12 @@ export function ContatosObraTab({ obraId }: { obraId: string }) {
     void carregar();
   }, [carregar]);
 
-  function abrir(papel: PapelContatoObra) {
+  function abrir(papel: PapelContatoObra, sugestao?: SugestaoContatoObra) {
     const atual = contatos.find((c) => c.papel === papel);
     setErroForm(null);
-    setEditando({ id: atual?.id ?? null, form: atual ? formDoContato(atual) : formVazio(papel) });
+    const novo = formVazio(papel);
+    if (sugestao) Object.assign(novo, { nome: sugestao.nome, cargo: sugestao.cargo, email: sugestao.email || null });
+    setEditando({ id: atual?.id ?? null, form: atual ? formDoContato(atual) : novo });
   }
 
   function alterar(parcial: Partial<SalvarContatoObra>) {
@@ -173,7 +185,8 @@ export function ContatosObraTab({ obraId }: { obraId: string }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: tokensUi.espaco.lg }}>
       <Text size={300} style={{ color: 'var(--sst-color-neutral-dark)', textAlign: 'justify' }}>
         Quem recebe os documentos desta obra. O envio é sempre manual: ao concluir uma ocorrência, o técnico ou
-        engenheiro confere a prévia e envia. E-mail já funciona; WhatsApp em breve.
+        engenheiro confere a prévia e envia, por e-mail e/ou WhatsApp. Técnico e Engenheiro de segurança aparecem
+        sugeridos a partir do perfil de acesso de quem está vinculado à obra.
       </Text>
       {erro && (
         <FeedbackInline tom="erro" aoFechar={() => setErro(null)}>
@@ -189,6 +202,7 @@ export function ContatosObraTab({ obraId }: { obraId: string }) {
       >
         {PAPEIS.map((papel) => {
           const c = contatos.find((x) => x.papel === papel);
+          const doPerfil = sugestoes.filter((s) => s.papel === papel);
           return (
             <div
               key={papel}
@@ -252,11 +266,36 @@ export function ContatosObraTab({ obraId }: { obraId: string }) {
                 </>
               ) : (
                 <div style={{ marginTop: 'auto' }}>
-                  <Text size={200} block style={{ color: 'var(--sst-color-neutral-dark)', marginBottom: 8 }}>
-                    Nenhum contato definido.
-                  </Text>
-                  <Button appearance="primary" size="small" icon={<Add24Regular />} onClick={() => abrir(papel)}>
-                    Adicionar
+                  {doPerfil.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
+                      <Text size={200} style={{ color: 'var(--sst-color-neutral-dark)' }}>
+                        Do perfil de acesso da obra:
+                      </Text>
+                      {doPerfil.map((s) => (
+                        <Button
+                          key={s.usuarioId}
+                          appearance="primary"
+                          size="small"
+                          icon={<Add24Regular />}
+                          onClick={() => abrir(papel, s)}
+                          style={{ justifyContent: 'flex-start' }}
+                        >
+                          {s.nome}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    <Text size={200} block style={{ color: 'var(--sst-color-neutral-dark)', marginBottom: 8 }}>
+                      Nenhum contato definido.
+                    </Text>
+                  )}
+                  <Button
+                    appearance={doPerfil.length > 0 ? 'secondary' : 'primary'}
+                    size="small"
+                    icon={<Add24Regular />}
+                    onClick={() => abrir(papel)}
+                  >
+                    {doPerfil.length > 0 ? 'Outra pessoa' : 'Adicionar'}
                   </Button>
                 </div>
               )}
@@ -315,7 +354,7 @@ export function ContatosObraTab({ obraId }: { obraId: string }) {
                           onChange={(_, d) => alterar({ canalPreferido: Number(d.value) as CanalPreferidoContato })}
                         >
                           <option value={CanalPreferidoContato.Email}>E-mail</option>
-                          <option value={CanalPreferidoContato.WhatsApp}>WhatsApp (em breve)</option>
+                          <option value={CanalPreferidoContato.WhatsApp}>WhatsApp</option>
                           <option value={CanalPreferidoContato.Ambos}>E-mail e WhatsApp</option>
                         </Select>
                       </Field>

@@ -122,6 +122,7 @@ public interface IAppDbContext
     DbSet<EnvioEmailInspecao> EnviosEmailInspecao { get; }
     DbSet<ContatoObra> ContatosObra { get; }
     DbSet<EnvioDocumento> EnviosDocumento { get; }
+    DbSet<RastreioEnvioWhatsApp> RastreiosEnvioWhatsApp { get; }
 
     DbSet<Alojamento> Alojamentos { get; }
     DbSet<AlojamentoMorador> AlojamentoMoradores { get; }

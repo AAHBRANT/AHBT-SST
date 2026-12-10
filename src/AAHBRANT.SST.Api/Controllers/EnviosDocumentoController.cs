@@ -21,6 +21,11 @@ public class EnviosDocumentoController : ControllerBase
     public async Task<IActionResult> ListarContatos(Guid obraId, CancellationToken ct)
         => Ok(await _mediator.Send(new ListarContatosObraQuery(obraId), ct));
 
+    [Authorize(Policy = "organizacional:ver")]
+    [HttpGet("api/obras/{obraId:guid}/contatos/sugestoes")]
+    public async Task<IActionResult> ListarSugestoesContatos(Guid obraId, CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarSugestoesContatoObraQuery(obraId), ct));
+
     [Authorize(Policy = "organizacional:editar")]
     [HttpPost("api/obras/{obraId:guid}/contatos")]
     public async Task<IActionResult> CriarContato(Guid obraId, SalvarContatoObraRequestBody body, CancellationToken ct)
