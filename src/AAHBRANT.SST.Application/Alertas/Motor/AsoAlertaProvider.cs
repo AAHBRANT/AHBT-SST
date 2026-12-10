@@ -16,8 +16,14 @@ public class AsoAlertaProvider : IAlertaOrigemProvider
 
     public async Task<List<AlertaOrigemItem>> ObterItensAsync(CancellationToken ct = default)
     {
-        var asos = await _db.Asos
-            .Include(a => a.Trabalhador)
+        // AsNoTracking + projeção: antes o Include(Trabalhador) carregava a entidade inteira (com FotoConteudo) de todos.
+        // A navegação na projeção mantém o mesmo INNER JOIN filtrado do Include, então o conjunto de itens não muda.
+        var asos = await _db.Asos.AsNoTracking()
+            .Select(a => new
+            {
+                a.Id, a.TrabalhadorId, a.DataExame, a.DataValidade, a.ResultadoStatus,
+                TrabalhadorNome = a.Trabalhador!.Nome, TrabalhadorObraId = a.Trabalhador.ObraId,
+            })
             .ToListAsync(ct);
 
         // O ASO vigente de cada trabalhador é o do exame mais recente (AsoVigente, regra única); os anteriores
@@ -34,9 +40,9 @@ public class AsoAlertaProvider : IAlertaOrigemProvider
             DataVencimento = aso.DataValidade,
             TipoAlertaVencendo = TipoAlerta.AsoVencendo,
             TipoAlertaVencido = TipoAlerta.AsoVencido,
-            Titulo = $"ASO de {aso.Trabalhador?.Nome ?? "trabalhador"} — validade {aso.DataValidade:dd/MM/yyyy}",
+            Titulo = $"ASO de {aso.TrabalhadorNome ?? "trabalhador"} — validade {aso.DataValidade:dd/MM/yyyy}",
             TrabalhadorId = aso.TrabalhadorId,
-            ObraId = aso.Trabalhador?.ObraId,
+            ObraId = aso.TrabalhadorObraId,
         }).ToList();
     }
 }
