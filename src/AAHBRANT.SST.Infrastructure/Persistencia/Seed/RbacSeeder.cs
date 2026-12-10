@@ -287,5 +287,68 @@ public static class RbacSeeder
         }
 
         await db.SaveChangesAsync(ct);
+
+        await ConcederAsoClinicoQuemJaViaAsync(db, ct);
+    }
+
+    // aso:ver_clinico passou a ser checada de verdade em 10/12/2026 (LGPD): antes, quem tinha só
+    // aso:ver_status já recebia as observações clínicas e baixava o arquivo do ASO. Para não tirar isso
+    // de quem precisa no dia a dia, estes perfis de sistema recebem aso:ver_clinico no MESMO escopo do
+    // aso:ver_status que já têm. Exceção pontual à regra do cabeçalho (não semear a matriz), restrita a
+    // manter o acesso que esses perfis já tinham. Idempotente e respeita a matriz: só insere se o perfil
+    // nunca teve linha de aso:ver_clinico (nem inativa/negada — se o Admin tirou, não volta sozinho).
+    // Os demais perfis (Diretor, Gestor QSMS, RH, Gestor de Obra, Encarregado, Auditor, Terceiro,
+    // Trabalhador) deixam de ver o clínico; o Admin concede em Perfis & Matriz se precisar.
+    private static readonly TipoPerfilAcesso[] PerfisQueMantemAsoClinico =
+    {
+        TipoPerfilAcesso.Administrador,
+        TipoPerfilAcesso.EngenheiroSeguranca,
+        TipoPerfilAcesso.TecnicoSeguranca,
+        TipoPerfilAcesso.MedicoDoTrabalho,
+    };
+
+    private static async Task ConcederAsoClinicoQuemJaViaAsync(SstDbContext db, CancellationToken ct)
+    {
+        var permissoes = await db.Permissoes
+            .Where(p => p.Codigo == "aso:ver_status" || p.Codigo == "aso:ver_clinico")
+            .Select(p => new { p.Id, p.Codigo })
+            .ToListAsync(ct);
+        var verStatusId = permissoes.FirstOrDefault(p => p.Codigo == "aso:ver_status")?.Id;
+        var verClinicoId = permissoes.FirstOrDefault(p => p.Codigo == "aso:ver_clinico")?.Id;
+        if (verStatusId is null || verClinicoId is null) return;
+
+        var perfis = await db.PerfisAcesso
+            .Where(p => p.Tipo != null && PerfisQueMantemAsoClinico.Contains(p.Tipo.Value))
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+        if (perfis.Count == 0) return;
+
+        var linhas = await db.PerfisAcessoPermissoes
+            .IgnoreQueryFilters()
+            .Where(pp => perfis.Contains(pp.PerfilAcessoId)
+                && (pp.PermissaoId == verStatusId || pp.PermissaoId == verClinicoId))
+            .Select(pp => new { pp.PerfilAcessoId, pp.PermissaoId, pp.Escopo, pp.Ativo, pp.Permitido })
+            .ToListAsync(ct);
+
+        var jaTemLinhaClinico = linhas.Where(l => l.PermissaoId == verClinicoId).Select(l => l.PerfilAcessoId).ToHashSet();
+        var novos = linhas
+            .Where(l => l.PermissaoId == verStatusId && l.Ativo && l.Permitido && !jaTemLinhaClinico.Contains(l.PerfilAcessoId))
+            .Select(l => new { l.PerfilAcessoId, l.Escopo })
+            .Distinct()
+            .ToList();
+        if (novos.Count == 0) return;
+
+        foreach (var n in novos)
+        {
+            db.PerfisAcessoPermissoes.Add(new PerfilAcessoPermissao
+            {
+                PerfilAcessoId = n.PerfilAcessoId,
+                PermissaoId = verClinicoId.Value,
+                Escopo = n.Escopo,
+                Permitido = true
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 }

@@ -66,6 +66,7 @@ builder.Services.AddScoped<IUsuarioAtualResolver, UsuarioAtualResolver>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AAHBRANT.SST.Application.Common.Interfaces.ITokenAcessoUsuario, AAHBRANT.SST.Api.Autorizacao.TokenAcessoUsuarioHttp>();
 builder.Services.AddScoped<AAHBRANT.SST.Application.Common.Interfaces.IClienteIpProvider, ClienteIpProvider>();
+builder.Services.AddScoped<AAHBRANT.SST.Application.Common.Seguranca.IPermissaoUsuarioAtual, PermissaoUsuarioAtual>();
 // ICurrentUserService (camada 3 do RBAC) é registrado em AddInfrastructure — ver EscopoPorObraMiddleware.
 
 builder.Services.AddControllers();

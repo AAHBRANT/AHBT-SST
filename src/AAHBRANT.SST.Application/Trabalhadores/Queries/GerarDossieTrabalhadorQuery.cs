@@ -49,9 +49,12 @@ public class GerarDossieTrabalhadorQueryHandler : IRequestHandler<GerarDossieTra
     private readonly IMediator _mediator;
     private readonly IPdfMesclador _mesclador;
     private readonly IDossieTrabalhadorPdfService _pdf;
+    private readonly IPermissaoUsuarioAtual? _permissoes;
 
-    public GerarDossieTrabalhadorQueryHandler(IAppDbContext db, IMediator mediator, IPdfMesclador mesclador, IDossieTrabalhadorPdfService pdf)
+    public GerarDossieTrabalhadorQueryHandler(IAppDbContext db, IMediator mediator, IPdfMesclador mesclador, IDossieTrabalhadorPdfService pdf,
+        IPermissaoUsuarioAtual? permissoes = null)
     {
+        _permissoes = permissoes;
         _db = db;
         _mediator = mediator;
         _mesclador = mesclador;
@@ -66,7 +69,7 @@ public class GerarDossieTrabalhadorQueryHandler : IRequestHandler<GerarDossieTra
 
         var trabalhador = await _db.Trabalhadores.AsNoTracking()
             .Where(t => t.Id == request.Id)
-            .Select(t => new { t.Nome, ObraNome = t.Obra!.Nome, ObraLogo = t.Obra!.LogoConteudo })
+            .Select(t => new { t.Nome, t.ObraId, ObraNome = t.Obra!.Nome, ObraLogo = t.Obra!.LogoConteudo })
             .FirstAsync(ct);
 
         var documentos = new List<(ItemIndiceDossie Item, byte[]? Pdf)>();
@@ -76,7 +79,7 @@ public class GerarDossieTrabalhadorQueryHandler : IRequestHandler<GerarDossieTra
         await AdicionarCertificadosAsync(request.Id, trabalhador.ObraNome, trabalhador.ObraLogo, Adicionar, ct);
         await AdicionarDocumentosAssinadosAsync(request.Id, Adicionar, ct);
         await AdicionarEpiAsync(request.Id, trabalhador.ObraNome, trabalhador.ObraLogo, Adicionar, ct);
-        await AdicionarAsosAsync(request.Id, trabalhador.ObraNome, trabalhador.ObraLogo, Adicionar, ct);
+        await AdicionarAsosAsync(request.Id, trabalhador.ObraId, trabalhador.ObraNome, trabalhador.ObraLogo, Adicionar, ct);
 
         var ordemSecao = new[] { SecaoCertificados, SecaoTurmas, SecaoDds, SecaoEpi, SecaoAso, SecaoOutros };
         documentos = documentos
@@ -243,13 +246,16 @@ public class GerarDossieTrabalhadorQueryHandler : IRequestHandler<GerarDossieTra
         }
     }
 
-    private async Task AdicionarAsosAsync(Guid trabalhadorId, string obraNome, byte[]? obraLogo, AdicionarDocumento adicionar, CancellationToken ct)
+    private async Task AdicionarAsosAsync(Guid trabalhadorId, Guid obraId, string obraNome, byte[]? obraLogo, AdicionarDocumento adicionar, CancellationToken ct)
     {
         var asos = await _db.Asos.AsNoTracking()
             .NoEscopoDoTrabalhador(_db, a => a.TrabalhadorId)
             .Where(a => a.TrabalhadorId == trabalhadorId && _db.ArquivosAso.Any(x => x.AsoId == a.Id))
             .Select(a => new { a.Id, a.Tipo, a.DataExame })
             .ToListAsync(ct);
+
+        // O arquivo do ASO é o exame em si (dado de saúde): sem aso:ver_clinico na obra, entra só no índice.
+        var podeVerClinico = asos.Count > 0 && await AAHBRANT.SST.Application.Asos.AsoClinico.PodeVerAsync(_permissoes, obraId, ct);
 
         foreach (var aso in asos)
         {
@@ -262,6 +268,11 @@ public class GerarDossieTrabalhadorQueryHandler : IRequestHandler<GerarDossieTra
                 TipoExameAso.Demissional => "ASO Demissional",
                 _ => $"ASO {aso.Tipo}",
             };
+            if (!podeVerClinico)
+            {
+                adicionar(SecaoAso, titulo, aso.DataExame, null, "Conteúdo clínico: requer a permissão de ver o ASO completo.");
+                continue;
+            }
             var arquivo = await _mediator.Send(new ObterArquivoAsoQuery(aso.Id), ct);
             var (pdf, motivo) = arquivo is null
                 ? ((byte[]?)null, "Arquivo do ASO não encontrado.")
