@@ -3788,6 +3788,25 @@ public static class NovidadesSeeder
                     "Não dava para saber se o aviso de assinatura no WhatsApp tinha chegado, se a pessoa leu ou se abriu o link.",
                     "Na inspeção, o botão Trilha de assinatura mostra para cada pessoa avisada: enviado, entregue, lido, abriu o link e assinou, com data e hora. Quem ainda não assinou pode receber o aviso de novo pelo botão Reenviar aviso. O aviso de assinatura passa a ir para o Técnico e o Engenheiro de segurança da obra."),
             }),
+        new(
+            Versao: "5.224.0",
+            Titulo: "Sistema com mais vida: animações e tendências",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Tendência nos cards do Início",
+                    "Os cards do Início mostravam só o número de hoje, com um ícone decorativo no canto.",
+                    "Obras, Funcionários, EPIs entregues e DDS agora mostram um minigráfico dos últimos 14 dias e se a semana subiu ou desceu, em verde quando a mudança é boa e em vermelho quando é ruim. Passe o mouse no gráfico para ver cada dia."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Relato por voz e leitura com IA",
+                    "Enquanto o microfone gravava ou a IA lia um documento, só aparecia um ponto piscando ou um ícone girando.",
+                    "O microfone ganhou um brilho que acompanha a sua voz, e a leitura com IA (EAP, PGR, PCMSO, ocorrências e Suporte IA) mostra o documento sendo lido. A EAP agora pode ser arrastada para a tela."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Botões com animação",
+                    "Os botões não davam retorno do que estava acontecendo.",
+                    "Baixar PDF enche de verde com a porcentagem; o envio da ocorrência é feito arrastando o botão; a lixeira abre a tampa e a linha excluída se desfaz; aprovar o PGR solta confete; a assinatura confirmada desenha o rabisco; o sininho balança com aviso novo; a digital e o rosto mostram a leitura acontecendo."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

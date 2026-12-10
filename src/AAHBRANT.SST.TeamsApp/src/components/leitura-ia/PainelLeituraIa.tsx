@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarraProgresso, Button, FeedbackInline, Text } from '@ui';
+import { Button, FeedbackInline, IaLendo } from '@ui';
 import { Sparkle24Regular } from '@fluentui/react-icons';
 import { api, StatusLeituraIa, type DocumentoLeituraIa, type LeituraIa } from '../../lib/api';
 
@@ -76,16 +76,11 @@ export function PainelLeituraIa({
         </FeedbackInline>
       )}
       {leitura && (leitura.status === StatusLeituraIa.Pendente || leitura.status === StatusLeituraIa.Lendo) && (
-        <div style={{ border: '1px solid var(--sst-border-soft)', borderRadius: 10, padding: 12, display: 'grid', gap: 6 }}>
-          <Text weight="semibold">Lendo o {nome} com IA…</Text>
-          <BarraProgresso
-            percentual={leitura.passosTotal > 0 ? Math.round((100 * leitura.passosConcluidos) / leitura.passosTotal) : 0}
-            aria-label={`Progresso da leitura do ${nome}`}
-          />
-          <Text size={200}>
-            {leitura.etapa ?? 'Na fila'} · pode sair desta tela, o aviso chega no sininho quando terminar.
-          </Text>
-        </div>
+        <IaLendo
+          titulo={`Lendo o ${nome} com IA…`}
+          etapa={`${leitura.etapa ?? 'Na fila'} · pode sair desta tela, o aviso chega no sininho quando terminar.`}
+          percentual={leitura.passosTotal > 0 ? (100 * leitura.passosConcluidos) / leitura.passosTotal : 0}
+        />
       )}
       {leitura?.status === StatusLeituraIa.Concluida && (
         <FeedbackInline
