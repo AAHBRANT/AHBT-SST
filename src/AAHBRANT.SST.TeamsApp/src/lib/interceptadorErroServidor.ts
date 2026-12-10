@@ -37,6 +37,19 @@ function mensagemDoCorpo(corpo: string, status: number): string {
   return 'O servidor recusou a operação.';
 }
 
+// Requisições em segundo plano (fila offline, encerramento da câmera ao vivo) têm tratamento próprio de erro
+// e não devem abrir o modal. Marcamos o RequestInit num WeakSet (sem header extra, para não mexer em CORS).
+const silenciosas = new WeakSet<RequestInit>();
+
+export function marcarSilenciosa(init: RequestInit = {}): RequestInit {
+  silenciosas.add(init);
+  return init;
+}
+
+export function fetchSilencioso(entrada: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  return fetch(entrada, marcarSilenciosa(init));
+}
+
 let instalado = false;
 
 export function instalarInterceptadorErroServidor(): void {
@@ -52,8 +65,10 @@ export function instalarInterceptadorErroServidor(): void {
       // Só a API do SST (o agente de biometria local e serviços externos têm tratamento próprio).
       const base = API_BASE_URL || window.location.origin;
       const ehApi = url.includes('/api/') && (url.startsWith(base) || url.startsWith('/api/'));
+      const silenciosa = !!init && (silenciosas.has(init) || init.keepalive === true);
       if (
         !resposta.ok &&
+        !silenciosa &&
         ehApi &&
         ehMutacao(metodo) &&
         !STATUS_IGNORADOS.has(resposta.status) &&

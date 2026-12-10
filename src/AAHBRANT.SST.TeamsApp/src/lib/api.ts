@@ -3,6 +3,7 @@ import type { CredencialLeitura } from './agenteBiometricoLocal';
 import { localizacaoParaCorpo, obterLocalizacaoAssinatura } from './localizacaoAssinatura';
 import { API_BASE_URL } from './apiBase';
 import { montarHeadersAuth } from './authHeaders';
+import { marcarSilenciosa } from './interceptadorErroServidor';
 import { syncFetchBlob, syncFetchJson, syncMutateJson, syncMutateMultipart } from './offline/syncEngine';
 
 export const StatusObra = {
@@ -8123,11 +8124,11 @@ export const api = {
       // no pagehide. Sem eles, busca o token (pode não dar tempo se a página já estiver fechando).
       encerrar: async (sessaoId: string, cabecalhos?: Record<string, string>): Promise<void> => {
         try {
-          await fetch(`${API_BASE_URL}/api/cameras/ao-vivo/${sessaoId}/encerrar`, {
+          await fetch(`${API_BASE_URL}/api/cameras/ao-vivo/${sessaoId}/encerrar`, marcarSilenciosa({
             method: 'POST',
             headers: cabecalhos ?? (await montarHeadersAuth()),
             keepalive: true,
-          });
+          }));
         } catch {
           // Sem rede ou página fechando: o servidor encerra por inatividade em 60 s.
         }
