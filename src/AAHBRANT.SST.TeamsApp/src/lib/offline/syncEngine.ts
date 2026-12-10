@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '../apiBase';
 import { montarHeadersAuth } from '../authHeaders';
+import { fetchSilencioso } from '../interceptadorErroServidor';
 import { offlineDb, blobParaGravar, type ItemFilaSaida } from './db';
 import { contaOffline } from './conta';
 import { aplicarAcaoInspecao, ehEncerramentoInspecao, ehCriacaoInspecao } from './inspecaoEstado';
@@ -108,7 +109,7 @@ export async function reenviarConflito(id: number) {
     const conta = contaDoHeader(headers) ?? (import.meta.env.DEV ? 'desenvolvimento' : undefined);
     if (conta !== conflito.item.conta) throw new Error('Entre com a conta que registrou esta inspeção para reenviar.');
     if (!ehCriacaoInspecao(conflito.item)) {
-    const response = await fetch(`${API_BASE_URL}/api/inspecoes/${conflito.item.inspecaoId}`, { headers });
+    const response = await fetchSilencioso(`${API_BASE_URL}/api/inspecoes/${conflito.item.inspecaoId}`, { headers });
     if (!response.ok) throw new Error('Não foi possível conferir a versão atual da inspeção. Tente novamente com internet e login ativo.');
     const detalhe = await response.json();
     const respostaId = /^\/api\/inspecoes\/respostas\/([^/]+)/.exec(conflito.item.url)?.[1];
@@ -211,7 +212,7 @@ export async function syncFetchJson<T>(
   authHeaders?: Record<string, string>,
 ): Promise<T> {
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetchSilencioso(`${API_BASE_URL}${path}`, {
       ...init,
       headers: { 'Content-Type': 'application/json', ...authHeaders, ...init?.headers },
     });
@@ -248,7 +249,7 @@ export async function syncFetchJson<T>(
 
 export async function syncFetchBlob(path: string, authHeaders?: Record<string, string>): Promise<Blob> {
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, { headers: authHeaders });
+    const response = await fetchSilencioso(`${API_BASE_URL}${path}`, { headers: authHeaders });
     marcarOnline(true);
     if (!response.ok) {
       const corpo = await lerCorpoErro(response);
@@ -307,7 +308,7 @@ export async function syncMutateJson<T>(
 
   if (online) {
     try {
-      const response = await fetch(`${API_BASE_URL}${path}`, {
+      const response = await fetchSilencioso(`${API_BASE_URL}${path}`, {
         method: metodo,
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey, ...authHeaders },
         body: corpo !== undefined ? JSON.stringify(corpo) : undefined,
@@ -369,7 +370,7 @@ export async function syncMutateMultipart<T>(
 
   if (online) {
     try {
-      const response = await fetch(`${API_BASE_URL}${path}`, {
+      const response = await fetchSilencioso(`${API_BASE_URL}${path}`, {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey, ...authHeaders },
         body: formData,
@@ -493,7 +494,7 @@ export async function sincronizarFilaSaida(): Promise<void> {
         if (form && item.versaoResposta != null) form.set('versaoEsperada', item.versaoResposta);
         const corpo = !item.isFormData && item.versaoResposta != null
           ? JSON.stringify({ ...JSON.parse(item.corpoJson ?? '{}'), versaoEsperada: item.versaoResposta }) : item.corpoJson;
-        const response = await fetch(`${API_BASE_URL}${item.url}`, {
+        const response = await fetchSilencioso(`${API_BASE_URL}${item.url}`, {
           method: item.metodo,
           headers: item.isFormData
             ? { 'Idempotency-Key': item.idempotencyKey, ...authHeaders }
