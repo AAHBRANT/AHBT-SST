@@ -30,7 +30,9 @@ public class RelatorioEnvioConfiguracao : IEntityTypeConfiguration<RelatorioEnvi
     public void Configure(EntityTypeBuilder<RelatorioEnvio> builder)
     {
         builder.Property(e => e.Erro).HasMaxLength(500);
+        builder.Property(e => e.MensagemId).HasMaxLength(200);
         builder.HasIndex(e => e.RelatorioGeradoId);
+        builder.HasIndex(e => e.MensagemId);
         builder.HasQueryFilter(e => e.Ativo);
     }
 }
@@ -61,5 +63,14 @@ public class ConfiguracaoEnvioAgendadoConfiguracao : IEntityTypeConfiguration<Co
     {
         builder.HasIndex(c => c.Tipo).IsUnique();
         builder.Property(c => c.AlteradoPorNome).HasMaxLength(200);
+    }
+}
+
+public class PausaEnvioObraConfiguracao : IEntityTypeConfiguration<PausaEnvioObra>
+{
+    public void Configure(EntityTypeBuilder<PausaEnvioObra> builder)
+    {
+        builder.HasIndex(p => new { p.Tipo, p.ObraId }).IsUnique();
+        builder.Property(p => p.AlteradoPorNome).HasMaxLength(200);
     }
 }

@@ -13,9 +13,8 @@ import { TagsIdentificacaoTab } from '../identificacao/TagsIdentificacaoTab';
 import { LeitorNfcTab } from '../identificacao/LeitorNfcTab';
 import { NovidadesTab } from './NovidadesTab';
 import { LeitoresDigitalTab } from './LeitoresDigitalTab';
-import { DestinatariosRelatoriosTab } from './DestinatariosRelatoriosTab';
 import { PendenciasAutomaticasTab } from './PendenciasAutomaticasTab';
-import { EnviosAgendadosTab } from './EnviosAgendadosTab';
+import { EnviosAutomaticosTab } from './EnviosAutomaticosTab';
 
 const ABAS_PILAR = ['obras', 'acesso', 'integracoes', 'dispositivos', 'notificacoes', 'novidades'] as const;
 type AbaPilarAdministracao = (typeof ABAS_PILAR)[number];
@@ -23,7 +22,7 @@ type AbaPilarAdministracao = (typeof ABAS_PILAR)[number];
 type SubAcesso = 'acesso' | 'auditoria' | 'assinaturas';
 type SubIntegracoes = 'grh' | 'gsupri' | 'obrasGnesis' | 'prazoReposicao';
 type SubDispositivos = 'tags' | 'leitor' | 'leitoresDigital';
-type SubNotificacoes = 'destinatarios' | 'pendencias' | 'envios';
+type SubNotificacoes = 'pendencias' | 'envios';
 
 const MAPA_ABA_LEGADA: Record<string, { aba: AbaPilarAdministracao; sub: string }> = {
   auditoria: { aba: 'acesso', sub: 'auditoria' },
@@ -35,7 +34,8 @@ const MAPA_ABA_LEGADA: Record<string, { aba: AbaPilarAdministracao; sub: string 
   tags: { aba: 'dispositivos', sub: 'tags' },
   leitor: { aba: 'dispositivos', sub: 'leitor' },
   leitoresDigital: { aba: 'dispositivos', sub: 'leitoresDigital' },
-  destinatarios: { aba: 'notificacoes', sub: 'destinatarios' },
+  // Destinatários dos relatórios e Envios agendados viraram uma aba só: Envios automáticos (10/12/2026).
+  destinatarios: { aba: 'notificacoes', sub: 'envios' },
   pendencias: { aba: 'notificacoes', sub: 'pendencias' },
   envios: { aba: 'notificacoes', sub: 'envios' },
 };
@@ -81,7 +81,7 @@ export function AdministracaoPage() {
   const subDispositivos: SubDispositivos =
     subNaUrl === 'leitor' || subNaUrl === 'leitoresDigital' ? subNaUrl : 'tags';
   const subNotificacoes: SubNotificacoes =
-    subNaUrl === 'pendencias' ? 'pendencias' : subNaUrl === 'envios' ? 'envios' : 'destinatarios';
+    subNaUrl === 'envios' || subNaUrl === 'destinatarios' ? 'envios' : 'pendencias';
 
   return (
     <div>
@@ -171,14 +171,12 @@ export function AdministracaoPage() {
             aoMudar={mudarSub}
             aria-label="Relatórios e Pendências Automáticas"
             abas={[
-              { valor: 'destinatarios', rotulo: 'Destinatários dos relatórios' },
               { valor: 'pendencias', rotulo: 'Pendências automáticas' },
-              { valor: 'envios', rotulo: 'Envios agendados' },
+              { valor: 'envios', rotulo: 'Envios automáticos' },
             ]}
           />
-          {subNotificacoes === 'destinatarios' && <DestinatariosRelatoriosTab />}
           {subNotificacoes === 'pendencias' && <PendenciasAutomaticasTab />}
-          {subNotificacoes === 'envios' && <EnviosAgendadosTab />}
+          {subNotificacoes === 'envios' && <EnviosAutomaticosTab />}
         </>
       )}
 

@@ -19,7 +19,7 @@ public class EnviosAgendadosTests
         Assert.False(await EnviosAgendados.LiberadoHojeAsync(db, TipoRelatorio.AuditoriaAssinaturas, Hoje, default));
 
         var lista = await new ListarEnviosAgendadosQueryHandler(db).Handle(new(Hoje), default);
-        Assert.Equal(3, lista.Count);
+        Assert.Equal(4, lista.Count);
         Assert.False(lista.Single(e => e.Tipo == TipoRelatorio.AuditoriaAssinaturas).Ligado);
     }
 
@@ -35,7 +35,7 @@ public class EnviosAgendadosTests
         Assert.True(await EnviosAgendados.LiberadoHojeAsync(db, TipoRelatorio.ListaPresencaDds, new DateTime(2026, 12, 21), default));
 
         var configs = await db.ConfiguracoesEnvioAgendado.ToListAsync();
-        Assert.Equal(3, configs.Count);
+        Assert.Equal(4, configs.Count);
         Assert.All(configs, c => Assert.Equal("Wellington", c.AlteradoPorNome));
         // Pausar não liga quem estava desligado.
         Assert.False(configs.Single(c => c.Tipo == TipoRelatorio.AuditoriaAssinaturas).Ligado);
@@ -132,5 +132,113 @@ public class EnviosAgendadosTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => Teste(db, wa).Handle(new(TipoRelatorio.ListaPresencaDds, sem.Id), default));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Teste(db, wa).Handle(new(TipoRelatorio.AvisoDocumentosVencidos, sem.Id), default));
         Assert.Empty(wa.Mensagens);
+    }
+
+    [Fact]
+    public async Task Quem_recebe_por_obra_sugerir_copiar_e_remover()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Nome = "Ponte Rio Cuiá", Codigo = "P" };
+        db.Obras.Add(obra);
+        var gabriel = EquipeDeTeste.Usuario(db, obra.Id, "Gabriel", null, "+5583911118211");
+        var joao = EquipeDeTeste.Usuario(db, null, "João", null, null);
+        await db.SaveChangesAsync();
+
+        await new AdicionarDestinatarioEnvioCommandHandler(db).Handle(new(TipoRelatorio.ListaPresencaDds, gabriel.Id, obra.Id), default);
+        await new AdicionarDestinatarioEnvioCommandHandler(db).Handle(new(TipoRelatorio.ListaPresencaDds, joao.Id, null), default);
+        Assert.Equal(2, await new CopiarDestinatariosEnvioCommandHandler(db).Handle(new(TipoRelatorio.AuditoriaAssinaturas, TipoRelatorio.ListaPresencaDds), default));
+
+        var lista = await new ListarEnviosAgendadosQueryHandler(db).Handle(new(Hoje.AddHours(9)), default);
+        var auditoria = lista.Single(e => e.Tipo == TipoRelatorio.AuditoriaAssinaturas);
+        Assert.Equal("Todas as obras", auditoria.Obras[0].Obra);
+        Assert.Equal("João", Assert.Single(auditoria.Obras[0].Pessoas).Nome);
+        var cuia = auditoria.Obras.Single(o => o.ObraId == obra.Id);
+        var p = Assert.Single(cuia.Pessoas);
+        Assert.True(p.WhatsAppOk);
+        Assert.Equal("8211", p.TelefoneFinal);
+
+        // Remover só tira deste envio; a lista de presença continua.
+        await new RemoverDestinatarioEnvioCommandHandler(db).Handle(new(TipoRelatorio.AuditoriaAssinaturas, gabriel.Id, obra.Id), default);
+        Assert.Equal(new[] { joao.Id }, await DestinatariosEnvio.DaObraAsync(db, TipoRelatorio.AuditoriaAssinaturas, obra.Id, default));
+        Assert.Equal(2, (await DestinatariosEnvio.DaObraAsync(db, TipoRelatorio.ListaPresencaDds, obra.Id, default)).Count);
+    }
+
+    [Fact]
+    public async Task Pausa_por_obra_vale_para_um_envio_ou_todos_e_sai_ao_tirar()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Nome = "Delamari", Codigo = "D" };
+        db.Obras.Add(obra);
+        await db.SaveChangesAsync();
+        var hoje = FusoBrasilia.Agora().Date;
+
+        await new PausarObraEnvioCommandHandler(db).Handle(new(TipoRelatorio.ListaPresencaDds, obra.Id, hoje.AddDays(3), false, "Wellington"), default);
+        Assert.True(await DestinatariosEnvio.ObraPausadaAsync(db, TipoRelatorio.ListaPresencaDds, obra.Id, hoje, default));
+        Assert.False(await DestinatariosEnvio.ObraPausadaAsync(db, TipoRelatorio.AvisoDocumentosVencidos, obra.Id, hoje, default));
+        Assert.False(await DestinatariosEnvio.ObraPausadaAsync(db, TipoRelatorio.ListaPresencaDds, obra.Id, hoje.AddDays(4), default));
+
+        await new PausarObraEnvioCommandHandler(db).Handle(new(TipoRelatorio.ListaPresencaDds, obra.Id, hoje.AddDays(3), true, null), default);
+        Assert.True(await DestinatariosEnvio.ObraPausadaAsync(db, TipoRelatorio.DocumentoParaAssinar, obra.Id, hoje, default));
+
+        await new TirarPausaObraEnvioCommandHandler(db).Handle(new(TipoRelatorio.ListaPresencaDds, obra.Id, true), default);
+        Assert.False(await DestinatariosEnvio.ObraPausadaAsync(db, TipoRelatorio.ListaPresencaDds, obra.Id, hoje, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new PausarObraEnvioCommandHandler(db).Handle(new(TipoRelatorio.ListaPresencaDds, obra.Id, hoje.AddDays(-1), false, null), default));
+    }
+
+    [Fact]
+    public async Task Hora_dias_canais_e_proximo_envio()
+    {
+        var db = DbContextFactory.Criar();
+        var h = new SalvarEnvioAgendadoCommandHandler(db);
+        // Itens vencidos: todo dia às 07:30, só sininho.
+        await h.Handle(new(TipoRelatorio.AvisoDocumentosVencidos, true, null, null, null, "07:30", EnviosAgendados.TodoDia, CanaisEnvio.Sininho), default);
+        var regra = await EnviosAgendados.ObterRegraAsync(db, TipoRelatorio.AvisoDocumentosVencidos, default);
+        Assert.Equal(new TimeSpan(7, 30, 0), regra.Horario);
+        Assert.True(regra.Canal(CanaisEnvio.Sininho));
+        Assert.False(regra.Canal(CanaisEnvio.Email));
+        // Sábado 26/12/2026 às 07:00: sai hoje às 07:30 (antes era só de segunda a sexta).
+        Assert.Equal(new DateTime(2026, 12, 26, 7, 30, 0), regra.Proximo(new DateTime(2026, 12, 26, 7, 0, 0), false));
+        Assert.False(regra.HoraDeRodar(new DateTime(2026, 12, 26, 7, 29, 0)));
+        Assert.True(regra.HoraDeRodar(new DateTime(2026, 12, 26, 7, 30, 0)));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            h.Handle(new(TipoRelatorio.AvisoDocumentosVencidos, true, null, null, null, "25:00"), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            h.Handle(new(TipoRelatorio.AvisoDocumentosVencidos, true, null, null, null, null, 0), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            h.Handle(new(TipoRelatorio.AvisoDocumentosVencidos, true, null, null, null, null, null, CanaisEnvio.WhatsApp), default));
+    }
+
+    [Fact]
+    public async Task Webhook_marca_lido_e_falha_avisa_o_administrador()
+    {
+        var db = DbContextFactory.Criar();
+        var rel = new RelatorioGerado { Tipo = TipoRelatorio.ListaPresencaDds, ChaveUnica = "dds:9", Titulo = "Presença do DDS", Resumo = "x", Imagem = new byte[] { 1 }, GeradoEm = DateTime.UtcNow };
+        db.RelatoriosGerados.Add(rel);
+        db.RelatorioEnvios.Add(new RelatorioEnvio { RelatorioGeradoId = rel.Id, Canal = CanalEnvioRelatorio.WhatsApp, UsuarioId = Guid.NewGuid(), Sucesso = true, MensagemId = "wamid.1" });
+        db.RelatorioEnvios.Add(new RelatorioEnvio { RelatorioGeradoId = rel.Id, Canal = CanalEnvioRelatorio.WhatsApp, UsuarioId = Guid.NewGuid(), Sucesso = true, MensagemId = "wamid.2" });
+        await db.SaveChangesAsync();
+        var aviso = new AvisoFalhaFalso();
+
+        await new AAHBRANT.SST.Application.Assinatura.AtualizarStatusWhatsAppCommandHandler(db, aviso).Handle(new(new[]
+        {
+            new AAHBRANT.SST.Application.Assinatura.StatusWhatsAppRecebido("wamid.1", "read", null, null),
+            new AAHBRANT.SST.Application.Assinatura.StatusWhatsAppRecebido("wamid.2", "failed", null, "131026"),
+        }), default);
+
+        var envios = await db.RelatorioEnvios.ToListAsync();
+        Assert.NotNull(envios.Single(e => e.MensagemId == "wamid.1").LidoEm);
+        Assert.NotNull(envios.Single(e => e.MensagemId == "wamid.2").FalhouEm);
+        var (tipo, falhas) = Assert.Single(aviso.Avisos);
+        Assert.Equal(TipoRelatorio.ListaPresencaDds, tipo);
+        Assert.Contains("131026", Assert.Single(falhas));
+    }
+
+    private sealed class AvisoFalhaFalso : IAvisoFalhaEnvio
+    {
+        public List<(TipoRelatorio, IReadOnlyList<string>)> Avisos { get; } = new();
+        public Task AvisarAsync(TipoRelatorio tipo, IReadOnlyList<string> falhas, CancellationToken ct = default)
+        { Avisos.Add((tipo, falhas)); return Task.CompletedTask; }
     }
 }

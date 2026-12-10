@@ -58,7 +58,16 @@ export function EnviosAgendadosTab() {
   async function salvar(e: EnvioAgendado, ligado: boolean, de: string | null, ate: string | null, mensagem: string) {
     setErro(null);
     try {
-      await api.enviosAgendados.salvar(e.tipo, ligado, de, ate);
+      await api.enviosAgendados.salvar(e.tipo, {
+        ligado,
+        pausadoDe: de,
+        pausadoAte: ate,
+        horario: e.horario,
+        diasSemana: e.diasSemana,
+        canais: e.canais,
+        avisarFalha: e.avisarFalha,
+        opcoes: e.opcoes,
+      });
       setAviso(`${INFO[e.tipo]?.nome}: ${mensagem}`);
       await carregar();
     } catch (ex) {

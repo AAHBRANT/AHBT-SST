@@ -2853,14 +2853,32 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("AvisarFalha")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("Canais")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("DestinatariosIniciaisEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DiasSemana")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan?>("Horario")
+                        .HasColumnType("time");
+
                     b.Property<bool>("Ligado")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("Opcoes")
+                        .HasColumnType("int");
 
                     b.Property<int>("Origem")
                         .HasColumnType("int");
@@ -4059,6 +4077,9 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("AuditoriaAssinaturas")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("BoletimSemanal")
                         .HasColumnType("bit");
 
@@ -4067,6 +4088,12 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
 
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("DocumentoParaAssinar")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ItensVencidos")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("ListaPresenca")
                         .HasColumnType("bit");
@@ -8912,6 +8939,59 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.ToTable("ParticipantesSessaoTreinamento");
                 });
 
+            modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.PausaEnvioObra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AlteradoPorNome")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ObraId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Origem")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PausadoAte")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PausadoDe")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tipo", "ObraId")
+                        .IsUnique();
+
+                    b.ToTable("PausasEnvioObra");
+                });
+
             modelBuilder.Entity("AAHBRANT.SST.Domain.Entidades.PcmsoDetalhe", b =>
                 {
                     b.Property<Guid>("Id")
@@ -10764,9 +10844,22 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("EntregueEm")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Erro")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("FalhouEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LidoEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MensagemId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("Origem")
                         .HasColumnType("int");
@@ -10792,6 +10885,8 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MensagemId");
 
                     b.HasIndex("RelatorioGeradoId");
 

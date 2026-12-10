@@ -17,7 +17,12 @@ public record AtualizarStatusWhatsAppCommand(IReadOnlyList<StatusWhatsAppRecebid
 public class AtualizarStatusWhatsAppCommandHandler : IRequestHandler<AtualizarStatusWhatsAppCommand, int>
 {
     private readonly IAppDbContext _db;
-    public AtualizarStatusWhatsAppCommandHandler(IAppDbContext db) => _db = db;
+    private readonly Relatorios.IAvisoFalhaEnvio? _avisoFalha;
+    public AtualizarStatusWhatsAppCommandHandler(IAppDbContext db, Relatorios.IAvisoFalhaEnvio? avisoFalha = null)
+    {
+        _db = db;
+        _avisoFalha = avisoFalha;
+    }
 
     public async Task<int> Handle(AtualizarStatusWhatsAppCommand request, CancellationToken ct)
     {
@@ -44,7 +49,40 @@ public class AtualizarStatusWhatsAppCommandHandler : IRequestHandler<AtualizarSt
                     alterados++; break;
             }
         }
+        // Relatórios (lista de presença, assinaturas pendentes): mesmas confirmações, para a tela mostrar entregue / lido.
+        var envios = await _db.RelatorioEnvios.IgnoreQueryFilters()
+            .Where(e => e.Ativo && e.MensagemId != null && ids.Contains(e.MensagemId))
+            .Include(e => e.RelatorioGerado)
+            .ToListAsync(ct);
+        var falhas = new List<(TipoRelatorio Tipo, string Texto)>();
+        foreach (var s in request.Status)
+        {
+            var e = envios.FirstOrDefault(x => x.MensagemId == s.MensagemId);
+            if (e is null) continue;
+            var em = s.EmUtc ?? DateTime.UtcNow;
+            switch (s.Status)
+            {
+                case "delivered": e.EntregueEm ??= em; alterados++; break;
+                case "read": e.LidoEm ??= em; e.EntregueEm ??= em; alterados++; break;
+                case "failed":
+                    if (e.FalhouEm is null && e.RelatorioGerado is not null)
+                        falhas.Add((e.RelatorioGerado.Tipo, $"{e.RelatorioGerado.Titulo}: não chegou ({s.Erro ?? "recusado pela Meta"})"));
+                    e.FalhouEm ??= em;
+                    e.Erro ??= s.Erro is null ? null : (s.Erro.Length > 500 ? s.Erro[..500] : s.Erro);
+                    alterados++; break;
+            }
+        }
+        foreach (var s in request.Status.Where(x => x.Status == "failed"))
+        {
+            var r = rastreios.FirstOrDefault(x => x.MensagemId == s.MensagemId);
+            if (r is not null && _db.RastreiosEnvioWhatsApp.Entry(r).Property(x => x.FalhouEm).OriginalValue is null)
+                falhas.Add((TipoRelatorio.DocumentoParaAssinar, $"{r.DestinatarioNome} ({r.Documento}): não chegou ({s.Erro ?? "recusado pela Meta"})"));
+        }
+
         if (alterados > 0) await _db.SaveChangesAsync(ct);
+        if (_avisoFalha is not null)
+            foreach (var g in falhas.GroupBy(f => f.Tipo))
+                await _avisoFalha.AvisarAsync(g.Key, g.Select(f => f.Texto).ToList(), ct);
         return alterados;
     }
 }
@@ -172,10 +210,12 @@ public class ReenviarAvisoAssinaturaCommandHandler : IRequestHandler<ReenviarAvi
             throw new InvalidOperationException("Este envio não tem usuário para reenviar.");
         if (!_whatsapp.Configurado)
             throw new InvalidOperationException("O WhatsApp não está configurado neste ambiente.");
+        if (await AvisoAssinaturaWhatsApp.BloqueioAsync(_db, r.ObraId.Value, Relatorios.OpcoesDocumento.Lembrete, ct) is { } motivo)
+            throw new InvalidOperationException(motivo);
         var n = await AvisoAssinaturaWhatsApp.AvisarAsync(_db, _whatsapp, _logger, r.ObraId.Value, r.EntidadeTipo, r.EntidadeId,
-            r.Documento, r.CaminhoBotao, ct, r.UsuarioId);
+            r.Documento, r.CaminhoBotao, ct, r.UsuarioId, Relatorios.OpcoesDocumento.Lembrete);
         if (n == 0)
-            throw new InvalidOperationException("Não foi possível reenviar: confira se a pessoa ainda tem WhatsApp e autorização no perfil e função de Técnico ou Engenheiro de segurança.");
+            throw new InvalidOperationException("Não foi possível reenviar: confira se a pessoa ainda tem WhatsApp e autorização LGPD no perfil.");
         return n;
     }
 }

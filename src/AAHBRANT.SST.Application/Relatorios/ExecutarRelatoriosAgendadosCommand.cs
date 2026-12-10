@@ -43,7 +43,8 @@ public class ExecutarRelatoriosAgendadosCommandHandler : IRequestHandler<Executa
         var agora = request.AgoraBrasilia ?? FusoBrasilia.Agora();
 
         // Desligado ou em pausa na tela Envios agendados: nada sai, nem o gatilho após o fechamento.
-        if (!await EnviosAgendados.LiberadoHojeAsync(_db, TipoRelatorio.ListaPresencaDds, agora.Date, ct)) return 0;
+        var regra = await EnviosAgendados.ObterRegraAsync(_db, TipoRelatorio.ListaPresencaDds, ct);
+        if (!regra.RodaNoDia(agora.Date)) return 0;
 
         var confrontoAtivo = _confronto.AtivoEm(agora);
         if (confrontoAtivo && !_telegram.DestinoDedicadoParaResumo)
@@ -68,7 +69,8 @@ public class ExecutarRelatoriosAgendadosCommandHandler : IRequestHandler<Executa
             }
         }
 
-        if (agora.TimeOfDay < HorarioDaListaDePresenca) return aposFechamento;
+        // Hora escolhida na tela Envios agendados (padrão 08:00).
+        if (!regra.HoraDeRodar(agora)) return aposFechamento;
 
         var hoje = agora.Date;
         if (await _db.ExecucoesRelatorioAgendado.AnyAsync(e => e.Tipo == TipoRelatorio.ListaPresencaDds && e.Data == hoje, ct))

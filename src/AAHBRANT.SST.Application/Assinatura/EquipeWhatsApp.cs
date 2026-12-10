@@ -25,11 +25,19 @@ public static class EquipeWhatsApp
 {
     // Usuários ativos com acesso à obra (perfil nesta obra ou global). Roda também no Worker: ignora o filtro de
     // escopo e reaplica o Ativo.
-    public static async Task<List<MembroEquipeWhatsApp>> DaObraAsync(IAppDbContext db, Guid obraId, CancellationToken ct)
+    public static Task<List<MembroEquipeWhatsApp>> DaObraAsync(IAppDbContext db, Guid obraId, CancellationToken ct) =>
+        MontarAsync(db, obraId, u => u.PerfisPorObra.Any(p => p.Ativo && (p.ObraId == null || p.ObraId == obraId)), ct);
+
+    // Pessoas escolhidas em Envios automáticos (10/12/2026), com o papel de cada uma.
+    public static Task<List<MembroEquipeWhatsApp>> UsuariosAsync(IAppDbContext db, Guid obraId, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        MontarAsync(db, obraId, u => ids.Contains(u.Id), ct);
+
+    private static async Task<List<MembroEquipeWhatsApp>> MontarAsync(IAppDbContext db, Guid obraId,
+        System.Linq.Expressions.Expression<Func<Domain.Entidades.Usuario, bool>> filtro, CancellationToken ct)
     {
         var usuarios = await db.Usuarios.IgnoreQueryFilters().AsNoTracking()
-            .Where(u => u.Ativo && u.Status == StatusUsuario.Ativo
-                && u.PerfisPorObra.Any(p => p.Ativo && (p.ObraId == null || p.ObraId == obraId)))
+            .Where(u => u.Ativo && u.Status == StatusUsuario.Ativo)
+            .Where(filtro)
             .Select(u => new
             {
                 u.Id, u.Nome, u.Email, u.WhatsApp, u.ConsentimentoWhatsAppEm,

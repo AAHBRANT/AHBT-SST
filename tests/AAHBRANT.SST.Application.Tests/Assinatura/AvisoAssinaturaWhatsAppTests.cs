@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AAHBRANT.SST.Application.Tests.Assinatura;
 
-// Aviso de documento para assinar: só Técnico e Engenheiro de segurança da obra (perfil de usuário), com WhatsApp e
-// autorização LGPD no perfil. Cada envio vira uma linha da trilha de assinatura.
+// Aviso de documento para assinar: quem está em Envios automáticos › Documento para assinar (pessoas da obra e de
+// "Todas as obras"), com WhatsApp e autorização LGPD no perfil. Cada envio vira uma linha da trilha de assinatura.
 public class AvisoAssinaturaWhatsAppTests
 {
     private sealed class WhatsAppSimulado : IWhatsAppService
@@ -26,17 +26,21 @@ public class AvisoAssinaturaWhatsAppTests
     }
 
     [Fact]
-    public async Task Avisa_so_tecnico_e_engenheiro_de_seguranca_pelo_perfil_e_grava_a_trilha()
+    public async Task Avisa_quem_esta_na_tabela_da_obra_e_de_todas_as_obras_e_grava_a_trilha()
     {
         var db = DbContextFactory.Criar();
         var obra = Guid.NewGuid();
+        var outra = Guid.NewGuid();
         var insp = Guid.NewGuid();
-        EquipeDeTeste.Usuario(db, obra, "Ana Tecnica", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
-        EquipeDeTeste.Usuario(db, null, "Beto EngSeg", EquipeDeTeste.FuncaoEngenheiro, "+5583911110002"); // global
-        EquipeDeTeste.Usuario(db, obra, "Gil Gestor", null, "+5583911110007");                          // administrativo
-        EquipeDeTeste.Usuario(db, obra, "Sem Autorizacao", EquipeDeTeste.FuncaoTecnico, "+5583911110004", autorizado: false);
-        EquipeDeTeste.Usuario(db, obra, "Sem Numero", EquipeDeTeste.FuncaoTecnico);
-        EquipeDeTeste.Usuario(db, Guid.NewGuid(), "Outra Obra", EquipeDeTeste.FuncaoTecnico, "+5583911110006");
+        var ana = EquipeDeTeste.Usuario(db, obra, "Ana Tecnica", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
+        var beto = EquipeDeTeste.Usuario(db, null, "Beto EngSeg", EquipeDeTeste.FuncaoEngenheiro, "+5583911110002"); // global
+        EquipeDeTeste.Usuario(db, obra, "Gil Gestor", null, "+5583911110007");                                     // fora da tabela
+        var semAut = EquipeDeTeste.Usuario(db, obra, "Sem Autorizacao", EquipeDeTeste.FuncaoTecnico, "+5583911110004", autorizado: false);
+        var semNum = EquipeDeTeste.Usuario(db, obra, "Sem Numero", EquipeDeTeste.FuncaoTecnico);
+        var deOutra = EquipeDeTeste.Usuario(db, outra, "Outra Obra", EquipeDeTeste.FuncaoTecnico, "+5583911110006");
+        await db.SaveChangesAsync();
+        foreach (var (u, o) in new[] { (ana, (Guid?)obra), (beto, null), (semAut, obra), (semNum, obra), (deOutra, outra) })
+            await AAHBRANT.SST.Application.Relatorios.DestinatariosEnvio.AdicionarAsync(db, TipoRelatorio.DocumentoParaAssinar, u.Id, o, default);
         await db.SaveChangesAsync();
         var wa = new WhatsAppSimulado();
 
@@ -60,8 +64,11 @@ public class AvisoAssinaturaWhatsAppTests
     {
         var db = DbContextFactory.Criar();
         var obra = Guid.NewGuid();
-        EquipeDeTeste.Usuario(db, obra, "Ana", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
-        EquipeDeTeste.Usuario(db, obra, "Beto", EquipeDeTeste.FuncaoEngenheiro, "+5583911110002");
+        var ana = EquipeDeTeste.Usuario(db, obra, "Ana", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
+        var beto = EquipeDeTeste.Usuario(db, obra, "Beto", EquipeDeTeste.FuncaoEngenheiro, "+5583911110002");
+        await db.SaveChangesAsync();
+        foreach (var u in new[] { ana, beto })
+            await AAHBRANT.SST.Application.Relatorios.DestinatariosEnvio.AdicionarAsync(db, TipoRelatorio.DocumentoParaAssinar, u.Id, obra, default);
         await db.SaveChangesAsync();
 
         var wa = new WhatsAppSimulado { FalharPara = "+5583911110001" };
@@ -113,5 +120,36 @@ public class AvisoAssinaturaWhatsAppTests
         Assert.Equal("falhou", ObterTrilhaAssinaturaQueryHandler.Situacao(new(t0, null, null, t0, "x", null, null), false));
         Assert.Equal("documento_assinado", ObterTrilhaAssinaturaQueryHandler.Situacao(new(t0, t0, null, null, null, null, null), true));
         Assert.Equal("assinado", ObterTrilhaAssinaturaQueryHandler.Situacao(new(t0, t0, t0, null, null, t0, t0), false));
+    }
+
+    [Fact]
+    public async Task Desligado_disparo_desligado_ou_obra_em_pausa_nao_envia()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = Guid.NewGuid();
+        var ana = EquipeDeTeste.Usuario(db, obra, "Ana", EquipeDeTeste.FuncaoTecnico, "+5583911110001");
+        await db.SaveChangesAsync();
+        await AAHBRANT.SST.Application.Relatorios.DestinatariosEnvio.AdicionarAsync(db, TipoRelatorio.DocumentoParaAssinar, ana.Id, obra, default);
+        var config = new ConfiguracaoEnvioAgendado { Tipo = TipoRelatorio.DocumentoParaAssinar, Opcoes = AAHBRANT.SST.Application.Relatorios.OpcoesDocumento.Ocorrencia };
+        db.ConfiguracoesEnvioAgendado.Add(config);
+        await db.SaveChangesAsync();
+        var wa = new WhatsAppSimulado();
+
+        // Inspeção desligada: o automático não sai; ocorrência (no clique) sai.
+        Assert.Equal(0, await AvisoAssinaturaWhatsApp.AvisarAsync(db, wa, NullLogger.Instance, obra, "Inspecao", Guid.NewGuid(), "Doc", "x", default));
+        Assert.Equal(1, await AvisoAssinaturaWhatsApp.AvisarAsync(db, wa, NullLogger.Instance, obra, "Acidente", Guid.NewGuid(), "Doc", "x", default,
+            ana.Id, AAHBRANT.SST.Application.Relatorios.OpcoesDocumento.Ocorrencia));
+
+        // Obra em pausa: nada sai e o clique explica o motivo.
+        var hoje = AAHBRANT.SST.Application.Relatorios.FusoBrasilia.Agora().Date;
+        db.PausasEnvioObra.Add(new PausaEnvioObra { Tipo = TipoRelatorio.DocumentoParaAssinar, ObraId = obra, PausadoDe = hoje, PausadoAte = hoje.AddDays(2) });
+        await db.SaveChangesAsync();
+        Assert.Contains("pausa", await AvisoAssinaturaWhatsApp.BloqueioAsync(db, obra, AAHBRANT.SST.Application.Relatorios.OpcoesDocumento.Ocorrencia, default));
+
+        // Desligado de vez.
+        config.Ligado = false;
+        await db.SaveChangesAsync();
+        Assert.Contains("desligado", await AvisoAssinaturaWhatsApp.BloqueioAsync(db, Guid.NewGuid(), AAHBRANT.SST.Application.Relatorios.OpcoesDocumento.Ocorrencia, default));
+        Assert.Single(wa.Mensagens);
     }
 }
