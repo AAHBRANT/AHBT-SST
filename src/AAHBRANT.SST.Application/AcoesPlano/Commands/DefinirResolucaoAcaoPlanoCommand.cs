@@ -33,8 +33,8 @@ public static class VinculoResolucaoAcaoPlano
                     throw new InvalidOperationException("Escolha o curso do treinamento que resolve esta ação.");
                 break;
             case TipoResolucaoAcaoPlano.Inspecao:
-                if (tipoInspecao is null)
-                    throw new InvalidOperationException("Escolha o tipo de inspeção que resolve esta ação.");
+                // Sem tipo (09/12/2026): a inspeção específica é escolhida depois, pelo botão "Inspeção" da linha;
+                // aí a ação só conclui pelo vínculo manual, nunca pela conclusão automática.
                 if (tipoInspecao == TipoInspecao.Tema && (temaId is null || !await db.TemasInspecao.AnyAsync(t => t.Id == temaId, ct)))
                     throw new InvalidOperationException("Escolha o tema de inspeção (ex.: Andaime) que resolve esta ação.");
                 break;

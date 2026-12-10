@@ -1,9 +1,11 @@
+using AAHBRANT.SST.Application.Acidentes.RelatoIa;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.Common.Seguranca;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
 using FluentValidation;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace AAHBRANT.SST.Application.AcoesPlano.Commands;
 
@@ -69,11 +71,44 @@ public class CriarAcaoPlanoCommandHandler : IRequestHandler<CriarAcaoPlanoComman
                 request.ResolucaoTipoInspecao, request.ResolucaoCatalogoEpiId, ct, request.ResolucaoTemaInspecaoId);
 
         _db.AcoesPlano.Add(acao);
+        if (acao.OrigemTipo == nameof(Acidente) && acao.TipoResolucao == TipoResolucaoAcaoPlano.Dds)
+            await AgendarDdsAsync(acao, request.Prazo is null, ct);
         await _db.SaveChangesAsync(ct);
 
         // Fato já aconteceu (ex.: turma do curso já concluída depois da ocorrência): conclui na hora.
         if (acao.TipoResolucao is not null && acao.OrigemTipo == nameof(Acidente))
             await ResolucaoVinculadaAcaoPlano.ConcluirAtendidasAsync(_db, new[] { acao.OrigemId }, ct);
         return acao.Id;
+    }
+
+    // Ação de ocorrência comprovada por DDS (09/12/2026): o tema vai para o DDS do dia seguinte da obra,
+    // ligado à ação (mesmo agendamento do registro por relato, CriarAcidenteCommand.AgendarTemaDds). Quando
+    // o DDS daquele dia é encerrado com o tema, EncerrarDdsCommand conclui a ação.
+    private async Task AgendarDdsAsync(AcaoPlano acao, bool usarDiaComoPrazo, CancellationToken ct)
+    {
+        var acidente = await _db.Acidentes.Where(a => a.Id == acao.OrigemId)
+            .Select(a => new { a.ObraId, a.Data, a.Local }).FirstOrDefaultAsync(ct);
+        if (acidente is null) return;
+        var dia = CalendarioObra.AgoraEmBrasilia().Date.AddDays(1);
+        if (usarDiaComoPrazo) acao.Prazo = dia;
+
+        var nome = acao.Descricao.Trim();
+        if (nome.Length > 200) nome = nome[..200];
+        var catalogo = await _db.CatalogosTemaDds.FirstOrDefaultAsync(c => c.Nome == nome, ct);
+        if (catalogo is null)
+        {
+            catalogo = new CatalogoTemaDds { Nome = nome, Descricao = acao.Descricao.Trim() };
+            _db.CatalogosTemaDds.Add(catalogo);
+        }
+        _db.TemasDdsAgendados.Add(new TemaDdsAgendado
+        {
+            ObraId = acidente.ObraId,
+            Data = dia,
+            CatalogoTemaDdsId = catalogo.Id,
+            OrigemTipo = nameof(Acidente),
+            OrigemId = acao.OrigemId,
+            DescricaoOrigem = $"ocorrência de {acidente.Data:dd/MM} · {acidente.Local}",
+            AcaoPlanoId = acao.Id,
+        });
     }
 }

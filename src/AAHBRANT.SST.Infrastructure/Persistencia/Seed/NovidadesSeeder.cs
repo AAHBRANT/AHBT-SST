@@ -3764,6 +3764,17 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.222.0",
+            Titulo: "Ações do plano mais organizadas",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Ações do plano com resumo e filtro",
+                    "A tabela de ações era apertada, com botões espalhados e textos cortados.",
+                    "Agora o plano mostra no topo quantas ações há, quantas foram concluídas, quantas estão fora do prazo e o andamento em %. Dá para filtrar por em andamento ou concluídas. Ação de DDS e a reunião de análise concluem sozinhas; as demais se comprovam pela inspeção."),
+            }),
+        new(
+            Versao: "5.223.0",
             Titulo: "Técnico e Engenheiro de segurança nos contatos da obra",
             DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]

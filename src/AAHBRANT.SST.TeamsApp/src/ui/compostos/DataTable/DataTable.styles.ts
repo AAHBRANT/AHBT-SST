@@ -53,8 +53,7 @@ export const useDataTableStyles = makeStyles({
   centro: { textAlign: 'center' },
   // Ações agrupadas numa pílula: lê como um bloco só em vez de vários círculos soltos.
   acoes: {
-    display: 'inline-flex', gap: '2px', justifyContent: 'flex-end', alignItems: 'center',
-    padding: '3px', borderRadius: tokensUi.raio.full, backgroundColor: tokensUi.status.neutro.fundo,
+    display: 'inline-flex', gap: '6px', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap',
     // Linha sem nenhuma ação (consumidor devolveu só condicionais falsas): sem pílula vazia.
     ':empty': { display: 'none' },
   },
