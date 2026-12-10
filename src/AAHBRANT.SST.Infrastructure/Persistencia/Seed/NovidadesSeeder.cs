@@ -3881,6 +3881,17 @@ public static class NovidadesSeeder
                     "O relatório de assinaturas pendentes ia só para o administrador.",
                     "Cada técnico ou engenheiro de segurança com WhatsApp e autorização no perfil recebe só as pendências das obras dele; o administrador continua recebendo o total. Começa desligado e é ligado na tela depois que a Meta aprovar o modelo."),
             }),
+        new(
+            Versao: "5.231.0",
+            Titulo: "Enviar teste nos envios agendados",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Botão Enviar teste",
+                    "Para saber se o WhatsApp de alguém estava chegando, era preciso esperar o envio das 08:00 ou incluir a pessoa nos destinatários.",
+                    "Em Envios agendados, cada envio de WhatsApp tem o botão Enviar teste. Você escolhe a pessoa (só aparece quem tem WhatsApp e autorização no perfil) e ela recebe na hora o último relatório. Os destinatários não mudam e o teste não entra no histórico."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

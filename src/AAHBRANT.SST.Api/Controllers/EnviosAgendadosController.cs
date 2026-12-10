@@ -52,4 +52,20 @@ public class EnviosAgendadosController : ControllerBase
             return BadRequest(new { erro = ex.Message });
         }
     }
+
+    public record TesteBody(Guid UsuarioId);
+
+    // Enviar teste: só para a pessoa escolhida, na hora, sem mudar destinatários.
+    [HttpPost("{tipo}/teste")]
+    public async Task<IActionResult> EnviarTeste(TipoRelatorio tipo, [FromBody] TesteBody corpo, CancellationToken ct)
+    {
+        try
+        {
+            return Ok(new { mensagem = await _mediator.Send(new EnviarTesteEnvioAgendadoCommand(tipo, corpo.UsuarioId), ct) });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { erro = ex.Message });
+        }
+    }
 }

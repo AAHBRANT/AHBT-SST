@@ -80,4 +80,57 @@ public class EnviosAgendadosTests
         Assert.Equal(0, await handler.Handle(new ExecutarRelatoriosAgendadosCommand(new DateTime(2026, 12, 22, 9, 0, 0)), default));
         Assert.Empty(await db.ExecucoesRelatorioAgendado.ToListAsync());
     }
+
+    private sealed class WhatsAppTeste : AAHBRANT.SST.Application.Common.Interfaces.IWhatsAppService
+    {
+        public bool Configurado => true;
+        public List<AAHBRANT.SST.Application.Common.Interfaces.MensagemModeloWhatsApp> Mensagens { get; } = new();
+        public Task<string> EnviarMidiaAsync(byte[] a, string t, string n, CancellationToken ct = default) => Task.FromResult("m");
+        public Task<string> EnviarModeloAsync(AAHBRANT.SST.Application.Common.Interfaces.MensagemModeloWhatsApp m, CancellationToken ct = default)
+        { Mensagens.Add(m); return Task.FromResult("w"); }
+    }
+    private sealed class ImagemNula : AAHBRANT.SST.Application.Relatorios.Auditoria.IImagemAuditoriaAssinaturasService
+    {
+        public byte[] Gerar(AAHBRANT.SST.Application.Relatorios.Auditoria.AuditoriaAssinaturasDados d) => new byte[] { 1 };
+    }
+    private static EnviarTesteEnvioAgendadoCommandHandler Teste(AAHBRANT.SST.Infrastructure.Persistencia.SstDbContext db, WhatsAppTeste wa) =>
+        new(db, wa, new ImagemNula(), Microsoft.Extensions.Options.Options.Create(new AAHBRANT.SST.Application.Relatorios.Auditoria.AuditoriaAssinaturasOpcoes()));
+
+    [Fact]
+    public async Task Enviar_teste_manda_a_ultima_lista_so_para_a_pessoa_e_nao_entra_no_historico()
+    {
+        var db = DbContextFactory.Criar();
+        var obra = new Obra { Nome = "Ponte Rio Cuiá", Codigo = "P" };
+        db.Obras.Add(obra);
+        var rafa = EquipeDeTeste.Usuario(db, null, "Rafaela", null, "+5583911115069");
+        db.RelatoriosGerados.Add(new RelatorioGerado
+        {
+            Tipo = TipoRelatorio.ListaPresencaDds, ObraId = obra.Id, ChaveUnica = "dds:1", Titulo = "Presença do DDS", Resumo = "28 de 30",
+            Imagem = new byte[] { 1 }, Pdf = new byte[] { 2 }, PdfNome = "lista.pdf", GeradoEm = new DateTime(2026, 12, 10, 11, 3, 0),
+            PeriodoInicio = new DateTime(2026, 12, 9),
+        });
+        await db.SaveChangesAsync();
+        var wa = new WhatsAppTeste();
+
+        var msg = await Teste(db, wa).Handle(new(TipoRelatorio.ListaPresencaDds, rafa.Id), default);
+
+        Assert.Contains("Rafaela (****5069)", msg);
+        Assert.Equal(2, wa.Mensagens.Count);
+        Assert.All(wa.Mensagens, m => Assert.Equal("+5583911115069", m.Destino));
+        Assert.Equal(new[] { "Ponte Rio Cuiá", "09/12/2026", "28 de 30" }, wa.Mensagens[0].ParametrosCorpo);
+        Assert.Empty(await db.RelatorioEnvios.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Enviar_teste_recusa_sem_autorizacao_e_envio_por_email()
+    {
+        var db = DbContextFactory.Criar();
+        var sem = EquipeDeTeste.Usuario(db, null, "Sem Aut", null, "+5583911110001", autorizado: false);
+        await db.SaveChangesAsync();
+        var wa = new WhatsAppTeste();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Teste(db, wa).Handle(new(TipoRelatorio.ListaPresencaDds, sem.Id), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Teste(db, wa).Handle(new(TipoRelatorio.AvisoDocumentosVencidos, sem.Id), default));
+        Assert.Empty(wa.Mensagens);
+    }
 }
