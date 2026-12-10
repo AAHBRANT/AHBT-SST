@@ -3818,6 +3818,17 @@ public static class NovidadesSeeder
                     "O texto do relato aparecia solto no meio da página, sem título.",
                     "Agora o relato fica no card Relato da ocorrência, antes das fotos, com destaque e texto justificado."),
             }),
+        new(
+            Versao: "5.226.0",
+            Titulo: "Assinatura do técnico por reconhecimento facial",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Fim da assinatura por login",
+                    "Em vários documentos o técnico, o engenheiro ou o instrutor assinavam só com um clique, usando o login do sistema, sem comprovar quem estava assinando.",
+                    "Na entrega e na devolução de EPI, na entrega de uniforme, no DDS semanal, no engenheiro da ocorrência e no instrutor do certificado, a assinatura agora é por reconhecimento facial. O sistema confere se o rosto é de um Técnico ou Engenheiro de Segurança (ou do instrutor). A inspeção deixou de se assinar sozinha ao finalizar. As assinaturas antigas continuam válidas. O PGR continua com a assinatura atual por enquanto."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

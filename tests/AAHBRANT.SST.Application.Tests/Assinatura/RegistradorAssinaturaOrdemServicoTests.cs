@@ -225,7 +225,7 @@ public class RegistradorAssinaturaOrdemServicoTests
 
         var erro = await Assert.ThrowsAsync<InvalidOperationException>(() => Registrador(c.Db).RegistrarAsync(
             c.Documento.Id, new ResultadoAutenticacaoAssinatura(c.Tecnico.Id, MetodoAutenticacaoAssinatura.SessaoLogada), null, default));
-        Assert.Contains("só por digital ou reconhecimento facial", erro.Message);
+        Assert.Contains("login foi desativada", erro.Message);
         Assert.DoesNotContain(c.Db.DocumentoSignatarios, s => s.TrabalhadorId == c.Tecnico.Id);
     }
 

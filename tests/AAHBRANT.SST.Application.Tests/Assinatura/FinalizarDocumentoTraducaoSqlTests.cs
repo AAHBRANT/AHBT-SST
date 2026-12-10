@@ -43,7 +43,7 @@ public class FinalizarDocumentoTraducaoSqlTests
         Assert.Throws<InvalidOperationException>(() => db.DocumentoSignatarios
             .Where(s => s.DocumentoAssinaturaId == documentoId)
             .Join(db.Trabalhadores.IgnoreQueryFilters(), s => s.TrabalhadorId, t => t.Id,
-                (s, t) => new DocumentoSignatarioDto(t.Id, t.Nome, s.MetodoAutenticacao, s.AssinadoEm, s.IpAddress))
+                (s, t) => new DocumentoSignatarioDto(t.Id, t.Nome, s.MetodoAutenticacao, s.AssinadoEm, s.IpAddress, s.Papel))
             .OrderBy(s => s.AssinadoEm)
             .ToQueryString());
     }

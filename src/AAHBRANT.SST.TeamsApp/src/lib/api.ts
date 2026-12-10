@@ -3943,6 +3943,13 @@ export interface DocumentoSignatario {
   trabalhadorNome: string;
   metodoAutenticacao: number;
   assinadoEm: string;
+  // 9 = responsável de segurança por facial (fim do login, 10/12/2026).
+  papel?: number | null;
+}
+
+// Assinatura do técnico/engenheiro no lugar do antigo login: sessão logada (antigas) ou papel 9 (facial).
+export function ehAssinaturaDoResponsavel(s: { metodoAutenticacao: number; papel?: number | null }): boolean {
+  return s.metodoAutenticacao === 5 || s.papel === 9;
 }
 
 // Termo de Recebimento e Compromisso de Uso do EPI (03/10): um por funcionário. Digital = assinou
@@ -8327,6 +8334,24 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ ...credencial, trabalhadorId, score, imagemDigital: imagemDigital ?? null, localizacao }),
       });
+    },
+    // Fim do login (10/12/2026): técnico/engenheiro de segurança por facial (EPI, devolução, uniforme, DDS semanal,
+    // inspeção, ocorrência). No DDS semanal, papelDdsSemanal diz qual campo (1 ou 2).
+    // Offline-aware como a facial do funcionário: sem sinal, entra na fila e lança MutacaoEnfileiradaOfflineError.
+    assinarResponsavelFacial: async (documentoId: string, foto: File, papelDdsSemanal?: 1 | 2) => {
+      const formData = new FormData();
+      formData.append('foto', foto);
+      anexarDadosFoto(formData, foto);
+      formData.append('capturadaEm', new Date().toISOString());
+      if (papelDdsSemanal) formData.append('papelDdsSemanal', String(papelDdsSemanal));
+      const localizacao = await obterLocalizacaoAssinatura();
+      formData.append('localizacaoStatus', String(localizacao.status));
+      if (localizacao.latitude != null) formData.append('latitude', String(localizacao.latitude));
+      if (localizacao.longitude != null) formData.append('longitude', String(localizacao.longitude));
+      if (localizacao.precisaoMetros != null) formData.append('precisaoMetros', String(localizacao.precisaoMetros));
+      return syncMutateMultipart<DocumentoSignatario>(
+        `/api/documentos/${documentoId}/responsavel/facial`, formData, await montarHeadersAuth(),
+      );
     },
     assinarTecnicoOsFacial: (documentoId: string, foto: File) =>
       enviarFotoAssinaturaFacial<DocumentoSignatario>(`/api/documentos/${documentoId}/tecnico-os/facial`, foto, true),

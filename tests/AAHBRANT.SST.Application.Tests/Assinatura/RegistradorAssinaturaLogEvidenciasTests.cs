@@ -89,7 +89,7 @@ public class RegistradorAssinaturaLogEvidenciasTests
         var servico = new RegistradorAssinaturaService(db, new AuditoriaServiceFalsa());
 
         await servico.RegistrarAsync(
-            documento.Id, new ResultadoAutenticacaoAssinatura(trabalhador.Id, MetodoAutenticacaoAssinatura.SessaoLogada),
+            documento.Id, new ResultadoAutenticacaoAssinatura(trabalhador.Id, MetodoAutenticacaoAssinatura.Biometria),
             "10.0.0.1", CancellationToken.None);
 
         var s = await db.DocumentoSignatarios.SingleAsync();
@@ -107,7 +107,7 @@ public class RegistradorAssinaturaLogEvidenciasTests
         var servico = new RegistradorAssinaturaService(db, new AuditoriaServiceFalsa());
 
         await servico.RegistrarAsync(
-            documento.Id, new ResultadoAutenticacaoAssinatura(trabalhador.Id, MetodoAutenticacaoAssinatura.SessaoLogada),
+            documento.Id, new ResultadoAutenticacaoAssinatura(trabalhador.Id, MetodoAutenticacaoAssinatura.Biometria),
             "10.0.0.1", CancellationToken.None,
             localizacao: new LocalizacaoAssinatura(StatusLocalizacaoAssinatura.Capturada, lat, lon, 10));
 
@@ -124,7 +124,7 @@ public class RegistradorAssinaturaLogEvidenciasTests
         var servico = new RegistradorAssinaturaService(db, new AuditoriaServiceFalsa());
 
         await servico.RegistrarAsync(
-            documento.Id, new ResultadoAutenticacaoAssinatura(trabalhador.Id, MetodoAutenticacaoAssinatura.SessaoLogada),
+            documento.Id, new ResultadoAutenticacaoAssinatura(trabalhador.Id, MetodoAutenticacaoAssinatura.Biometria),
             "10.0.0.1", CancellationToken.None,
             localizacao: new LocalizacaoAssinatura(StatusLocalizacaoAssinatura.NaoAutorizada, -7.0, -34.0, 5));
 

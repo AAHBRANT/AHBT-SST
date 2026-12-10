@@ -70,7 +70,7 @@ public class FinalizarDocumentoCommandHandler : IRequestHandler<FinalizarDocumen
             .ToListAsync(ct);
         var signatariosDto = signatarios
             .OrderBy(s => s.AssinadoEm)
-            .Select(s => new DocumentoSignatarioDto(s.Id, s.Nome, s.MetodoAutenticacao, s.AssinadoEm, s.IpAddress))
+            .Select(s => new DocumentoSignatarioDto(s.Id, s.Nome, s.MetodoAutenticacao, s.AssinadoEm, s.IpAddress, null))
             .ToList();
 
         if (signatarios.Count == 0)

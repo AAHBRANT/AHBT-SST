@@ -1,3 +1,4 @@
+import { AssinaturaFacialResponsavel } from '../../components/assinatura/AssinaturaFacialResponsavel';
 import { pendenciasGrade } from '../../lib/dadosFoto';
 import { GradeFotosEvidencia } from '../../components/GradeFotosEvidencia';
 import { useEffect, useState } from 'react';
@@ -579,20 +580,12 @@ export function AcidenteDetalhePage() {
       ? 'Falta a assinatura do técnico de segurança.'
       : 'Falta a assinatura do engenheiro de segurança.';
 
-  async function assinarComoEngenheiro() {
-    if (!id) return;
-    setProcessando(true);
-    setErro(null);
-    try {
-      const documentoId = documentoAssinatura?.id ?? (await api.assinatura.criar('Acidente', id)).id;
-      await api.assinatura.assinarComSessao(documentoId);
-      await carregar();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível registrar a assinatura do engenheiro.');
-    } finally {
-      setProcessando(false);
-    }
+  // Fim do login (10/12/2026): o engenheiro de segurança assina por facial.
+  async function garantirDocumentoAcidente(): Promise<string | null> {
+    if (!id) return null;
+    return documentoAssinatura?.id ?? (await api.assinatura.criar('Acidente', id)).id;
   }
+
 
   return (
     <DetailPageLayout
@@ -804,15 +797,12 @@ export function AcidenteDetalhePage() {
                 </BotaoAcao>
               )}
               {faltaEngenheiro && (
-                <BotaoAcao
-                  tom="assinar"
-                  icon={<Signature24Regular />}
-                  aria-label="Assinar como engenheiro de segurança"
-                  disabled={processando}
-                  onClick={() => void assinarComoEngenheiro()}
-                >
-                  Assinar como engenheiro
-                </BotaoAcao>
+                <AssinaturaFacialResponsavel
+                  documentoIds={[]}
+                  prepararDocumentoId={garantirDocumentoAcidente}
+                  rotulo="Engenheiro: assinar com facial"
+                  aoAssinar={() => carregar()}
+                />
               )}
             </>
           }

@@ -33,9 +33,9 @@ public class RegistradorAssinaturaServiceTests
             CancellationToken.None);
         await servico.RegistrarAsync(
             documento.Id,
-            new ResultadoAutenticacaoAssinatura(tecnico.Id, MetodoAutenticacaoAssinatura.SessaoLogada),
+            new ResultadoAutenticacaoAssinatura(tecnico.Id, MetodoAutenticacaoAssinatura.ReconhecimentoFacial),
             "10.0.0.2",
-            CancellationToken.None);
+            CancellationToken.None, papel: PapelAssinatura.ResponsavelSst);
 
         var assinaturas = await db.DocumentoSignatarios
             .Where(s => s.DocumentoAssinaturaId == documento.Id)
@@ -43,7 +43,7 @@ public class RegistradorAssinaturaServiceTests
             .ToListAsync();
 
         Assert.Contains(MetodoAutenticacaoAssinatura.Biometria, assinaturas);
-        Assert.Contains(MetodoAutenticacaoAssinatura.SessaoLogada, assinaturas);
+        Assert.Contains(MetodoAutenticacaoAssinatura.ReconhecimentoFacial, assinaturas);
         Assert.Equal(2, assinaturas.Count);
     }
 
@@ -58,7 +58,7 @@ public class RegistradorAssinaturaServiceTests
         await db.SaveChangesAsync();
 
         var servico = new RegistradorAssinaturaService(db, new AuditoriaServiceFalsa());
-        var resultado = new ResultadoAutenticacaoAssinatura(tecnico.Id, MetodoAutenticacaoAssinatura.SessaoLogada);
+        var resultado = new ResultadoAutenticacaoAssinatura(tecnico.Id, MetodoAutenticacaoAssinatura.ReconhecimentoFacial);
 
         await servico.RegistrarAsync(documento.Id, resultado, null, CancellationToken.None, papel: PapelAssinatura.ResponsavelDds);
         await servico.RegistrarAsync(documento.Id, resultado, null, CancellationToken.None, papel: PapelAssinatura.ResponsavelObraSst);
@@ -240,32 +240,41 @@ public class RegistradorAssinaturaServiceTests
         Assert.Equal(Convert.ToHexString(SHA256.HashData(foto)), signatario.FotoEvidenciaHash);
     }
 
-    // Quem assina por sessão logada é o responsável/instrutor, que legitimamente não é o trabalhador
-    // do documento — a checagem não pode alcançar esse caso, senão trava o visto do técnico.
-    [Fact]
-    public async Task RegistrarAsync_SessaoLogadaDeOutraPessoa_ContinuaPermitida()
+    // Fim do login (10/12/2026): fora do PGR o login é recusado; o responsável assina por facial com o papel
+    // ResponsavelSst, que pula a conferência de dono mas exige a função de Técnico/Engenheiro de Segurança.
+    [Theory]
+    [InlineData("Técnico de Segurança do Trabalho", MetodoAutenticacaoAssinatura.ReconhecimentoFacial, true)]
+    [InlineData("Ajudante Geral", MetodoAutenticacaoAssinatura.ReconhecimentoFacial, false)]
+    [InlineData("Técnico de Segurança do Trabalho", MetodoAutenticacaoAssinatura.SessaoLogada, false)]
+    public async Task RegistrarAsync_ResponsavelNaEntregaEpi_SoPorFacialESoSeguranca(string funcaoNome, MetodoAutenticacaoAssinatura metodo, bool aceita)
     {
         using var db = DbContextFactory.Criar();
-        var funcao = new Funcao { Nome = "Ajudante Geral" };
-        var dono = new Trabalhador { Nome = "Dono da Entrega", Cpf = "11122233344", Funcao = funcao };
-        var responsavel = new Trabalhador { Nome = "Técnico Responsável", Cpf = "55566677788", Funcao = funcao };
+        var ajudante = new Funcao { Nome = "Ajudante" };
+        var funcao = new Funcao { Nome = funcaoNome };
+        var dono = new Trabalhador { Nome = "Dono da Entrega", Cpf = "11122233344", Funcao = ajudante };
+        var responsavel = new Trabalhador { Nome = "Responsável", Cpf = "55566677788", Funcao = funcao };
         var entrega = new EntregaEpi { Trabalhador = dono, Quantidade = 1, DataEntrega = DateTime.UtcNow };
         var documento = new DocumentoAssinatura { EntidadeTipo = "EntregaEpi", EntidadeId = entrega.Id };
-        db.Funcoes.Add(funcao);
+        db.Funcoes.AddRange(ajudante, funcao);
         db.Trabalhadores.AddRange(dono, responsavel);
         db.EntregasEpi.Add(entrega);
         db.DocumentosAssinatura.Add(documento);
         await db.SaveChangesAsync();
-
         var servico = new RegistradorAssinaturaService(db, new AuditoriaServiceFalsa());
 
-        await servico.RegistrarAsync(
-            documento.Id,
-            new ResultadoAutenticacaoAssinatura(responsavel.Id, MetodoAutenticacaoAssinatura.SessaoLogada),
-            null,
-            CancellationToken.None);
+        Task Assinar() => servico.RegistrarAsync(documento.Id, new ResultadoAutenticacaoAssinatura(responsavel.Id, metodo), null,
+            CancellationToken.None, papel: metodo == MetodoAutenticacaoAssinatura.SessaoLogada ? null : PapelAssinatura.ResponsavelSst);
 
-        Assert.Single(db.DocumentoSignatarios);
+        if (aceita)
+        {
+            await Assinar();
+            Assert.Equal(PapelAssinatura.ResponsavelSst, (await db.DocumentoSignatarios.SingleAsync()).Papel);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(Assinar);
+            Assert.Empty(db.DocumentoSignatarios);
+        }
     }
 
     // Documento sem dono único (cada participante da turma assina o seu) não entra na regra —

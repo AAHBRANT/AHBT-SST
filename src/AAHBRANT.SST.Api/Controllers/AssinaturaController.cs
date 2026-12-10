@@ -123,6 +123,40 @@ public class AssinaturaController : ControllerBase
         }
     }
 
+    // Fim do login (10/12/2026): técnico/engenheiro de segurança assina por facial EPI, devolução, uniforme, DDS
+    // semanal (campo em "papelDdsSemanal"), inspeção e ocorrência. A obra do grupo de rostos sai do documento.
+    public class AutenticarResponsavelFacialRequestBody
+    {
+        public IFormFile Foto { get; set; } = null!;
+        public PapelAssinatura? PapelDdsSemanal { get; set; }
+        public StatusLocalizacaoAssinatura? LocalizacaoStatus { get; set; }
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+        public double? PrecisaoMetros { get; set; }
+        public DateTime? CapturadaEm { get; set; }
+    }
+
+    [Authorize(Policy = "assinatura:assinar")]
+    [HttpPost("{id:guid}/responsavel/facial")]
+    [RequestSizeLimit(6_000_000)]
+    public async Task<ActionResult<DocumentoSignatarioDto>> AutenticarResponsavelFacial(Guid id, [FromForm] AutenticarResponsavelFacialRequestBody body, CancellationToken ct)
+    {
+        await using var stream = new MemoryStream();
+        await body.Foto.CopyToAsync(stream, ct);
+        try
+        {
+            var resultado = await _mediator.Send(
+                new RegistrarAssinaturaResponsavelFacialCommand(id, stream.ToArray(), body.Foto.ContentType, body.PapelDdsSemanal, ObterIpCliente(),
+                    body.LocalizacaoStatus is { } status ? new LocalizacaoAssinatura(status, body.Latitude, body.Longitude, body.PrecisaoMetros) : null,
+                    body.CapturadaEm), ct);
+            return Ok(resultado);
+        }
+        catch (RejeicaoFacialException ex)
+        {
+            return BadRequest(new { erro = ex.Message, motivo = ex.Motivo.ToString() });
+        }
+    }
+
     // Assinatura do técnico na Ordem de Serviço (16/11/2026): só biometria, em rotas próprias. O papel é fixo no
     // servidor (o corpo não aceita "papel") e quem pode assinar vem da regra da OS (instrutor da integração, ou técnico/
     // engenheiro de segurança da obra da OS). Mesmo corpo da biometria local comum.

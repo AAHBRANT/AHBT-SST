@@ -160,16 +160,16 @@ public class AssinarInspecaoAoFinalizarTests
     }
 
     [Fact]
-    public async Task ResponsavelTecnicoDeSeguranca_AssinaNaHora()
+    // Fim do login (10/12/2026): ao finalizar, a inspeção não se assina mais sozinha; fica aguardando a facial.
+    public async Task ResponsavelTecnicoDeSeguranca_NaoAssinaMaisPorLogin()
     {
-        var (db, inspecao, handler) = await Montar(nameof(ResponsavelTecnicoDeSeguranca_AssinaNaHora), "Técnico de Segurança do Trabalho");
+        var (db, inspecao, handler) = await Montar(nameof(ResponsavelTecnicoDeSeguranca_NaoAssinaMaisPorLogin), "Técnico de Segurança do Trabalho");
 
         var r = await handler.Handle(new AssinarInspecaoAoFinalizarCommand(inspecao.Id, Oid), default);
 
-        Assert.True(r.Assinada);
-        Assert.Equal("Gilton", r.AssinadaPor);
-        var signatario = await db.DocumentoSignatarios.SingleAsync();
-        Assert.Equal(MetodoAutenticacaoAssinatura.SessaoLogada, signatario.MetodoAutenticacao);
+        Assert.False(r.Assinada);
+        Assert.Contains("reconhecimento facial", r.Motivo);
+        Assert.Equal(0, await db.DocumentoSignatarios.CountAsync());
     }
 
     [Theory]
