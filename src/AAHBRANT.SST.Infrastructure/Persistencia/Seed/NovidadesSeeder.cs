@@ -3762,6 +3762,17 @@ public static class NovidadesSeeder
                     "A descrição e a conclusão da ocorrência não podiam ser corrigidas pela tela, e uma alteração não deixava registro do texto anterior.",
                     "O administrador tem o botão Revisar registro enquanto a ocorrência não estiver assinada. O motivo é obrigatório e o histórico mostra o texto antes e depois. Depois de assinada, a ocorrência não pode mais ser alterada."),
             }),
+        new(
+            Versao: "5.222.0",
+            Titulo: "Técnico e Engenheiro de segurança nos contatos da obra",
+            DataPublicacao: new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Novos contatos na obra",
+                    "A aba Contatos e envios não tinha lugar para o Técnico nem para o Engenheiro de segurança, e o Engenheiro não dizia se era de produção ou de segurança.",
+                    "A aba agora tem Engenheiro de produção, Engenheiro de segurança e Técnico de segurança. Quem tem perfil de acesso vinculado à obra já aparece sugerido, com nome e e-mail preenchidos; basta informar o WhatsApp e a autorização. O WhatsApp deixou de aparecer como em breve."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
