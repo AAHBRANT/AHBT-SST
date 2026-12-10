@@ -27,6 +27,8 @@ const rotuloAcao: Record<string, string> = {
   'Assinatura.Registrada': 'Assinatura',
   'Documento.Finalizado': 'Documento finalizado',
   'Documento.Cancelado': 'Assinatura cancelada',
+  'Acidente.DocumentoAnexado': 'Documento anexado',
+  'Acidente.DocumentoRemovido': 'Documento removido',
 };
 
 function dataHora(iso: string) {
@@ -155,6 +157,7 @@ export function RevisarRegistroOcorrencia({ acidenteId, descricao, conclusao, as
               {historico.map((h, i) => (
                 <div key={i} style={{ borderBottom: '1px solid var(--colorNeutralStroke2)', paddingBottom: 10 }}>
                   <div><b>{dataHora(h.quando)}</b> · {rotuloAcao[h.acao] ?? h.acao} · {h.usuario ?? '—'}</div>
+                  {h.arquivo && <Legenda>Arquivo: {h.arquivo}</Legenda>}
                   {h.motivo && <Legenda>Motivo: {h.motivo}</Legenda>}
                   {h.acao === 'Acidente.Revisado' && (
                     <>

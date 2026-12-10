@@ -59,6 +59,8 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                     var tituloPlano = $"{n++}. {(registro ? "Plano de ação e evidências" : "Plano de ação")}";
                     var tituloReuniao = modelo.Reuniao is not null ? $"{n++}. Reunião de análise" : null;
                     var tituloFotos = modelo.Fotos.Count > 0 ? $"{n++}. Registro fotográfico" : null;
+                    var temDocumentos = modelo.Documentos is { Count: > 0 };
+                    var tituloDocumentos = temDocumentos ? $"{n++}. Documentos anexos" : null;
                     var tituloResponsaveis = $"{n}. {(registro ? "Responsáveis pelo registro" : "Responsáveis pela investigação")}";
 
                     coluna.Item().Element(c => Secao(c, tituloIdentificacao, corpo => Grade(corpo, new[]
@@ -116,6 +118,9 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
                     // EnsureSpace: o título da seção não fica sozinho no pé da página, longe da 1ª linha de fotos.
                     if (modelo.Fotos.Count > 0)
                         coluna.Item().EnsureSpace(190).Element(c => Secao(c, tituloFotos!, corpo => Fotos(corpo, modelo.Fotos)));
+
+                    if (temDocumentos)
+                        coluna.Item().Element(c => Secao(c, tituloDocumentos!, corpo => DocumentosAnexos(corpo, modelo.Documentos!)));
 
                     coluna.Item().ShowEntire().Element(c => Secao(c, tituloResponsaveis, corpo => Assinaturas(corpo, modelo)));
                 });
@@ -313,6 +318,43 @@ public class InvestigacaoOcorrenciaPdfService : IInvestigacaoOcorrenciaPdfServic
             }
         });
     }
+
+    private static void DocumentosAnexos(IContainer container, IReadOnlyList<InvestigacaoOcorrenciaPdfDocumentoModelo> documentos) =>
+        container.Column(coluna =>
+        {
+            coluna.Item().Border(0.5f).BorderColor(CorLinha).Table(tabela =>
+            {
+                tabela.ColumnsDefinition(c =>
+                {
+                    c.ConstantColumn(18);
+                    c.RelativeColumn(4);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(1.4f);
+                });
+                tabela.Header(cabecalho =>
+                {
+                    foreach (var titulo in new[] { "#", "Documento", "Tipo", "Anexado por", "Data" })
+                        cabecalho.Cell().Background(CorFaixa).BorderBottom(0.5f).BorderColor(CorLinha).Padding(4)
+                            .Text(titulo.ToUpper(PtBr)).FontSize(7).SemiBold().FontColor(CorRotulo);
+                });
+                var ordem = 1;
+                foreach (var d in documentos)
+                {
+                    Celula(tabela).Text((ordem++).ToString(PtBr));
+                    Celula(tabela).Column(c =>
+                    {
+                        c.Item().Text(d.Nome);
+                        c.Item().Text($"SHA-256: {d.HashSha256}").FontSize(6).FontColor(CorRotulo);
+                    });
+                    Celula(tabela).Text(d.Tipo);
+                    Celula(tabela).Text(Valor(d.AnexadoPor, "—"));
+                    Celula(tabela).Text(d.AnexadoEmUtc.AddHours(-3).ToString("dd/MM/yyyy", PtBr));
+                }
+            });
+            coluna.Item().PaddingTop(3).Text("Os arquivos ficam guardados no G-SST; o código SHA-256 prova que o documento é o mesmo.")
+                .FontSize(7).FontColor(CorRotulo);
+        });
 
     private static IContainer Celula(TableDescriptor tabela) =>
         tabela.Cell().BorderBottom(0.5f).BorderColor(CorLinha).Padding(4);

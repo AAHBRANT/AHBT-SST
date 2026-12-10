@@ -88,7 +88,12 @@ public record InvestigacaoOcorrenciaPdfModelo(
     AAHBRANT.SST.Application.Assinatura.CertificadoAssinaturasModelo? Certificado = null,
     // Relatório de Registro de Ocorrência (fora da obra, 08/12/2026): outro título, sem consequências
     // trabalhistas (CAT/afastamento) nem "análise e causas"; a conclusão sai como "Parecer".
-    bool RegistroOcorrencia = false);
+    bool RegistroOcorrencia = false,
+    // Documentos anexos (10/12/2026): só a lista; o arquivo é baixado pelo sistema. Os anexados depois da
+    // assinatura não entram, para o PDF assinado não mudar.
+    IReadOnlyList<InvestigacaoOcorrenciaPdfDocumentoModelo>? Documentos = null);
+
+public record InvestigacaoOcorrenciaPdfDocumentoModelo(string Nome, string Tipo, DateTime AnexadoEmUtc, string? AnexadoPor, string HashSha256);
 
 public record InvestigacaoOcorrenciaPdfSignatarioModelo(
     string Nome,

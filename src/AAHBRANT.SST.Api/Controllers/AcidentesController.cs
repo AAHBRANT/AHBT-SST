@@ -345,6 +345,41 @@ public class AcidentesController : ControllerBase
         return NoContent();
     }
 
+    // Documentos anexos da ocorrência (10/12/2026): antes da assinatura anexa/remove; depois só acrescenta com motivo.
+    [Authorize(Policy = "acidente:ver")]
+    [HttpGet("{id:guid}/documentos")]
+    public async Task<IActionResult> ListarDocumentos(Guid id, CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarDocumentosAcidenteQuery(id), ct));
+
+    [Authorize(Policy = "acidente:editar")]
+    [HttpPost("{id:guid}/documentos")]
+    [RequestSizeLimit(22_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 22_000_000)]
+    public async Task<IActionResult> AnexarDocumento(Guid id, [FromForm] AnexarDocumentoAcidenteBody body, CancellationToken ct)
+    {
+        await using var stream = new MemoryStream();
+        await body.Arquivo.CopyToAsync(stream, ct);
+        var documentoId = await _mediator.Send(new AnexarDocumentoAcidenteCommand(
+            id, body.Tipo, body.Arquivo.FileName, body.Arquivo.ContentType, stream.ToArray(), body.Descricao, body.Motivo), ct);
+        return Ok(new { id = documentoId });
+    }
+
+    [Authorize(Policy = "acidente:ver")]
+    [HttpGet("documentos/{documentoId:guid}")]
+    public async Task<IActionResult> BaixarDocumento(Guid documentoId, CancellationToken ct)
+    {
+        var arquivo = await _mediator.Send(new ObterDocumentoAcidenteQuery(documentoId), ct);
+        return arquivo is null ? NotFound() : File(arquivo.Conteudo, arquivo.ContentType, arquivo.NomeArquivo);
+    }
+
+    [Authorize(Policy = "acidente:editar")]
+    [HttpDelete("documentos/{documentoId:guid}")]
+    public async Task<IActionResult> RemoverDocumento(Guid documentoId, CancellationToken ct)
+    {
+        await _mediator.Send(new RemoverDocumentoAcidenteCommand(documentoId), ct);
+        return NoContent();
+    }
+
     // Prazo da CAT (09/12/2026): registra a CAT emitida no INSS com o comprovante em PDF.
     [Authorize(Policy = "acidente:editar")]
     [HttpPost("{id:guid}/cat")]
@@ -455,3 +490,11 @@ public record ConcluirAcaoPlanoBody(string? DescricaoConclusao);
 public record VincularEvidenciaAcaoPlanoBody(Guid? InspecaoId, Guid? DdsId);
 
 public record DefinirResolucaoAcaoPlanoBody(TipoResolucaoAcaoPlano? TipoResolucao, Guid? CursoTreinamentoId, TipoInspecao? TipoInspecao, Guid? CatalogoEpiId, Guid? TemaInspecaoId = null);
+
+public class AnexarDocumentoAcidenteBody
+{
+    public IFormFile Arquivo { get; set; } = null!;
+    public AAHBRANT.SST.Domain.Enums.TipoDocumentoOcorrencia Tipo { get; set; }
+    public string? Descricao { get; set; }
+    public string? Motivo { get; set; }
+}
