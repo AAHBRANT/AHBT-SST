@@ -3840,6 +3840,17 @@ public static class NovidadesSeeder
                     "A ocorrência só aceitava as fotos do local; vistorias, atas e laudos ficavam fora do sistema.",
                     "O bloco Documentos anexos aceita PDF, imagem, Word e Excel de até 20 MB, com tipo, quem anexou e data. Antes da assinatura dá para remover; depois, só acrescentar com motivo, marcado como Após a assinatura. Cada anexo guarda o código SHA-256 e a lista sai no PDF da ocorrência."),
             }),
+        new(
+            Versao: "5.228.0",
+            Titulo: "Enviar ocorrência para assinatura no WhatsApp",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Assinatura pelo WhatsApp na ocorrência",
+                    "Para o engenheiro ou o técnico de segurança assinar a ocorrência, era preciso avisá-lo por fora do sistema.",
+                    "A faixa de assinatura da ocorrência ganhou o botão verde Enviar para assinatura no WhatsApp. Você escolhe o técnico ou o engenheiro de segurança cadastrado em Contatos da obra e ele recebe o aviso oficial da AAHBRANT com o botão Assinar documento, que abre a ocorrência. O envio aparece no Histórico de envios."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
