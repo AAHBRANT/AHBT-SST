@@ -115,7 +115,7 @@ export function AssinaturaDevolucaoEpiDialog({
               ) : (
                 <AssinaturaFacialResponsavel
                   documentoIds={documento ? [documento.id] : []}
-                  rotulo="Assinar com facial (técnico/engenheiro)"
+                  rotulo="Assinar com facial"
                   aoAssinar={() => carregarDocumento()}
                 />
               )}

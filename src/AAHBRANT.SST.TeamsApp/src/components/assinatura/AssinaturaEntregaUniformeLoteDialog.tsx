@@ -254,7 +254,7 @@ export function AssinaturaEntregaUniformeLoteDialog({
               ) : (
                 <AssinaturaFacialResponsavel
                   documentoIds={documentosSemResponsavel}
-                  rotulo="Assinar com facial (técnico/engenheiro)"
+                  rotulo="Assinar com facial"
                   desabilitado={carregandoDocs}
                   aoAssinar={() => carregarDocumentos()}
                 />

@@ -312,7 +312,7 @@ export function DdsSemanalDetalhePage() {
                   <AssinaturaFacialResponsavel
                     documentoIds={documentoAssinaturaId ? [documentoAssinaturaId] : []}
                     papelDdsSemanal={campo === 'responsavel-dds' ? 1 : 2}
-                    rotulo={`Assinar com facial como ${rotulo}`}
+                    rotulo="Assinar com facial"
                     aoAssinar={() => carregar()}
                   />
                 )}
