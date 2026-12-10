@@ -6268,6 +6268,23 @@ export interface EtapaTrilha {
   assinouEm: string | null;
 }
 export type SituacaoTrilha = 'assinado' | 'documento_assinado' | 'falhou' | 'abriu' | 'lido' | 'entregue' | 'enviado';
+// Botão "Enviar para assinatura no WhatsApp" (10/12/2026).
+export interface ContatoAssinaturaWhatsApp {
+  id: string;
+  nome: string;
+  papel: string;
+  telefoneFinal: string | null;
+  podeReceber: boolean;
+  motivo: string | null;
+}
+
+export interface ContatosAssinaturaWhatsApp {
+  obraId: string;
+  obra: string;
+  whatsAppConfigurado: boolean;
+  contatos: ContatoAssinaturaWhatsApp[];
+}
+
 export interface DestinatarioTrilha {
   rastreioId: string;
   contatoObraId: string | null;
@@ -9205,6 +9222,13 @@ export const api = {
       requestOnline<TrilhaAssinatura>(`/api/assinaturas/trilha/${entidadeTipo}/${entidadeId}`),
     reenviar: (rastreioId: string) =>
       requestOnline<{ enviados: number }>(`/api/assinaturas/trilha/envios/${rastreioId}/reenviar`, { method: 'POST' }),
+    contatosWhatsApp: (entidadeTipo: string, entidadeId: string) =>
+      requestOnline<ContatosAssinaturaWhatsApp>(`/api/assinaturas/whatsapp/${entidadeTipo}/${entidadeId}/contatos`),
+    enviarWhatsApp: (entidadeTipo: string, entidadeId: string, contatoIds: string[]) =>
+      requestOnline<{ enviados: number }>(`/api/assinaturas/whatsapp/${entidadeTipo}/${entidadeId}/enviar`, {
+        method: 'POST',
+        body: JSON.stringify({ contatoIds }),
+      }),
   },
   contatosObra: {
     listar: (obraId: string) => request<ContatoObra[]>(`/api/obras/${obraId}/contatos`),

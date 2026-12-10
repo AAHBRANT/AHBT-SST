@@ -6,6 +6,12 @@ import { API_BASE_URL } from './apiBase';
 export function registrarCliqueWhatsApp(): void {
   try {
     const url = new URL(window.location.href);
+    // O botão do WhatsApp abre /acidentes/{id} (caminho), mas o app usa HashRouter: vira /#/acidentes/{id}.
+    if (url.pathname.length > 1 && !url.hash && !/\.[a-z0-9]+$/i.test(url.pathname)) {
+      url.hash = `#${url.pathname}`;
+      url.pathname = '/';
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
     const token = url.searchParams.get('wa');
     if (!token || !/^[0-9a-fA-F]{8,32}$/.test(token)) return;
     url.searchParams.delete('wa');

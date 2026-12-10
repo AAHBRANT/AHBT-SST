@@ -1,4 +1,5 @@
 import { AssinaturaFacialResponsavel } from '../../components/assinatura/AssinaturaFacialResponsavel';
+import { EnviarAssinaturaWhatsAppBotao } from '../../components/assinatura/EnviarAssinaturaWhatsAppBotao';
 import { pendenciasGrade } from '../../lib/dadosFoto';
 import { GradeFotosEvidencia } from '../../components/GradeFotosEvidencia';
 import { useEffect, useState } from 'react';
@@ -805,6 +806,7 @@ export function AcidenteDetalhePage() {
                   aoAssinar={() => carregar()}
                 />
               )}
+              {id && <EnviarAssinaturaWhatsAppBotao entidadeTipo="Acidente" entidadeId={id} />}
             </>
           }
         >
