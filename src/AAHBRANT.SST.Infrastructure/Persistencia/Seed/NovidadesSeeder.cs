@@ -3840,7 +3840,6 @@ public static class NovidadesSeeder
                     "A ocorrência só aceitava as fotos do local; vistorias, atas e laudos ficavam fora do sistema.",
                     "O bloco Documentos anexos aceita PDF, imagem, Word e Excel de até 20 MB, com tipo, quem anexou e data. Antes da assinatura dá para remover; depois, só acrescentar com motivo, marcado como Após a assinatura. Cada anexo guarda o código SHA-256 e a lista sai no PDF da ocorrência."),
             }),
-||||||| 6e6e4564
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
