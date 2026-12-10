@@ -62,7 +62,7 @@ public class RequisitosLegaisController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "requisitolegal:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

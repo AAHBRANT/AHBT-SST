@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Atividades.Commands;
 using AAHBRANT.SST.Application.Atividades.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class AtividadesController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "risco:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

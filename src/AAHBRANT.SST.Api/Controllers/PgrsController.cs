@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Pgrs.Commands;
 using AAHBRANT.SST.Application.Pgrs.Queries;
 using MediatR;
@@ -65,7 +66,7 @@ public class PgrsController : ControllerBase
         return documento is null ? NotFound() : File(documento.Conteudo, documento.ContentType);
     }
 
-    [Authorize(Policy = "pgr:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

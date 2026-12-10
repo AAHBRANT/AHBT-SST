@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Riscos.Commands;
 using AAHBRANT.SST.Application.Riscos.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class RiscosController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "risco:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {
@@ -57,7 +58,7 @@ public class RiscosController : ControllerBase
     public async Task<IActionResult> ImportarLote(ImportarRiscosLoteCommand command, CancellationToken ct)
         => Ok(await _mediator.Send(command, ct));
 
-    [Authorize(Policy = "risco:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("obra/{obraId:guid}")]
     public async Task<IActionResult> LimparPorObra(Guid obraId, CancellationToken ct)
     {

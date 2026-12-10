@@ -615,12 +615,14 @@ export function PcmsoDetalhePage() {
                   Validar
                 </Button>
               )}
-              <BotaoAcao
-                tom="excluir"
-                icon={<Delete24Regular />}
-                onClick={() => excluirAcao(a.id)}
-                aria-label="Excluir"
-              />
+              {usuario?.ehAdministrador === true && (
+                <BotaoAcao
+                  tom="excluir"
+                  icon={<Delete24Regular />}
+                  onClick={() => excluirAcao(a.id)}
+                  aria-label="Excluir"
+                />
+              )}
             </>
           )}
         />

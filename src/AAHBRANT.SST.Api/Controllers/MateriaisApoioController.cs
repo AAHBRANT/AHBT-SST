@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Application.MateriaisApoio.Commands;
 using AAHBRANT.SST.Application.MateriaisApoio.Queries;
@@ -52,7 +53,7 @@ public class MateriaisApoioController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "materialapoio:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

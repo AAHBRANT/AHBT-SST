@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.QuestionarioAplicabilidade.Commands;
 using AAHBRANT.SST.Application.QuestionarioAplicabilidade.Queries;
 using MediatR;
@@ -35,7 +36,7 @@ public class QuestionarioAplicabilidadeController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "questionarioaplicabilidade:gerenciar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("itens/{id:guid}")]
     public async Task<IActionResult> ExcluirItem(Guid id, CancellationToken ct)
     {

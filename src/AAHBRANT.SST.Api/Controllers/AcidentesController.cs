@@ -269,7 +269,7 @@ public class AcidentesController : ControllerBase
 
     public record RevisarRegistroAcidenteBody(string Descricao, string? ConclusaoInvestigacao, string Motivo);
 
-    [Authorize(Policy = "acidente:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

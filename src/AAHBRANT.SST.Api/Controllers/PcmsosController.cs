@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Pcmsos.Commands;
 using AAHBRANT.SST.Application.Pcmsos.Queries;
 using AAHBRANT.SST.Application.Pcmsos.Revisoes;
@@ -93,7 +94,7 @@ public class PcmsosController : ControllerBase
         return documento is null ? NotFound() : File(documento.Conteudo, documento.ContentType, documento.NomeArquivo);
     }
 
-    [Authorize(Policy = "pcmso:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

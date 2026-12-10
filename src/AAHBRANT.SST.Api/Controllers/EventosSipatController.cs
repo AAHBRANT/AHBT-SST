@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Cipa.Commands;
 using AAHBRANT.SST.Application.Cipa.Queries;
 using MediatR;
@@ -34,7 +35,7 @@ public class EventosSipatController : ControllerBase
         return CreatedAtAction(nameof(ObterDetalhe), new { id }, new { id });
     }
 
-    [Authorize(Policy = "cipa:gerenciar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

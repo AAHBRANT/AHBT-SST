@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.RegrasAlerta.Commands;
 using AAHBRANT.SST.Application.RegrasAlerta.Queries;
 using MediatR;
@@ -39,7 +40,7 @@ public class RegrasAlertaController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "regraalerta:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

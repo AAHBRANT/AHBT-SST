@@ -93,7 +93,7 @@ public class UsuariosController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "usuario:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
     {

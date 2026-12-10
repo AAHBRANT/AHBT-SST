@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Setores.Commands;
 using AAHBRANT.SST.Application.Setores.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class SetoresController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "organizacional:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

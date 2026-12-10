@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Equipes.Commands;
 using AAHBRANT.SST.Application.Equipes.Queries;
 using MediatR;
@@ -54,7 +55,7 @@ public class EquipesController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "organizacional:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

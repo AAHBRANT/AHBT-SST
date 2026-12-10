@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.CatalogosUniforme.Commands;
 using AAHBRANT.SST.Application.CatalogosUniforme.Queries;
 using MediatR;
@@ -43,7 +44,7 @@ public class CatalogosUniformeController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "uniforme:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

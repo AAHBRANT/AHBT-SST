@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Cipa.Commands;
 using AAHBRANT.SST.Application.Cipa.Queries;
 using MediatR;
@@ -30,7 +31,7 @@ public class DimensionamentoCipaController : ControllerBase
     public async Task<IActionResult> Criar(CriarDimensionamentoCipaCommand command, CancellationToken ct)
         => Ok(new { id = await _mediator.Send(command, ct) });
 
-    [Authorize(Policy = "cipa:gerenciar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Ativos.Commands;
 using AAHBRANT.SST.Application.Ativos.Queries;
 using AAHBRANT.SST.Domain.Enums;
@@ -45,7 +46,7 @@ public class AtivosController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "ativo:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

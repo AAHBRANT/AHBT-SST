@@ -42,6 +42,7 @@ import {
 } from '../../lib/api';
 import { salvarBlob, useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
+import { useSouAdministrador } from '../../lib/UsuarioLogadoContext';
 
 function novaAcaoInicial(): Omit<NovaAcaoPlano, 'origemTipo' | 'origemId'> {
   return { tipo: 1, descricao: '', responsavelUsuarioId: '', prioridade: 3, prazo: '' };
@@ -68,6 +69,7 @@ const tomReuniao: Record<number, Tom> = {
 // genérico api.acoesPlano (origemTipo="ReuniaoCipa") — mesmo padrão de PcmsoDetalhePage.tsx.
 export function ReuniaoCipaDetalhePage() {
   const { id } = useParams<{ id: string }>();
+  const souAdministrador = useSouAdministrador();
   const [detalhe, setDetalhe] = useState<ReuniaoCipaDetalhe | null>(null);
   const [trabalhadores, setTrabalhadores] = useState<Trabalhador[]>([]);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -438,7 +440,9 @@ export function ReuniaoCipaDetalhePage() {
                       Validar
                     </Button>
                   )}
-                  <BotaoAcao tom="excluir" icon={<Delete24Regular />} onClick={() => excluirAcao(acao.id)} aria-label="Excluir" />
+                  {souAdministrador && (
+                    <BotaoAcao tom="excluir" icon={<Delete24Regular />} onClick={() => excluirAcao(acao.id)} aria-label="Excluir" />
+                  )}
                 </div>
               )}
             />

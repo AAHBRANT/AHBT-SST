@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.RegistrosHhtMensais.Commands;
 using AAHBRANT.SST.Application.RegistrosHhtMensais.Queries;
 using MediatR;
@@ -36,7 +37,7 @@ public class RegistrosHhtMensaisController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "hht:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

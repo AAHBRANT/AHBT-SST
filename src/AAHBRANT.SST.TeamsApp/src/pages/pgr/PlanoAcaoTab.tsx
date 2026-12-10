@@ -26,6 +26,7 @@ import {
   type RiscoClassificado,
 } from '../../lib/api';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
+import { useSouAdministrador } from '../../lib/UsuarioLogadoContext';
 
 function itemVazio(pgrId: string): NovoPlanoAcaoItem {
   return {
@@ -51,6 +52,7 @@ export function PlanoAcaoTab({ pgrId, riscosDisponiveis }: { pgrId: string; risc
   const [carregandoLista, setCarregandoLista] = useState(true);
   const { confirmar, dialogElement } = useConfirmar();
   const sucessoToast = useSucessoToast();
+  const souAdministrador = useSouAdministrador();
 
   async function carregar() {
     try {
@@ -204,9 +206,13 @@ export function PlanoAcaoTab({ pgrId, riscosDisponiveis }: { pgrId: string; risc
           chaveLinha={(item) => item.id}
           carregando={carregandoLista}
           vazio={{ titulo: 'Nenhum item cadastrado no plano de ação ainda.' }}
-          acoesLinha={(item) => (
-            <BotaoAcao tom="excluir" icon={<Delete24Regular />} onClick={() => excluir(item.id)} aria-label="Excluir" />
-          )}
+          acoesLinha={
+            souAdministrador
+              ? (item) => (
+                  <BotaoAcao tom="excluir" icon={<Delete24Regular />} onClick={() => excluir(item.id)} aria-label="Excluir" />
+                )
+              : undefined
+          }
         />
       </Card>
       {dialogElement}

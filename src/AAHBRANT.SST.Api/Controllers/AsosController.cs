@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Asos.Commands;
 using AAHBRANT.SST.Application.Asos.Queries;
 using MediatR;
@@ -65,7 +66,7 @@ public class AsosController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "aso:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

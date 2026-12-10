@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.CursosTreinamento.Commands;
 using AAHBRANT.SST.Application.CursosTreinamento.Queries;
 using MediatR;
@@ -71,7 +72,7 @@ public class CursosTreinamentoController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "treinamento:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

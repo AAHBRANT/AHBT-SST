@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.CatalogosEpc.Commands;
 using AAHBRANT.SST.Application.CatalogosEpc.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class CatalogosEpcController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "epc:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

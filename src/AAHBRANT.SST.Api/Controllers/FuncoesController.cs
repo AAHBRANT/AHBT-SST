@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Funcoes;
 using AAHBRANT.SST.Application.Funcoes.Commands;
 using AAHBRANT.SST.Application.Funcoes.Queries;
@@ -105,7 +106,7 @@ public class FuncoesController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "organizacional:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

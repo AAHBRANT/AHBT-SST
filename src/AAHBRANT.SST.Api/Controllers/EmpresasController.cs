@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Empresas.Commands;
 using AAHBRANT.SST.Application.Empresas.Queries;
 using AAHBRANT.SST.Application.Terceirizados.Conformidade;
@@ -44,7 +45,7 @@ public class EmpresasController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "terceirizado:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {
