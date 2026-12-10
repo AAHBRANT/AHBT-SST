@@ -6229,6 +6229,34 @@ export const papelContatoObraLabel: Record<PapelContatoObra, string> = {
   5: 'Engenheiro de segurança',
   6: 'Técnico de segurança',
 };
+export interface EtapaTrilha {
+  enviadoEm: string;
+  entregueEm: string | null;
+  lidoEm: string | null;
+  falhouEm: string | null;
+  erro: string | null;
+  abriuLinkEm: string | null;
+  assinouEm: string | null;
+}
+export type SituacaoTrilha = 'assinado' | 'documento_assinado' | 'falhou' | 'abriu' | 'lido' | 'entregue' | 'enviado';
+export interface DestinatarioTrilha {
+  rastreioId: string;
+  contatoObraId: string | null;
+  nome: string;
+  papel: string | null;
+  telefoneFinal: string;
+  etapas: EtapaTrilha;
+  situacao: SituacaoTrilha;
+}
+export interface TrilhaAssinatura {
+  entidadeTipo: string;
+  entidadeId: string;
+  documento: string | null;
+  documentoAssinado: boolean;
+  documentoFinalizadoEm: string | null;
+  destinatarios: DestinatarioTrilha[];
+  assinaturas: { nome: string; assinadoEm: string }[];
+}
 export interface SugestaoContatoObra {
   papel: PapelContatoObra;
   usuarioId: string;
@@ -9108,6 +9136,12 @@ export const api = {
         return enviarFormulario<ArquivoTerceirizadoClassificado>('/api/terceirizados/importacao/classificar', formData);
       },
     },
+  },
+  trilhaAssinatura: {
+    obter: (entidadeTipo: string, entidadeId: string) =>
+      requestOnline<TrilhaAssinatura>(`/api/assinaturas/trilha/${entidadeTipo}/${entidadeId}`),
+    reenviar: (rastreioId: string) =>
+      requestOnline<{ enviados: number }>(`/api/assinaturas/trilha/envios/${rastreioId}/reenviar`, { method: 'POST' }),
   },
   contatosObra: {
     listar: (obraId: string) => request<ContatoObra[]>(`/api/obras/${obraId}/contatos`),

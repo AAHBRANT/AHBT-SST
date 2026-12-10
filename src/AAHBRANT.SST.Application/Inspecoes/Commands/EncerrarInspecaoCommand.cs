@@ -118,13 +118,14 @@ public class EncerrarInspecaoCommandHandler : IRequestHandler<EncerrarInspecaoCo
         var ocorrencias = await AAHBRANT.SST.Application.AcoesPlano.ResolucaoVinculadaAcaoPlano.OcorrenciasComInspecaoAsync(_db, inspecao.ObraId, inspecao.TipoInspecao, inspecao.ItemInspecionavel?.TemaInspecaoId, ct);
         await AAHBRANT.SST.Application.AcoesPlano.ResolucaoVinculadaAcaoPlano.ConcluirAtendidasAsync(_db, ocorrencias, ct);
 
-        // Ficou "Aguardando assinatura": avisa Gestor e Engenheiro da obra no WhatsApp (só a 1ª vez que encerra).
+        // Ficou "Aguardando assinatura": avisa Técnico e Engenheiro de segurança da obra no WhatsApp (só a 1ª vez).
         if (documentoExistente is null && _whatsapp is not null && _logger is not null)
         {
             var obra = await _db.Obras.IgnoreQueryFilters().Where(o => o.Id == inspecao.ObraId).Select(o => o.Nome).FirstOrDefaultAsync(ct);
             var documento = obra is null ? "Inspeção" : $"Inspeção – {obra}";
             await AAHBRANT.SST.Application.Assinatura.AvisoAssinaturaWhatsApp.AvisarAsync(
-                _db, _whatsapp, _logger, inspecao.ObraId, documento, $"inspecoes/{inspecao.Id}", ct);
+                _db, _whatsapp, _logger, inspecao.ObraId, nameof(Domain.Entidades.Inspecao), inspecao.Id, documento,
+                $"inspecoes/{inspecao.Id}", ct);
         }
     }
 }
