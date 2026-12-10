@@ -14,6 +14,8 @@ public enum TipoRelatorio
     AvisoDocumentosVencidos = 4,
     // Relatório de Auditoria (09/12/2026): assinaturas pendentes de todos os documentos, todo dia às 08:00, só ao ADM.
     AuditoriaAssinaturas = 5,
+    // Documento para assinar (na hora): aviso no WhatsApp quando um documento fica pronto para assinar.
+    DocumentoParaAssinar = 6,
 }
 
 public enum CanalEnvioRelatorio
@@ -66,6 +68,12 @@ public class RelatorioEnvio : AuditableEntity
     public Guid? UsuarioId { get; set; }
     public bool Sucesso { get; set; }
     public string? Erro { get; set; }
+
+    // WhatsApp (10/12/2026): id da mensagem na Meta e confirmações que chegam pelo webhook.
+    public string? MensagemId { get; set; }
+    public DateTime? EntregueEm { get; set; }
+    public DateTime? LidoEm { get; set; }
+    public DateTime? FalhouEm { get; set; }
 }
 
 // Quem recebe quais relatórios de quais obras. ObraId nulo = todas as obras (diretoria, consolidado).
@@ -80,6 +88,10 @@ public class DestinatarioRelatorio : AuditableEntity
     public bool ListaPresenca { get; set; }
     public bool BoletimSemanal { get; set; }
     public bool Ocorrencia { get; set; }
+    // Envios automáticos (10/12/2026): itens vencidos, assinaturas pendentes e documento para assinar.
+    public bool ItensVencidos { get; set; }
+    public bool AuditoriaAssinaturas { get; set; }
+    public bool DocumentoParaAssinar { get; set; }
 }
 
 // Uma linha por tipo de relatório agendado e dia (data de Brasília): garante que o disparo das 08:00 roda
@@ -99,8 +111,29 @@ public class ConfiguracaoEnvioAgendado : AuditableEntity
 {
     public TipoRelatorio Tipo { get; set; }
     public bool Ligado { get; set; } = true;
+    // Hora (Brasília) e dias da semana do envio; nulos = padrão do envio. Dias: bit (1 << (int)DayOfWeek), 127 = todo dia.
+    public TimeSpan? Horario { get; set; }
+    public int? DiasSemana { get; set; }
+    // Canais (bits CanaisEnvio); nulo = padrão do envio.
+    public int? Canais { get; set; }
+    // Se um envio falhar, avisa o Administrador na hora (sininho e WhatsApp).
+    public bool AvisarFalha { get; set; } = true;
+    // Documento para assinar: quais disparos valem (bits 1 inspeção, 2 ocorrência, 4 lembrete); nulo = todos.
+    public int? Opcoes { get; set; }
+    // Quando os destinatários iniciais foram trazidos dos perfis (uma vez só, na primeira subida).
+    public DateTime? DestinatariosIniciaisEm { get; set; }
     public DateTime? PausadoDe { get; set; }
     public DateTime? PausadoAte { get; set; }
     public string? AlteradoPorNome { get; set; }
     public DateTime? AlteradoEm { get; set; }
+}
+
+// Pausa de um envio numa obra (obra parada, férias coletivas da obra). Volta sozinha no dia seguinte a PausadoAte.
+public class PausaEnvioObra : AuditableEntity
+{
+    public TipoRelatorio Tipo { get; set; }
+    public Guid ObraId { get; set; }
+    public DateTime PausadoDe { get; set; }
+    public DateTime PausadoAte { get; set; }
+    public string? AlteradoPorNome { get; set; }
 }

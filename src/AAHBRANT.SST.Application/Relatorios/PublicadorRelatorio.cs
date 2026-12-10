@@ -37,6 +37,7 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
     private readonly INotificacaoTeamsService _sininho;
     private readonly ILogger<PublicadorRelatorioService> _logger;
     private readonly IWhatsAppService? _whatsapp;
+    private readonly IAvisoFalhaEnvio? _avisoFalha;
 
     public const string ModeloWhatsAppListaPresenca = "relatorio_sst_imagem_v2";
     public const string ModeloWhatsAppPdf = "relatorio_sst_pdf";
@@ -50,8 +51,10 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
         ITelegramResumoService telegram,
         INotificacaoTeamsService sininho,
         ILogger<PublicadorRelatorioService> logger,
-        IWhatsAppService? whatsapp = null)
+        IWhatsAppService? whatsapp = null,
+        IAvisoFalhaEnvio? avisoFalha = null)
     {
+        _avisoFalha = avisoFalha;
         _db = db;
         _telegram = telegram;
         _sininho = sininho;
@@ -92,14 +95,22 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
             return null;
         }
 
+        // Canais e pausa por obra escolhidos em Envios automáticos (10/12/2026).
+        var regra = await EnviosAgendados.ObterRegraAsync(_db, r.Tipo, ct);
+        if (await DestinatariosEnvio.ObraPausadaAsync(_db, r.Tipo, r.ObraId, FusoBrasilia.Agora(), ct))
+            return relatorio.Id;
+
         var envios = new List<RelatorioEnvio>();
         // WhatsApp é o canal principal (regra de 10/12/2026): sai primeiro.
-        await EntregarNoWhatsAppAsync(relatorio, envios, ct);
-        await EntregarNoSininhoAsync(relatorio, envios, ct);
-        await EntregarNoTelegramAsync(relatorio, envios, ct);
+        if (regra.Canal(CanaisEnvio.WhatsApp)) await EntregarNoWhatsAppAsync(relatorio, envios, ct);
+        if (regra.Canal(CanaisEnvio.Sininho)) await EntregarNoSininhoAsync(relatorio, envios, ct);
+        if (regra.Canal(CanaisEnvio.Telegram)) await EntregarNoTelegramAsync(relatorio, envios, ct);
 
         _db.RelatorioEnvios.AddRange(envios);
         await _db.SaveChangesAsync(ct);
+
+        var falhas = envios.Where(e => !e.Sucesso).Select(e => $"{relatorio.Titulo}: {e.Canal} — {e.Erro}").ToList();
+        if (falhas.Count > 0 && _avisoFalha is not null) await _avisoFalha.AvisarAsync(r.Tipo, falhas, ct);
         return relatorio.Id;
     }
 
@@ -160,11 +171,13 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
                         TipoCabecalhoWhatsApp.Imagem, imagemId)
                     : new MensagemModeloWhatsApp(numero, ModeloWhatsAppRelatorio, new[] { ResumoParaWhatsApp($"{r.Titulo}. {r.Resumo}") },
                         TipoCabecalhoWhatsApp.Imagem, imagemId);
-                await _whatsapp.EnviarModeloAsync(mensagem, ct);
+                var mensagemId = await _whatsapp.EnviarModeloAsync(mensagem, ct);
                 if (pdfId.Length > 0)
                     await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(numero, ModeloWhatsAppPdf,
                         new[] { r.Titulo }, TipoCabecalhoWhatsApp.Documento, pdfId, r.PdfNome ?? "relatorio.pdf"), ct);
-                envios.Add(Envio(r, CanalEnvioRelatorio.WhatsApp, usuarioId, true, $"Para {nome} ({Mascarar(numero)})."));
+                var ok = Envio(r, CanalEnvioRelatorio.WhatsApp, usuarioId, true, $"Para {nome} ({Mascarar(numero)}).");
+                ok.MensagemId = string.IsNullOrWhiteSpace(mensagemId) ? null : mensagemId;
+                envios.Add(ok);
             }
             catch (Exception ex)
             {
@@ -232,14 +245,8 @@ public class PublicadorRelatorioService : IPublicadorRelatorio
 
     private async Task<List<Guid>> ObterDestinatariosAsync(RelatorioGerado r, CancellationToken ct)
     {
-        var candidatos = _db.DestinatariosRelatorio.Where(d => r.ObraId == null ? d.ObraId == null : (d.ObraId == null || d.ObraId == r.ObraId));
-        candidatos = r.Tipo switch
-        {
-            TipoRelatorio.ListaPresencaDds => candidatos.Where(d => d.ListaPresenca),
-            TipoRelatorio.BoletimSemanal => candidatos.Where(d => d.BoletimSemanal),
-            TipoRelatorio.Ocorrencia => candidatos.Where(d => d.Ocorrencia),
-            _ => candidatos.Where(_ => false),
-        };
+        var candidatos = DestinatariosEnvio.Filtrar(
+            _db.DestinatariosRelatorio.Where(d => r.ObraId == null ? d.ObraId == null : (d.ObraId == null || d.ObraId == r.ObraId)), r.Tipo);
         var ids = await candidatos.Select(d => d.UsuarioId).Distinct().ToListAsync(ct);
         if (ids.Count == 0) return ids;
         return await _db.Usuarios.Where(u => ids.Contains(u.Id) && u.Status == StatusUsuario.Ativo).Select(u => u.Id).ToListAsync(ct);

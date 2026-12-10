@@ -1,4 +1,4 @@
-﻿using AAHBRANT.SST.Domain.Entidades;
+using AAHBRANT.SST.Domain.Entidades;
 using Microsoft.EntityFrameworkCore;
 
 namespace AAHBRANT.SST.Application.Common.Interfaces;
@@ -214,6 +214,7 @@ public interface IAppDbContext
     DbSet<NovidadeVersao> NovidadesVersao { get; }
     DbSet<ConfiguracaoPendenciaAutomatica> ConfiguracoesPendenciaAutomatica { get; }
     DbSet<ConfiguracaoEnvioAgendado> ConfiguracoesEnvioAgendado { get; }
+    DbSet<PausaEnvioObra> PausasEnvioObra { get; }
     DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi { get; }
     DbSet<NovidadeVersaoItem> NovidadesVersaoItens { get; }
     DbSet<NovidadeVisualizacao> NovidadesVisualizacao { get; }

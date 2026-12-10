@@ -48,8 +48,12 @@ public class AvisoDocumentosVencidosTests
             new AsoAlertaProvider(Db), new TreinamentoAlertaProvider(Db),
         };
 
-        public EnviarAvisoDocumentosVencidosCommandHandler Handler() =>
-            new(Db, Providers(), Email, Fila, NullLogger<EnviarAvisoDocumentosVencidosCommandHandler>.Instance);
+        // Quem recebe vem de Envios automáticos; a primeira subida traz os responsáveis dos perfis (como em produção).
+        public EnviarAvisoDocumentosVencidosCommandHandler Handler()
+        {
+            DestinatariosEnvio.SemearIniciaisAsync(Db, null, default).GetAwaiter().GetResult();
+            return new(Db, Providers(), Email, Fila, NullLogger<EnviarAvisoDocumentosVencidosCommandHandler>.Instance);
+        }
     }
 
     private static async Task<Cenario> MontarAsync(string nomeBanco)
@@ -262,6 +266,7 @@ public class AvisoDocumentosVencidosTests
     {
         var c = await MontarAsync(nameof(Previa_ListaDestinatariosComMotivoESininho_SemEnviarNada));
 
+        await DestinatariosEnvio.SemearIniciaisAsync(c.Db, null, default);
         var previa = await new PreviaAvisoDocumentosVencidosQueryHandler(c.Db, c.Providers())
             .Handle(new PreviaAvisoDocumentosVencidosQuery(SextaAs8), default);
 

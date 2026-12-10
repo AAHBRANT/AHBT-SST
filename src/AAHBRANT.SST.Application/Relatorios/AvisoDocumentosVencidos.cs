@@ -65,11 +65,13 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
     private readonly IEmailService _email;
     private readonly IFilaNotificacaoTeams _filaTeams;
     private readonly ILogger<EnviarAvisoDocumentosVencidosCommandHandler> _logger;
+    private readonly IAvisoFalhaEnvio? _avisoFalha;
 
     public EnviarAvisoDocumentosVencidosCommandHandler(
         IAppDbContext db, IEnumerable<IAlertaOrigemProvider> providers, IEmailService email, IFilaNotificacaoTeams filaTeams,
-        ILogger<EnviarAvisoDocumentosVencidosCommandHandler> logger)
+        ILogger<EnviarAvisoDocumentosVencidosCommandHandler> logger, IAvisoFalhaEnvio? avisoFalha = null)
     {
+        _avisoFalha = avisoFalha;
         _db = db;
         _providers = providers;
         _email = email;
@@ -80,11 +82,11 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
     public async Task<int> Handle(EnviarAvisoDocumentosVencidosCommand request, CancellationToken ct)
     {
         var agora = request.AgoraBrasilia ?? FusoBrasilia.Agora();
-        if (agora.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) return 0;
-        if (agora.TimeOfDay < Horario) return 0;
+        // Dias, hora e canais escolhidos em Envios automáticos (padrão: segunda a sexta, 08:00, e-mail e sininho).
+        var regra = await EnviosAgendados.ObterRegraAsync(_db, TipoRelatorio.AvisoDocumentosVencidos, ct);
+        if (!regra.HoraDeRodar(agora)) return 0;
 
         var hoje = agora.Date;
-        if (!await EnviosAgendados.LiberadoHojeAsync(_db, TipoRelatorio.AvisoDocumentosVencidos, hoje, ct)) return 0;
         if (await _db.ExecucoesRelatorioAgendado.AnyAsync(e => e.Tipo == TipoRelatorio.AvisoDocumentosVencidos && e.Data == hoje, ct))
             return 0;
 
@@ -110,24 +112,31 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
         var porUsuario = await AgruparPorResponsavelAsync(_db, itens, ct);
 
         var enviados = 0;
+        var falhas = new List<string>();
         foreach (var (usuario, doUsuario) in porUsuario)
         {
             var ordenados = doUsuario.OrderByDescending(d => d.DiasVencido).ToList();
-            try
+            if (regra.Canal(CanaisEnvio.Email))
             {
-                await _email.EnviarAsync(usuario.Email, Assunto(ordenados), MontarHtml(usuario.Nome, ordenados), ct);
-                enviados++;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Aviso de itens vencidos: falha ao enviar e-mail para {Email}.", usuario.Email);
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(usuario.Email)) throw new InvalidOperationException("sem e-mail no cadastro");
+                    await _email.EnviarAsync(usuario.Email, Assunto(ordenados), MontarHtml(usuario.Nome, ordenados), ct);
+                    enviados++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Aviso de itens vencidos: falha ao enviar e-mail para {Email}.", usuario.Email);
+                    falhas.Add($"{usuario.Nome.Trim()}: e-mail não saiu ({ex.Message})");
+                }
             }
 
-            await EnfileirarSininhoAsync(usuario.Id, ordenados, ct);
+            if (regra.Canal(CanaisEnvio.Sininho)) await EnfileirarSininhoAsync(usuario.Id, ordenados, ct);
         }
 
         execucao.RelatoriosGerados = enviados;
         await _db.SaveChangesAsync(ct);
+        if (falhas.Count > 0 && _avisoFalha is not null) await _avisoFalha.AvisarAsync(TipoRelatorio.AvisoDocumentosVencidos, falhas, ct);
         return enviados;
     }
 
@@ -209,32 +218,30 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
         return resultado;
     }
 
+    // Quem recebe vem de Envios automáticos (10/12/2026): as pessoas de cada obra e as de "Todas as obras". Item sem
+    // obra vai só para "Todas as obras". Obra em pausa neste envio fica de fora.
     public static async Task<Dictionary<Usuario, List<ItemVencido>>> AgruparPorResponsavelAsync(
         IAppDbContext db, List<ItemVencido> itens, CancellationToken ct)
     {
         var resultado = new Dictionary<Usuario, List<ItemVencido>>();
         if (itens.Count == 0) return resultado;
 
-        var obraIds = itens.Where(d => d.ObraId.HasValue).Select(d => d.ObraId!.Value).Distinct().ToList();
-        var vinculos = await db.UsuariosPerfilObra
-            .Include(v => v.Usuario)
-            .Where(v => v.Usuario!.Status == StatusUsuario.Ativo && v.Usuario.Email != "")
-            .Where(v =>
-                (v.ObraId != null && obraIds.Contains(v.ObraId.Value) && PerfisDaObra.Contains(v.PerfilAcesso!.Tipo!.Value))
-                || (v.ObraId == null && v.PerfilAcesso!.Tipo == TipoPerfilAcesso.EngenheiroSeguranca))
-            .ToListAsync(ct);
+        var pausadas = await DestinatariosEnvio.ObrasPausadasAsync(db, TipoRelatorio.AvisoDocumentosVencidos, FusoBrasilia.Agora(), ct);
+        var linhas = await DestinatariosEnvio.LinhasAsync(db, TipoRelatorio.AvisoDocumentosVencidos, ct);
+        var ids = linhas.Select(l => l.UsuarioId).Distinct().ToList();
+        var usuarios = await db.Usuarios.IgnoreQueryFilters()
+            .Where(u => ids.Contains(u.Id) && u.Ativo && u.Status == StatusUsuario.Ativo)
+            .ToDictionaryAsync(u => u.Id, ct);
 
-        var porId = new Dictionary<Guid, Usuario>();
         foreach (var item in itens)
         {
-            var responsaveis = vinculos
-                .Where(v => v.ObraId == null || v.ObraId == item.ObraId)
-                .Select(v => v.Usuario!)
-                .DistinctBy(u => u.Id);
-            foreach (var usuario in responsaveis)
+            if (item.ObraId is { } obraId && pausadas.Contains(obraId)) continue;
+            var responsaveis = linhas.Where(l => l.ObraId == null || (item.ObraId != null && l.ObraId == item.ObraId))
+                .Select(l => l.UsuarioId).Distinct();
+            foreach (var usuarioId in responsaveis)
             {
-                var chave = porId.TryGetValue(usuario.Id, out var existente) ? existente : porId[usuario.Id] = usuario;
-                if (!resultado.TryGetValue(chave, out var lista)) resultado[chave] = lista = new List<ItemVencido>();
+                if (!usuarios.TryGetValue(usuarioId, out var usuario)) continue;
+                if (!resultado.TryGetValue(usuario, out var lista)) resultado[usuario] = lista = new List<ItemVencido>();
                 lista.Add(item);
             }
         }

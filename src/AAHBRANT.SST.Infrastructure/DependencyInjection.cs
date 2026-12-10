@@ -1,4 +1,4 @@
-﻿using AAHBRANT.SST.Application.Aprs;
+using AAHBRANT.SST.Application.Aprs;
 using AAHBRANT.SST.Application.Acidentes;
 using AAHBRANT.SST.Application.Assinatura;
 using AAHBRANT.SST.Application.Cipa;
@@ -98,6 +98,7 @@ public static class DependencyInjection
         services.AddSingleton<AAHBRANT.SST.Application.Dds.IImagemResumoDdsService, AAHBRANT.SST.Infrastructure.Documentos.ImagemResumoDdsService>();
         services.AddSingleton<AAHBRANT.SST.Application.Relatorios.IImagemListaPresencaService, AAHBRANT.SST.Infrastructure.Documentos.ImagemListaPresencaService>();
         services.AddSingleton<AAHBRANT.SST.Application.Relatorios.Auditoria.IImagemAuditoriaAssinaturasService, AAHBRANT.SST.Infrastructure.Documentos.ImagemAuditoriaAssinaturasService>();
+        services.AddSingleton<AAHBRANT.SST.Application.Relatorios.IImagemAvisoFalhaService, AAHBRANT.SST.Infrastructure.Documentos.ImagemAvisoFalhaService>();
         services.AddScoped<ISuporteIaConfiguracao, SuporteIaConfiguracao>();
         services.Configure<AzureOpenAiOptions>(configuration.GetSection("AzureOpenAI"));
         services.Configure<ClaudeOptions>(configuration.GetSection("Claude"));

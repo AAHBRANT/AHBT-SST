@@ -2725,17 +2725,86 @@ export const TipoRelatorio = {
   AuditoriaAssinaturas: 5,
 } as const;
 
-// Envios agendados (10/12/2026): liga/desliga e pausa de cada envio automático.
-export interface EnvioAgendado {
+// Envios automáticos (10/12/2026): um bloco por envio (tipos 1, 4, 5 e 6) com liga/desliga, hora, dias, canais,
+// pausa, quem recebe por obra e o último envio pessoa por pessoa. Substitui "Destinatários" + "Envios agendados".
+export const CanalEnvioAutomatico = {
+  WhatsApp: 1,
+  Sininho: 2,
+  Telegram: 4,
+  Email: 8,
+} as const;
+
+export interface PessoaEnvioAutomatico {
+  usuarioId: string;
+  nome: string;
+  whatsAppOk: boolean;
+  telefoneFinal: string | null;
+}
+
+export interface ObraEnvioAutomatico {
+  /** null = Todas as obras (consolidado). */
+  obraId: string | null;
+  obra: string;
+  pausadoAte: string | null;
+  pessoas: PessoaEnvioAutomatico[];
+}
+
+export interface EntregaUltimoEnvio {
+  nome: string;
+  status: 'lido' | 'entregue' | 'enviado' | 'falhou';
+  erro: string | null;
+}
+
+export interface EnvioAutomatico {
   tipo: number;
+  nome: string;
+  descricao: string;
   ligado: boolean;
+  /** "HH:mm"; null no tipo 6. */
+  horario: string | null;
+  /** bits 1 << dia (domingo = 0 ... sábado = 6); 127 = todo dia; 62 = seg a sex; null no tipo 6. */
+  diasSemana: number | null;
+  /** bits de CanalEnvioAutomatico. */
+  canais: number;
+  canaisDisponiveis: number;
+  avisarFalha: boolean;
+  /** Só tipo 6: 1 = Inspeção, 2 = Ocorrência / investigação, 4 = Lembrete de quem não assinou. */
+  opcoes: number | null;
   pausadoDe: string | null;
   pausadoAte: string | null;
   emPausaHoje: boolean;
+  /** Horário de Brasília, ISO sem fuso. */
+  proximoEnvioEm: string | null;
   ultimaExecucaoEm: string | null;
   ultimaQuantidade: number | null;
   alteradoPorNome: string | null;
   alteradoEm: string | null;
+  aguardandoMeta: boolean;
+  podeTestar: boolean;
+  obras: ObraEnvioAutomatico[];
+  ultimoEnvio: EntregaUltimoEnvio[];
+}
+
+/** Mantido para a tela antiga (EnviosAgendadosTab), que deixou de ser usada. */
+export type EnvioAgendado = EnvioAutomatico;
+
+export interface SalvarEnvioAutomatico {
+  ligado: boolean;
+  pausadoDe: string | null;
+  pausadoAte: string | null;
+  horario: string | null;
+  diasSemana: number | null;
+  canais: number;
+  avisarFalha: boolean;
+  opcoes: number | null;
+}
+
+export interface PreviaEnvioAutomatico {
+  titulo: string;
+  texto: string;
+  imagemBase64: string | null;
+  botao: string | null;
+  aviso: string | null;
 }
 
 export const tipoRelatorioLabel: Record<number, string> = {
@@ -8838,14 +8907,39 @@ export const api = {
     },
   },
   enviosAgendados: {
-    listar: () => request<EnvioAgendado[]>('/api/envios-agendados'),
-    salvar: (tipo: number, ligado: boolean, pausadoDe: string | null, pausadoAte: string | null) =>
-      request<void>(`/api/envios-agendados/${tipo}`, {
-        method: 'PUT',
-        body: JSON.stringify({ ligado, pausadoDe, pausadoAte }),
-      }),
+    listar: () => request<EnvioAutomatico[]>('/api/envios-agendados'),
+    // Mande sempre o estado completo do envio, alterando só o campo mexido.
+    salvar: (tipo: number, corpo: SalvarEnvioAutomatico) =>
+      request<void>(`/api/envios-agendados/${tipo}`, { method: 'PUT', body: JSON.stringify(corpo) }),
     pausarTodos: (de: string, ate: string) =>
       request<void>('/api/envios-agendados/pausar-todos', { method: 'POST', body: JSON.stringify({ de, ate }) }),
+    adicionarDestinatario: (tipo: number, usuarioId: string, obraId: string | null) =>
+      request<void>(`/api/envios-agendados/${tipo}/destinatarios`, {
+        method: 'POST',
+        body: JSON.stringify({ usuarioId, obraId }),
+      }),
+    removerDestinatario: (tipo: number, usuarioId: string, obraId: string | null) => {
+      const q = new URLSearchParams({ usuarioId });
+      if (obraId) q.set('obraId', obraId);
+      return request<void>(`/api/envios-agendados/${tipo}/destinatarios?${q.toString()}`, { method: 'DELETE' });
+    },
+    sugerir: (tipo: number) =>
+      request<{ criados: number }>(`/api/envios-agendados/${tipo}/sugerir`, { method: 'POST' }),
+    copiar: (tipo: number, deTipo: number) =>
+      request<{ criados: number }>(`/api/envios-agendados/${tipo}/copiar`, {
+        method: 'POST',
+        body: JSON.stringify({ deTipo }),
+      }),
+    pausarObra: (tipo: number, obraId: string, ate: string, todosEnvios: boolean) =>
+      request<void>(`/api/envios-agendados/${tipo}/obras/${obraId}/pausa`, {
+        method: 'PUT',
+        body: JSON.stringify({ ate, todosEnvios }),
+      }),
+    tirarPausaObra: (tipo: number, obraId: string, todosEnvios = false) =>
+      request<void>(`/api/envios-agendados/${tipo}/obras/${obraId}/pausa?todosEnvios=${todosEnvios}`, {
+        method: 'DELETE',
+      }),
+    previa: (tipo: number) => request<PreviaEnvioAutomatico>(`/api/envios-agendados/${tipo}/previa`),
     enviarTeste: (tipo: number, usuarioId: string) =>
       request<{ mensagem: string }>(`/api/envios-agendados/${tipo}/teste`, {
         method: 'POST',

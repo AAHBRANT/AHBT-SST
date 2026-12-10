@@ -40,13 +40,19 @@ public class EnviarAuditoriaAssinaturasCommandTests
         var doc = new DocumentoAssinatura { EntidadeTipo = "EntregaEpi", EntidadeId = entrega.Id };
         db.DocumentosAssinatura.Add(doc);
         db.DocumentoSignatarios.Add(new DocumentoSignatario { DocumentoAssinaturaId = doc.Id, TrabalhadorId = trab.Id, MetodoAutenticacao = MetodoAutenticacaoAssinatura.Biometria });
+        // Administrador: usuário com o WhatsApp da configuração antiga; vira "Todas as obras" na primeira subida.
+        EquipeDeTeste.Usuario(db, null, "Administrador", null, "+5583991734606");
         await db.SaveChangesAsync();
         return db;
     }
 
-    private static EnviarAuditoriaAssinaturasCommandHandler Handler(SstDbContext db, WhatsAppSimulado wa, ImagemSimulada img) =>
-        new(db, img, wa, Options.Create(new AuditoriaAssinaturasOpcoes { WhatsApp = "+5583991734606" }),
+    // Quem recebe vem de Envios automáticos; a primeira subida traz os destinatários dos perfis (como em produção).
+    private static EnviarAuditoriaAssinaturasCommandHandler Handler(SstDbContext db, WhatsAppSimulado wa, ImagemSimulada img)
+    {
+        AAHBRANT.SST.Application.Relatorios.DestinatariosEnvio.SemearIniciaisAsync(db, "+5583991734606", default).GetAwaiter().GetResult();
+        return new(db, img, wa, Options.Create(new AuditoriaAssinaturasOpcoes()),
             NullLogger<EnviarAuditoriaAssinaturasCommandHandler>.Instance);
+    }
 
     [Fact]
     public async Task Com_pendencia_envia_uma_vez_por_dia_so_ao_adm()

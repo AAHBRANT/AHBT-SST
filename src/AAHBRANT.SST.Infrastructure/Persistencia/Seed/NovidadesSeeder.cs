@@ -1,4 +1,4 @@
-﻿﻿using AAHBRANT.SST.Domain.Entidades;
+﻿using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -3891,6 +3891,25 @@ public static class NovidadesSeeder
                     "Botão Enviar teste",
                     "Para saber se o WhatsApp de alguém estava chegando, era preciso esperar o envio das 08:00 ou incluir a pessoa nos destinatários.",
                     "Em Envios agendados, cada envio de WhatsApp tem o botão Enviar teste. Você escolhe a pessoa (só aparece quem tem WhatsApp e autorização no perfil) e ela recebe na hora o último relatório. Os destinatários não mudam e o teste não entra no histórico."),
+            }),
+        new(
+            Versao: "5.232.0",
+            Titulo: "Envios automáticos: tudo numa tela só",
+            DataPublicacao: new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Destinatários e Envios agendados viraram uma aba só",
+                    "Quem recebia ficava numa aba e quando saía ficava em outra, com hora e dias fixos. Itens vencidos, assinaturas e documento para assinar iam pelos perfis, sem ninguém ver quem recebia.",
+                    "Em Administração › Relatórios & Pendências › Envios automáticos, cada envio tem liga/desliga, hora, dias da semana, canais, pausa e quem recebe em cada obra, tudo editável. Quem já recebia pelos perfis continua recebendo e agora aparece na tabela."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Pausa por obra",
+                    "Obra parada ou em férias coletivas continuava recebendo os envios.",
+                    "Em cada obra, \"pausar até…\" no calendário: vale só para aquele envio ou, marcando a opção, para todos. No dia seguinte ao fim, volta sozinho."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Entregue, lido e aviso de falha",
+                    "Não dava para saber se a mensagem do WhatsApp chegou, e uma falha só aparecia olhando a tela.",
+                    "Cada envio mostra o último disparo pessoa por pessoa (✓ entregue, ✓✓ lido, ✗ não chegou). Se algo falhar, o Administrador é avisado na hora no sininho e no WhatsApp. O botão \"Ver como chega\" mostra a mensagem sem enviar nada."),
             }),
     };
 

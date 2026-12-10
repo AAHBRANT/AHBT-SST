@@ -33,49 +33,76 @@ public class EnviarAuditoriaAssinaturasCommandHandler : IRequestHandler<EnviarAu
     private readonly IWhatsAppService _whatsapp;
     private readonly AuditoriaAssinaturasOpcoes _opcoes;
     private readonly ILogger<EnviarAuditoriaAssinaturasCommandHandler> _logger;
+    private readonly IAvisoFalhaEnvio? _avisoFalha;
 
     public EnviarAuditoriaAssinaturasCommandHandler(IAppDbContext db, IImagemAuditoriaAssinaturasService imagem, IWhatsAppService whatsapp,
-        IOptions<AuditoriaAssinaturasOpcoes> opcoes, ILogger<EnviarAuditoriaAssinaturasCommandHandler> logger)
+        IOptions<AuditoriaAssinaturasOpcoes> opcoes, ILogger<EnviarAuditoriaAssinaturasCommandHandler> logger,
+        IAvisoFalhaEnvio? avisoFalha = null)
     {
-        _db = db; _imagem = imagem; _whatsapp = whatsapp; _opcoes = opcoes.Value; _logger = logger;
+        _db = db; _imagem = imagem; _whatsapp = whatsapp; _opcoes = opcoes.Value; _logger = logger; _avisoFalha = avisoFalha;
     }
 
     public async Task<int> Handle(EnviarAuditoriaAssinaturasCommand request, CancellationToken ct)
     {
         if (!_whatsapp.Configurado) return 0;
         var agora = request.AgoraBrasilia ?? FusoBrasilia.Agora();
-        if (agora.TimeOfDay < _opcoes.Horario) return 0;
+        // Dias e hora escolhidos na tela Envios agendados (padrão: todo dia, 08:00).
+        if (!(await EnviosAgendados.ObterRegraAsync(_db, TipoRelatorio.AuditoriaAssinaturas, ct)).HoraDeRodar(agora)) return 0;
         var hoje = agora.Date;
-        if (!await EnviosAgendados.LiberadoHojeAsync(_db, TipoRelatorio.AuditoriaAssinaturas, hoje, ct)) return 0;
         if (await _db.ExecucoesRelatorioAgendado.AnyAsync(e => e.Tipo == TipoRelatorio.AuditoriaAssinaturas && e.Data == hoje, ct)) return 0;
 
-        var pendencias = await ConsultarPendenciasAssinatura.ExecutarAsync(_db, hoje, _opcoes.ObrasIgnoradas, ct);
-        var destinos = pendencias.Count == 0 ? new List<(string Nome, string Numero, List<PendenciaAssinatura> Itens)>()
+        // Obra em pausa neste envio fica de fora (Envios automáticos, 10/12/2026).
+        var pausadas = await DestinatariosEnvio.ObrasPausadasAsync(_db, TipoRelatorio.AuditoriaAssinaturas, hoje, ct);
+        var pendencias = (await ConsultarPendenciasAssinatura.ExecutarAsync(_db, hoje, _opcoes.ObrasIgnoradas, ct))
+            .Where(p => p.ObraId is null || !pausadas.Contains(p.ObraId.Value)).ToList();
+        var destinos = pendencias.Count == 0 ? new List<(Guid UsuarioId, string Nome, string Numero, List<PendenciaAssinatura> Itens)>()
             : await DestinosAsync(pendencias, ct);
 
         var enviados = 0;
-        var falhas = 0;
-        foreach (var (nome, numero, itens) in destinos)
+        var registros = new List<RelatorioEnvio>();
+        var falhas = new List<string>();
+        foreach (var (usuarioId, nome, numero, itens) in destinos)
         {
             try
             {
                 var dados = new AuditoriaAssinaturasDados(hoje, itens, agora);
                 var midia = await _whatsapp.EnviarMidiaAsync(_imagem.Gerar(dados), "image/png", $"auditoria-{hoje:yyyy-MM-dd}.png", ct);
-                await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(numero, Modelo,
+                var mensagemId = await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(numero, Modelo,
                     new[] { $"{hoje:dd/MM/yyyy}", $"{dados.Total}", $"{dados.Obras}" }, TipoCabecalhoWhatsApp.Imagem, midia, null, null), ct);
                 enviados++;
+                registros.Add(new RelatorioEnvio { Canal = CanalEnvioRelatorio.WhatsApp, UsuarioId = usuarioId, Sucesso = true,
+                    MensagemId = string.IsNullOrWhiteSpace(mensagemId) ? null : mensagemId });
                 _logger.LogInformation("Relatório de Auditoria para {Nome}: {Total} pendência(s) em {Obras} obra(s).", nome, dados.Total, dados.Obras);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                falhas++;
+                falhas.Add($"{nome}: {ex.Message}");
+                registros.Add(new RelatorioEnvio { Canal = CanalEnvioRelatorio.WhatsApp, UsuarioId = usuarioId, Sucesso = false,
+                    Erro = ex.Message.Length > 500 ? ex.Message[..500] : ex.Message });
                 _logger.LogError(ex, "Falha ao enviar o Relatório de Auditoria para {Nome}.", nome);
             }
         }
 
+        if (falhas.Count > 0 && _avisoFalha is not null) await _avisoFalha.AvisarAsync(TipoRelatorio.AuditoriaAssinaturas, falhas, ct);
+
         // Todos falharam: não registra o dia, tenta na próxima rodada. Com ao menos um envio (ou sem pendência), registra.
         if (destinos.Count > 0 && enviados == 0)
-            throw new InvalidOperationException($"Relatório de Auditoria: {falhas} envio(s) falharam.");
+            throw new InvalidOperationException($"Relatório de Auditoria: {falhas.Count} envio(s) falharam.");
+
+        // Guarda o relatório do dia (imagem com todas as obras) e o resultado de cada pessoa, para a tela mostrar
+        // entregue / lido pessoa por pessoa.
+        if (registros.Count > 0)
+        {
+            var geral = new AuditoriaAssinaturasDados(hoje, pendencias, agora);
+            var relatorio = new RelatorioGerado
+            {
+                Tipo = TipoRelatorio.AuditoriaAssinaturas, ChaveUnica = $"auditoria:{hoje:yyyyMMdd}",
+                Titulo = "Assinaturas pendentes", Resumo = $"{geral.Total} assinatura(s) pendente(s) em {geral.Obras} obra(s).",
+                Imagem = _imagem.Gerar(geral), PeriodoInicio = hoje, GeradoEm = DateTime.UtcNow,
+            };
+            _db.RelatoriosGerados.Add(relatorio);
+            foreach (var r in registros) { r.RelatorioGeradoId = relatorio.Id; _db.RelatorioEnvios.Add(r); }
+        }
 
         _db.ExecucoesRelatorioAgendado.Add(new ExecucaoRelatorioAgendado
         {
@@ -85,27 +112,28 @@ public class EnviarAuditoriaAssinaturasCommandHandler : IRequestHandler<EnviarAu
         return enviados;
     }
 
-    // Administrador (número da configuração): tudo. Técnico/engenheiro de segurança: só as obras a que tem acesso.
-    private async Task<List<(string Nome, string Numero, List<PendenciaAssinatura> Itens)>> DestinosAsync(
+    // Quem recebe vem de Envios automáticos (10/12/2026): "Todas as obras" recebe tudo; quem está numa obra recebe
+    // só as pendências daquela obra. Só sai para quem tem WhatsApp e autorização LGPD no perfil.
+    private async Task<List<(Guid UsuarioId, string Nome, string Numero, List<PendenciaAssinatura> Itens)>> DestinosAsync(
         List<PendenciaAssinatura> pendencias, CancellationToken ct)
     {
-        var destinos = new List<(string Nome, string Numero, List<PendenciaAssinatura> Itens)>();
-        var admin = TelefoneWhatsApp.Normalizar(_opcoes.WhatsApp ?? "");
-        if (admin is not null) destinos.Add(("Administrador", admin, pendencias));
+        var linhas = await DestinatariosEnvio.LinhasAsync(_db, TipoRelatorio.AuditoriaAssinaturas, ct);
+        var ids = linhas.Select(l => l.UsuarioId).Distinct().ToList();
+        var usuarios = await _db.Usuarios.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => ids.Contains(u.Id) && u.WhatsApp != null && u.ConsentimentoWhatsAppEm != null)
+            .Select(u => new { u.Id, u.Nome, u.WhatsApp })
+            .ToListAsync(ct);
 
-        var porUsuario = new Dictionary<Guid, (string Nome, string Numero, List<PendenciaAssinatura> Itens)>();
-        foreach (var obraId in pendencias.Where(p => p.ObraId is not null).Select(p => p.ObraId!.Value).Distinct())
+        var destinos = new List<(Guid UsuarioId, string Nome, string Numero, List<PendenciaAssinatura> Itens)>();
+        foreach (var u in usuarios.DistinctBy(u => u.WhatsApp))
         {
-            var daObra = pendencias.Where(p => p.ObraId == obraId).ToList();
-            foreach (var m in await Assinatura.EquipeWhatsApp.SegurancaDaObraAsync(_db, obraId, ct))
-            {
-                if (!m.PodeReceber || m.WhatsApp == admin) continue;
-                if (!porUsuario.TryGetValue(m.UsuarioId, out var d))
-                    porUsuario[m.UsuarioId] = d = (m.Nome, m.WhatsApp!, new List<PendenciaAssinatura>());
-                d.Itens.AddRange(daObra);
-            }
+            var obras = linhas.Where(l => l.UsuarioId == u.Id).Select(l => l.ObraId).ToList();
+            var itens = obras.Contains(null)
+                ? pendencias
+                : pendencias.Where(p => p.ObraId is not null && obras.Contains(p.ObraId)).ToList();
+            if (itens.Count > 0) destinos.Add((u.Id, u.Nome.Trim(), u.WhatsApp!, itens));
         }
-        destinos.AddRange(porUsuario.Values);
-        return destinos;
+        // Quem recebe tudo primeiro, depois por nome.
+        return destinos.OrderByDescending(d => d.Itens.Count == pendencias.Count).ThenBy(d => d.Nome).ToList();
     }
 }
