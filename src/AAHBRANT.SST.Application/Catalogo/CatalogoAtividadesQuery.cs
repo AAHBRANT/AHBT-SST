@@ -65,7 +65,7 @@ public class ObterCatalogoAtividadesQueryHandler
             .ToListAsync(ct);
         var riscosPorAtividade = riscos.GroupBy(r => r.AtividadeId).ToDictionary(g => g.Key, g => g.ToList());
 
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
 
         var aprs = await _db.Aprs.AsNoTracking()
             .Where(a => atividadeIds.Contains(a.AtividadeId))

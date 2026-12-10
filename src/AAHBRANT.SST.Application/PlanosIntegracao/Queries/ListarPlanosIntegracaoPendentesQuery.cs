@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.CursosObrigatorios;
 using AAHBRANT.SST.Application.Asos;
 using AAHBRANT.SST.Application.Common.Interfaces;
@@ -121,7 +122,7 @@ public class ListarPlanosIntegracaoPendentesQueryHandler : IRequestHandler<Lista
         {
             var t = plano.Trabalhador;
             var passos = new List<PassoPlanoIntegracaoDto>();
-            var hoje = DateTime.UtcNow.Date;
+            var hoje = FusoBrasilia.Hoje();
             var rotaPerfil = $"/pessoas/{t.Id}";
 
             // 1. ASO admissional apto

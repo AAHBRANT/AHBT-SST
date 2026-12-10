@@ -39,7 +39,7 @@ public class ObterAptidaoPorCursoQueryHandler : IRequestHandler<ObterAptidaoPorC
 
     public async Task<List<AptidaoCursoDto>> Handle(ObterAptidaoPorCursoQuery request, CancellationToken ct)
     {
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
 
         // Consultas simples sobre tabelas isoladas e junção em memória, de propósito: projetar pela
         // navegação obrigatória faria o INNER JOIN esconder a linha quando o pai está excluído

@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
 using MediatR;
@@ -35,7 +36,7 @@ public class ObterSituacaoCipaPorObraQueryHandler : IRequestHandler<ObterSituaca
 
     public async Task<List<SituacaoCipaObraDto>> Handle(ObterSituacaoCipaPorObraQuery request, CancellationToken ct)
     {
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
 
         var obras = await _db.Obras
             .Where(o => o.Status == StatusObra.Planejada || o.Status == StatusObra.EmAndamento || o.Status == StatusObra.Paralisada)

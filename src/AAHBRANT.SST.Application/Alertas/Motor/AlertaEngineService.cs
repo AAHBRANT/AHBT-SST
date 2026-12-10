@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
@@ -68,7 +69,7 @@ public class AlertaEngineService : IAlertaEngineService
         var alertasAtualizadosComDestinatario = new List<(Alerta Alerta, DateTime DataVencimento)>();
         var alertasResolvidosAutomaticamente = new List<Alerta>();
 
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
 
         foreach (var provider in _providers)
         {

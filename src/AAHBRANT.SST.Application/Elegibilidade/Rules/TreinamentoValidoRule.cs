@@ -36,8 +36,9 @@ public class TreinamentoValidoRule : IEligibilityRule
             };
         }
 
+        var hoje = FusoBrasilia.Hoje();
         var possuiTreinamentoValido = await _db.Treinamentos
-            .Where(t => t.TrabalhadorId == request.TrabalhadorId && t.DataValidade.Date >= DateTime.UtcNow.Date)
+            .Where(t => t.TrabalhadorId == request.TrabalhadorId && t.DataValidade.Date >= hoje)
             .AnyAsync(ct);
 
         return new EligibilityCheckItem

@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Domain.Interfaces;
@@ -32,9 +33,10 @@ public class AprValidaRule : IEligibilityRule
             };
         }
 
+        var hoje = FusoBrasilia.Hoje();
         var possuiAprValida = await _db.Aprs
             .Where(a => a.AtividadeId == request.AtividadeId.Value && a.Status == StatusApr.Aprovada)
-            .AnyAsync(a => a.Validade == null || a.Validade.Value.Date >= DateTime.UtcNow.Date, ct);
+            .AnyAsync(a => a.Validade == null || a.Validade.Value.Date >= hoje, ct);
 
         return new EligibilityCheckItem
         {

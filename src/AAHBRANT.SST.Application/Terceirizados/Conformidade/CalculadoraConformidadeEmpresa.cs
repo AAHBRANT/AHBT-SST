@@ -31,7 +31,7 @@ public static class CalculadoraConformidadeEmpresa
             .FirstOrDefaultAsync(ct);
         if (empresa is null) return null;
 
-        var hoje = DateOnly.FromDateTime(DateTime.UtcNow);
+        var hoje = DateOnly.FromDateTime(FusoBrasilia.Hoje());
         var itens = new List<ItemConformidadeDto>();
 
         // Nível 1 — documentos da empresa.
@@ -94,7 +94,7 @@ public static class CalculadoraConformidadeEmpresa
             .Select(v => new { v.FuncaoId, FuncaoNome = v.Funcao!.Nome })
             .Distinct()
             .ToListAsync(ct);
-        var hojeData = DateTime.UtcNow.Date;
+        var hojeData = FusoBrasilia.Hoje();
         foreach (var funcao in funcoesDasVagas.OrderBy(f => f.FuncaoNome))
         {
             if (FuncaoSstClassifier.EhTecnicoSeguranca(funcao.FuncaoNome)) continue;

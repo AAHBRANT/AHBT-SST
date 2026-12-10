@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Elegibilidade.Rules;
 using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
@@ -82,6 +83,41 @@ public class TreinamentoValidoRuleTests
         var resultado = await regra.AvaliarAsync(new EligibilityRequest { TrabalhadorId = trabalhador.Id, ObraId = trabalhador.ObraId });
 
         Assert.False(resultado.Atendido);
+    }
+
+    // 10/12 às 22h de Brasília = 11/12 01h UTC. Treinamento que vence 10/12 ainda vale hoje em Brasília.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Treinamento_que_vence_hoje_continua_valido_as_22h_de_brasilia(int horaUtc)
+    {
+        using var relogio = FusoBrasilia.FixarRelogioUtc(new DateTime(2026, 12, 11, horaUtc, 30, 0, DateTimeKind.Utc));
+        using var db = DbContextFactory.Criar();
+        var trabalhador = CriarTrabalhador();
+        var curso = CriarCurso();
+        db.Trabalhadores.Add(trabalhador);
+        db.CursosTreinamento.Add(curso);
+        db.Treinamentos.Add(new Treinamento
+        {
+            TrabalhadorId = trabalhador.Id,
+            CursoTreinamentoId = curso.Id,
+            DataRealizacao = new DateTime(2024, 12, 10),
+            DataValidade = new DateTime(2026, 12, 10),
+            CargaHorariaRealizada = 8,
+        });
+        await db.SaveChangesAsync();
+
+        var regra = new TreinamentoValidoRule(db);
+        var resultado = await regra.AvaliarAsync(new EligibilityRequest { TrabalhadorId = trabalhador.Id, ObraId = trabalhador.ObraId });
+
+        Assert.True(resultado.Atendido);
+    }
+
+    [Fact]
+    public void Hoje_usa_o_dia_de_brasilia_e_nao_o_utc()
+    {
+        using var _ = FusoBrasilia.FixarRelogioUtc(new DateTime(2026, 12, 11, 1, 0, 0, DateTimeKind.Utc));
+        Assert.Equal(new DateTime(2026, 12, 10), FusoBrasilia.Hoje());
     }
 
     [Fact]

@@ -73,7 +73,7 @@ public class ExamesFuncaoAlertaProvider : IAlertaOrigemProvider
                     .ToListAsync(ct))
                 .ToDictionary(a => a.TrabalhadorId, a => a.Data);
 
-            var hoje = DateTime.UtcNow.Date;
+            var hoje = FusoBrasilia.Hoje();
             foreach (var t in trabalhadores)
             {
                 var situacoes = new List<(string Exame, DateTime Vence, bool NuncaRegistrado)>();
@@ -134,7 +134,7 @@ public class ExamesFuncaoAlertaProvider : IAlertaOrigemProvider
         {
             EntidadeOrigemTipo = EntidadeOrigemTipo,
             EntidadeOrigemId = id,
-            DataVencimento = DateTime.UtcNow.Date,
+            DataVencimento = FusoBrasilia.Hoje(),
             TipoAlertaVencendo = TipoAlerta.ExameFuncaoVencendo,
             Substituido = true,
         }));

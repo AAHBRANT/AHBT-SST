@@ -159,7 +159,7 @@ public static class PendenciasGeracaoPgr
         IReadOnlyDictionary<Guid, CatalogoEpiInfo>? epis = null,
         DadosObraPgr? obra = null)
     {
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
         var p = new List<string>();
         if (e.DataTermino is null) p.Add("Informe o término da vigência do PGR.");
         var comp = e.Complementares;

@@ -31,7 +31,7 @@ public class ObterMinutaOrdemServicoQueryHandler : IRequestHandler<ObterMinutaOr
 
     public async Task<MinutaOrdemServicoDto?> Handle(ObterMinutaOrdemServicoQuery request, CancellationToken ct)
     {
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
         var t = await _db.Trabalhadores.NoEscopoDoTrabalhador(_db, x => x.Id)
             .FirstOrDefaultAsync(x => x.Id == request.TrabalhadorId, ct);
         if (t is null) return null;

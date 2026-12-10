@@ -230,7 +230,7 @@ public class CriarEntregaEpiCommandHandler : IRequestHandler<CriarEntregaEpiComm
         var cursoIntegracao = await db.CursosTreinamento.FirstOrDefaultAsync(c => c.EhIntegracaoSeguranca, ct);
         if (cursoIntegracao is null) return;
 
-        var hoje = DateTime.UtcNow.Date;
+        var hoje = FusoBrasilia.Hoje();
         // Todos os registros válidos, não só o mais recente: com lançamento retroativo o trabalhador
         // pode ter um certificado externo anexado E um registro interno ainda sem assinatura, e
         // olhar só o de data de realização mais recente bloquearia quem já tem a prova no sistema.
