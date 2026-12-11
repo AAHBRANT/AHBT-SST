@@ -3911,6 +3911,21 @@ public static class NovidadesSeeder
                     "Não dava para saber se a mensagem do WhatsApp chegou, e uma falha só aparecia olhando a tela.",
                     "Cada envio mostra o último disparo pessoa por pessoa (✓ entregue, ✓✓ lido, ✗ não chegou). Se algo falhar, o Administrador é avisado na hora no sininho e no WhatsApp. O botão \"Ver como chega\" mostra a mensagem sem enviar nada."),
             }),
+        new(
+            Versao: "5.234.0",
+            Titulo: "Itens a regularizar no WhatsApp",
+            DataPublicacao: new DateTime(2026, 12, 11, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Aviso de itens a regularizar pelo WhatsApp",
+                    "O aviso diário de itens vencidos das obras chegava só por e-mail.",
+                    "Agora ele também chega no WhatsApp de quem tem número e autorização no perfil: total de itens, quantos por tipo e por obra e o mais antigo. O e-mail continua com a lista completa. Em Envios automáticos, o canal WhatsApp já vem marcado e o Enviar teste deixa escolher WhatsApp ou e-mail."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Tela Itens a regularizar",
+                    "Para ver o que precisava ser regularizado era preciso procurar na tela Alertas, que mistura tudo.",
+                    "O botão Ver no SST da mensagem abre a lista exata do aviso, só das suas obras, do mais antigo para o mais novo, com filtros por tipo e por obra e Baixar Excel. Cada item abre onde se resolve. A tela também fica no menu."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

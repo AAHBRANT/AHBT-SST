@@ -11,6 +11,8 @@ public class WhatsAppOptions
     public string? Token { get; set; }
     public string? PhoneNumberId { get; set; }
     public string Versao { get; set; } = "v23.0";
+    // Conta do WhatsApp Business (WABA) da AAHBRANT: usada só para consultar a situação dos modelos.
+    public string WabaId { get; set; } = "1725828512595652";
 }
 
 public class WhatsAppCloudService : IWhatsAppService
@@ -54,6 +56,53 @@ public class WhatsAppCloudService : IWhatsAppService
         var resposta = await Cliente().PostAsync($"{Base}/messages", conteudo, ct);
         using var json = await LerAsync(resposta, ct);
         return json.RootElement.GetProperty("messages")[0].GetProperty("id").GetString()!;
+    }
+
+    private const string RecursoCabecalho = "AAHBRANT.SST.Infrastructure.Documentos.Assets.cabecalho-whatsapp-aahbrant.png";
+    private static readonly SemaphoreSlim TravaCabecalho = new(1, 1);
+    private static (string Id, DateTime Validade)? _cabecalho;
+    private static readonly Dictionary<string, (string? Status, DateTime Validade)> _statusModelos = new();
+
+    // A Meta guarda a mídia por 30 dias: reaproveita o id por 20 dias para não subir a logo a cada mensagem.
+    public async Task<string> MidiaCabecalhoAsync(CancellationToken ct = default)
+    {
+        await TravaCabecalho.WaitAsync(ct);
+        try
+        {
+            if (_cabecalho is { } c && c.Validade > DateTime.UtcNow) return c.Id;
+            using var recurso = typeof(WhatsAppCloudService).Assembly.GetManifestResourceStream(RecursoCabecalho)
+                ?? throw new InvalidOperationException("Imagem de cabeçalho do WhatsApp não encontrada.");
+            using var ms = new MemoryStream();
+            await recurso.CopyToAsync(ms, ct);
+            var id = await EnviarMidiaAsync(ms.ToArray(), "image/png", "cabecalho-aahbrant.png", ct);
+            _cabecalho = (id, DateTime.UtcNow.AddDays(20));
+            return id;
+        }
+        finally
+        {
+            TravaCabecalho.Release();
+        }
+    }
+
+    // Consulta a situação do modelo na WABA; guarda por 30 minutos. Null se a Meta não responder.
+    public async Task<string?> StatusModeloAsync(string modelo, CancellationToken ct = default)
+    {
+        lock (_statusModelos)
+            if (_statusModelos.TryGetValue(modelo, out var guardado) && guardado.Validade > DateTime.UtcNow) return guardado.Status;
+        string? status = null;
+        try
+        {
+            var url = $"https://graph.facebook.com/{_opcoes.Versao}/{_opcoes.WabaId}/message_templates?name={Uri.EscapeDataString(modelo)}&fields=name,status";
+            using var json = await LerAsync(await Cliente().GetAsync(url, ct), ct);
+            foreach (var t in json.RootElement.GetProperty("data").EnumerateArray())
+                if (t.GetProperty("name").GetString() == modelo) { status = t.GetProperty("status").GetString(); break; }
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
+        lock (_statusModelos) _statusModelos[modelo] = (status, DateTime.UtcNow.AddMinutes(30));
+        return status;
     }
 
     public static string MontarPayload(MensagemModeloWhatsApp m)

@@ -56,7 +56,7 @@ public class EnviosAgendadosController : ControllerBase
         }
     }
 
-    public record TesteBody(Guid UsuarioId);
+    public record TesteBody(Guid UsuarioId, int? Canal = null);
 
     // Enviar teste: só para a pessoa escolhida, na hora, sem mudar destinatários.
     [HttpPost("{tipo}/teste")]
@@ -64,7 +64,7 @@ public class EnviosAgendadosController : ControllerBase
     {
         try
         {
-            return Ok(new { mensagem = await _mediator.Send(new EnviarTesteEnvioAgendadoCommand(tipo, corpo.UsuarioId), ct) });
+            return Ok(new { mensagem = await _mediator.Send(new EnviarTesteEnvioAgendadoCommand(tipo, corpo.UsuarioId, corpo.Canal), ct) });
         }
         catch (InvalidOperationException ex)
         {

@@ -9,6 +9,9 @@
       <LogicalName>AAHBRANT.SST.Infrastructure.Documentos.Assets.logo-aahbrant.png</LogicalName>
     </EmbeddedResource>
     <!-- Montserrat (SIL OFL 1.1) do padrão documental SGI. Ver Documentos/PadraoSgi.cs. -->
+    <EmbeddedResource Include="Documentos\Assets\cabecalho-whatsapp-aahbrant.png">
+      <LogicalName>AAHBRANT.SST.Infrastructure.Documentos.Assets.cabecalho-whatsapp-aahbrant.png</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Documentos\Assets\Fontes\*.ttf" LogicalName="AAHBRANT.SST.Infrastructure.Documentos.Assets.Fontes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Documentos\Assets\Fontes\OFL.txt" LogicalName="AAHBRANT.SST.Infrastructure.Documentos.Assets.Fontes.OFL.txt" />
     <!-- Mapa corporal: fonte única no TeamsApp (a tela usa o mesmo arquivo). Ver MapaCorporalSvg. -->

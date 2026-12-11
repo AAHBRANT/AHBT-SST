@@ -39,6 +39,9 @@ const SuporteIaPage = lazy(() => import('./pages/suporte-ia/SuporteIaPage').then
 const SuporteIaDetalhePage = lazy(() => import('./pages/suporte-ia/SuporteIaDetalhePage').then((m) => ({ default: m.SuporteIaDetalhePage })));
 const NaoConformidadeDetalhePage = lazy(() => import('./pages/naoconformidades/NaoConformidadeDetalhePage').then((m) => ({ default: m.NaoConformidadeDetalhePage })));
 const AssinarNaoConformidadePage = lazy(() => import('./pages/naoconformidades/AssinarNaoConformidadePage').then((m) => ({ default: m.AssinarNaoConformidadePage })));
+const ItensARegularizarPage = lazy(() =>
+  import('./pages/itens-a-regularizar/ItensARegularizarPage').then((m) => ({ default: m.ItensARegularizarPage })),
+);
 const AlertasPage = lazy(() => import('./pages/alertas/AlertasPage').then((m) => ({ default: m.AlertasPage })));
 const RelatoriosPage = lazy(() => import('./pages/relatorios/RelatoriosPage').then((m) => ({ default: m.RelatoriosPage })));
 const CalendarioPage = lazy(() => import('./pages/calendario/CalendarioPage').then((m) => ({ default: m.CalendarioPage })));
@@ -247,6 +250,7 @@ function AppRoteado() {
               <Route path="/operacao/cipa/sipat/:id" element={<EventoSipatDetalhePage />} />
 
               <Route path="/alertas" element={<AlertasPage />} />
+              <Route path="/itens-a-regularizar" element={<ItensARegularizarPage />} />
               <Route path="/relatorios" element={<RelatoriosPage />} />
               <Route path="/calendario" element={<CalendarioPage />} />
               <Route path="/cameras" element={<RotasDoPilotoCameras />}>

@@ -129,7 +129,12 @@ public record ListarEnviosAgendadosQuery(DateTime? HojeBrasilia = null) : IReque
 public class ListarEnviosAgendadosQueryHandler : IRequestHandler<ListarEnviosAgendadosQuery, List<EnvioAgendadoDto>>
 {
     private readonly IAppDbContext _db;
-    public ListarEnviosAgendadosQueryHandler(IAppDbContext db) => _db = db;
+    private readonly IWhatsAppService? _whatsapp;
+    public ListarEnviosAgendadosQueryHandler(IAppDbContext db, IWhatsAppService? whatsapp = null)
+    {
+        _db = db;
+        _whatsapp = whatsapp;
+    }
 
     public async Task<List<EnvioAgendadoDto>> Handle(ListarEnviosAgendadosQuery request, CancellationToken ct)
     {
@@ -157,6 +162,9 @@ public class ListarEnviosAgendadosQueryHandler : IRequestHandler<ListarEnviosAge
             .Where(o => obraIds.Contains(o.Id)).Select(o => new { o.Id, o.Nome }).ToDictionaryAsync(o => o.Id, o => o.Nome, ct);
 
         var ultimos = await UltimoEnvioPorPessoaAsync(ct);
+        // Itens vencidos no WhatsApp: "Aguardando a Meta" enquanto o modelo itens_a_regularizar não for aprovado.
+        var statusItens = _whatsapp is { Configurado: true } ? await _whatsapp.StatusModeloAsync(ItensARegularizar.Modelo, ct) : null;
+        var aguardandoItens = statusItens is not null && statusItens != "APPROVED";
 
         return EnviosAgendados.Tipos.Select(t =>
         {
@@ -187,7 +195,8 @@ public class ListarEnviosAgendadosQueryHandler : IRequestHandler<ListarEnviosAge
                 c?.PausadoDe, c?.PausadoAte, EnviosAgendados.EmPausa(c, hoje),
                 comHora ? regra.Proximo(agora, jaRodouHoje) : null,
                 ultima?.ExecutadoEm, ultima?.RelatoriosGerados, c?.AlteradoPorNome, c?.AlteradoEm,
-                t == TipoRelatorio.AuditoriaAssinaturas && !regra.Ligado,
+                t == TipoRelatorio.AuditoriaAssinaturas ? !regra.Ligado
+                    : t == TipoRelatorio.AvisoDocumentosVencidos && aguardandoItens,
                 t is TipoRelatorio.ListaPresencaDds or TipoRelatorio.AuditoriaAssinaturas or TipoRelatorio.AvisoDocumentosVencidos,
                 grupos, ultimos.TryGetValue(t, out var u) ? u : new List<EntregaPessoaDto>());
         }).ToList();
@@ -227,6 +236,23 @@ public class ListarEnviosAgendadosQueryHandler : IRequestHandler<ListarEnviosAge
                         : g.All(e => e.EntregueEm != null) ? "entregue" : "enviado";
                     return new EntregaPessoaDto(nomes.GetValueOrDefault(g.Key, "Usuário"), status, falha?.Erro);
                 })
+                .OrderBy(e => e.Nome).ToList();
+        }
+
+        // Itens a regularizar (11/12/2026): o envio por pessoa fica no rastreio de WhatsApp (clique do botão).
+        var ultimoItens = await _db.RastreiosEnvioWhatsApp.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.Ativo && r.EntidadeTipo == ItensARegularizar.EntidadeTipo)
+            .OrderByDescending(r => r.EnviadoEm).Select(r => (DateTime?)r.EnviadoEm).FirstOrDefaultAsync(ct);
+        if (ultimoItens is { } ui)
+        {
+            var desde = ui.AddHours(-12);
+            var rs = await _db.RastreiosEnvioWhatsApp.IgnoreQueryFilters().AsNoTracking()
+                .Where(r => r.Ativo && r.EntidadeTipo == ItensARegularizar.EntidadeTipo && r.EnviadoEm >= desde)
+                .Select(r => new { r.DestinatarioNome, r.FalhouEm, r.Erro, r.EntregueEm, r.LidoEm, r.AbriuLinkEm })
+                .ToListAsync(ct);
+            resultado[TipoRelatorio.AvisoDocumentosVencidos] = rs.Select(r => new EntregaPessoaDto(r.DestinatarioNome,
+                    r.FalhouEm != null ? "falhou" : r.AbriuLinkEm != null ? "abriu" : r.LidoEm != null ? "lido" : r.EntregueEm != null ? "entregue" : "enviado",
+                    r.FalhouEm != null ? r.Erro : null))
                 .OrderBy(e => e.Nome).ToList();
         }
         return resultado;
@@ -320,7 +346,8 @@ public class PausarTodosEnviosCommandHandler : IRequestHandler<PausarTodosEnvios
 // Enviar teste (10/12/2026): manda na hora, só para a pessoa escolhida, o último relatório do envio (lista de
 // presença) ou a situação de agora (assinaturas pendentes). Não muda destinatários nem entra no histórico de envios.
 // Serve para conferir se o WhatsApp de alguém está chegando. Devolve o texto para a tela.
-public record EnviarTesteEnvioAgendadoCommand(TipoRelatorio Tipo, Guid UsuarioId) : IRequest<string>;
+// Itens vencidos das obras (11/12/2026): Canal escolhe WhatsApp ou e-mail (CanaisEnvio); sem canal, e-mail.
+public record EnviarTesteEnvioAgendadoCommand(TipoRelatorio Tipo, Guid UsuarioId, int? Canal = null) : IRequest<string>;
 
 public class EnviarTesteEnvioAgendadoCommandHandler : IRequestHandler<EnviarTesteEnvioAgendadoCommand, string>
 {
@@ -342,7 +369,8 @@ public class EnviarTesteEnvioAgendadoCommandHandler : IRequestHandler<EnviarTest
 
     public async Task<string> Handle(EnviarTesteEnvioAgendadoCommand r, CancellationToken ct)
     {
-        if (r.Tipo == TipoRelatorio.AvisoDocumentosVencidos) return await TestarEmailAsync(r.UsuarioId, ct);
+        if (r.Tipo == TipoRelatorio.AvisoDocumentosVencidos)
+            return r.Canal == CanaisEnvio.WhatsApp ? await TestarWhatsAppItensAsync(r.UsuarioId, ct) : await TestarEmailAsync(r.UsuarioId, ct);
         if (r.Tipo is not (TipoRelatorio.ListaPresencaDds or TipoRelatorio.AuditoriaAssinaturas))
             throw new InvalidOperationException("Este envio não tem teste.");
         if (!_whatsapp.Configurado)
@@ -394,6 +422,37 @@ public class EnviarTesteEnvioAgendadoCommandHandler : IRequestHandler<EnviarTest
         {
             throw new InvalidOperationException($"O WhatsApp recusou o teste para {para}: {ex.Message}");
         }
+    }
+
+    // Itens a regularizar no WhatsApp: a mesma mensagem do envio diário, com os itens da pessoa (ou todos, se ela não
+    // estiver entre os destinatários). O botão abre a tela sem registrar clique: teste não entra no histórico.
+    private async Task<string> TestarWhatsAppItensAsync(Guid usuarioId, CancellationToken ct)
+    {
+        if (!_whatsapp.Configurado) throw new InvalidOperationException("O WhatsApp não está configurado neste ambiente.");
+        var status = await _whatsapp.StatusModeloAsync(ItensARegularizar.Modelo, ct);
+        if (status is not null && status != "APPROVED")
+            throw new InvalidOperationException("O modelo da mensagem ainda está em análise na Meta. O teste pelo WhatsApp libera quando ela aprovar; por enquanto, use o e-mail.");
+        var u = await _db.Usuarios.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Id == usuarioId && x.Ativo).Select(x => new { x.Id, x.Nome, x.WhatsApp, x.ConsentimentoWhatsAppEm })
+            .FirstOrDefaultAsync(ct) ?? throw new InvalidOperationException("Usuário não encontrado.");
+        if (u.WhatsApp is null || u.ConsentimentoWhatsAppEm is null)
+            throw new InvalidOperationException($"{u.Nome.Trim()} não tem WhatsApp com autorização LGPD no perfil.");
+        var todos = await EnviarAvisoDocumentosVencidosCommandHandler.ListarItensVencidosAsync(_db, _providers, FusoBrasilia.Agora().Date, ct);
+        var porUsuario = await EnviarAvisoDocumentosVencidosCommandHandler.AgruparPorResponsavelAsync(_db, todos, ct);
+        var itens = (porUsuario.FirstOrDefault(p => p.Key.Id == u.Id).Value ?? todos).OrderByDescending(d => d.DiasVencido).ToList();
+        if (itens.Count == 0) return "Nenhum item a regularizar agora: não há o que enviar no teste.";
+        var para = $"{u.Nome.Trim()} (****{u.WhatsApp[^4..]})";
+        try
+        {
+            var cabecalho = await _whatsapp.MidiaCabecalhoAsync(ct);
+            await _whatsapp.EnviarModeloAsync(new MensagemModeloWhatsApp(u.WhatsApp, ItensARegularizar.Modelo,
+                ItensARegularizar.Parametros(u.Nome, itens), TipoCabecalhoWhatsApp.Imagem, cabecalho, null, ItensARegularizar.CaminhoTela), ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            throw new InvalidOperationException($"O WhatsApp recusou o teste para {para}: {ex.Message}");
+        }
+        return $"Teste enviado pelo WhatsApp para {para}: {itens.Count} item(ns) a regularizar.";
     }
 
     // Itens vencidos: o e-mail com todos os itens vencidos de agora vai só para a pessoa escolhida.

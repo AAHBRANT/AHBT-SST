@@ -512,6 +512,11 @@ function BlocoEnvio({
                   />
                 ))
               )}
+              {e.tipo === TIPO_ITENS_VENCIDOS && (e.canais & CanalEnvioAutomatico.WhatsApp) !== 0 && (
+                <StatusChip tom={e.aguardandoMeta ? 'atencao' : 'ok'}>
+                  {e.aguardandoMeta ? 'Aguardando a Meta aprovar o modelo' : 'Modelo aprovado pela Meta'}
+                </StatusChip>
+              )}
             </div>
           </div>
 
@@ -614,7 +619,7 @@ function BlocoEnvio({
             <EnviarTesteEnvioBotao
               tipo={e.tipo}
               nome={e.nome}
-              porEmail={e.tipo === TIPO_ITENS_VENCIDOS}
+              escolherCanal={e.tipo === TIPO_ITENS_VENCIDOS}
               rotulo="Enviar teste…"
             />
           )}
@@ -896,7 +901,9 @@ function UltimoEnvio({ e }: { e: EnvioAutomatico }) {
         {e.ultimoEnvio.map((u, i) => (
           <span key={`${u.nome}-${i}`} className="ea-ent" title={u.erro ?? undefined}>
             {u.nome} ·{' '}
-            {u.status === 'lido' ? (
+            {u.status === 'abriu' ? (
+              <span className="l">✓✓ abriu o link</span>
+            ) : u.status === 'lido' ? (
               <span className="l">✓✓ lido</span>
             ) : u.status === 'entregue' ? (
               <span className="e">✓ entregue</span>

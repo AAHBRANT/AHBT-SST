@@ -208,7 +208,7 @@ public class EnviosAgendadosTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             h.Handle(new(TipoRelatorio.AvisoDocumentosVencidos, true, null, null, null, null, 0), default));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            h.Handle(new(TipoRelatorio.AvisoDocumentosVencidos, true, null, null, null, null, null, CanaisEnvio.WhatsApp), default));
+            h.Handle(new(TipoRelatorio.AvisoDocumentosVencidos, true, null, null, null, null, null, CanaisEnvio.Telegram), default));
     }
 
     [Fact]

@@ -26,7 +26,7 @@ public static class CanaisEnvio
     public static int Disponiveis(TipoRelatorio tipo) => tipo switch
     {
         TipoRelatorio.ListaPresencaDds => WhatsApp | Sininho | Telegram,
-        TipoRelatorio.AvisoDocumentosVencidos => Email | Sininho,
+        TipoRelatorio.AvisoDocumentosVencidos => WhatsApp | Email | Sininho,
         TipoRelatorio.AuditoriaAssinaturas => WhatsApp,
         TipoRelatorio.DocumentoParaAssinar => WhatsApp,
         _ => WhatsApp | Sininho | Telegram,
