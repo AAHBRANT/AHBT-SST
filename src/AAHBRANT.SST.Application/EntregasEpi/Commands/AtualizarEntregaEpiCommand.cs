@@ -7,6 +7,7 @@ using AAHBRANT.SST.Application.PlanosIntegracao;
 using AAHBRANT.SST.Domain.Entidades;
 using AAHBRANT.SST.Domain.Enums;
 using FluentValidation;
+using FluentValidation.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,6 +40,13 @@ public class AtualizarEntregaEpiCommandValidator : AbstractValidator<AtualizarEn
         RuleFor(x => x.Quantidade).GreaterThan(0);
         RuleFor(x => x.MotivoTipo).IsInEnum();
         RuleFor(x => x.NumeroListaPresencaNr6).MaximumLength(50);
+        // Devolução (NR-06, controle de estoque): a quantidade devolvida tem de ser positiva e não pode
+        // passar do que foi entregue — senão o saldo da obra é inflado com itens que nunca voltaram.
+        RuleFor(x => x.QuantidadeDevolucao!.Value)
+            .GreaterThan(0).WithMessage("A quantidade devolvida deve ser maior que zero.")
+            .LessThanOrEqualTo(x => x.Quantidade).WithMessage("A quantidade devolvida não pode ser maior que a quantidade entregue.")
+            .OverridePropertyName(nameof(AtualizarEntregaEpiCommand.QuantidadeDevolucao))
+            .When(x => x.QuantidadeDevolucao is not null);
     }
 }
 
@@ -72,6 +80,31 @@ public class AtualizarEntregaEpiCommandHandler : IRequestHandler<AtualizarEntreg
 
         if (request.TrabalhadorId != entrega.TrabalhadorId)
             await _db.GarantirTrabalhadorNoEscopoAsync(request.TrabalhadorId, ct);
+
+        // Devolução já registrada (e já reposta no estoque): não dá para desfazer nem mudar a quantidade por
+        // aqui — limpar a data e registrar de novo somaria o item duas vezes no saldo; mudar a quantidade
+        // deixaria a ficha diferente do que voltou ao estoque.
+        if (entrega.DataDevolucao is not null)
+        {
+            if (request.DataDevolucao is null)
+                throw new InvalidOperationException("Esta entrega já tem devolução registrada: não é possível desfazer a devolução. Para corrigir, registre uma nova entrega.");
+            if ((request.QuantidadeDevolucao ?? request.Quantidade) != (entrega.QuantidadeDevolucao ?? entrega.Quantidade))
+                throw new InvalidOperationException("Esta entrega já tem devolução registrada: não é possível alterar a quantidade devolvida.");
+        }
+
+        // Devolução registrada agora: é total por entrega (um único registro), então a quantidade devolvida
+        // vai de 1 até a quantidade entregue. O validador já barra isso na API; a checagem fica aqui também
+        // porque é o handler que mexe no saldo, e vem antes de qualquer movimentação de estoque.
+        if (entrega.DataDevolucao is null && request.DataDevolucao is not null)
+        {
+            var devolvida = request.QuantidadeDevolucao ?? request.Quantidade;
+            if (devolvida <= 0 || devolvida > request.Quantidade)
+                throw new ValidationException(
+                [
+                    new ValidationFailure(nameof(request.QuantidadeDevolucao),
+                        $"A quantidade devolvida deve ficar entre 1 e {request.Quantidade} (quantidade entregue)."),
+                ]);
+        }
 
         // Correção da entrega (teste E2E 21/10): editar quantidade, EPI ou trabalhador não mexia no
         // estoque, e a exclusão depois estornava os valores já editados — 1→2 e excluir deixava uma

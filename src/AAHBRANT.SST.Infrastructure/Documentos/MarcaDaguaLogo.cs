@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Infrastructure.Imagens;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
@@ -31,10 +32,10 @@ internal static class MarcaDaguaLogo
         if (logo is null || logo.Length == 0) return false;
         try
         {
-            var info = Image.Identify(logo);
+            var info = ImagemSegura.Identificar(logo);
             return info.Height > 0 && info.Width / (float)info.Height >= AspectoLogoLarga;
         }
-        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or NotSupportedException)
+        catch (InvalidOperationException)
         {
             return false;
         }
@@ -52,7 +53,7 @@ internal static class MarcaDaguaLogo
 
         try
         {
-            using var imagem = Image.Load<Rgba32>(logo);
+            using var imagem = ImagemSegura.Carregar<Rgba32>(logo);
             if (imagem.Width > LarguraMaximaImagem)
                 imagem.Mutate(x => x.Resize(LarguraMaximaImagem, 0));
 
@@ -92,9 +93,9 @@ internal static class MarcaDaguaLogo
             imagem.SaveAsPng(saida);
             return new MarcaDagua(saida.ToArray(), largura);
         }
-        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or NotSupportedException)
+        catch (Exception ex) when (ex is InvalidOperationException or UnknownImageFormatException or InvalidImageContentException or NotSupportedException)
         {
-            // Logo ilegível: o PGR sai sem marca d'água em vez de falhar a geração do documento.
+            // Logo ilegível, em formato fora da lista ou grande demais: o PGR sai sem marca d'água em vez de falhar a geração do documento.
             return null;
         }
     }
