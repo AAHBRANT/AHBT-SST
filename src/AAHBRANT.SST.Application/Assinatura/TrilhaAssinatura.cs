@@ -76,7 +76,8 @@ public class AtualizarStatusWhatsAppCommandHandler : IRequestHandler<AtualizarSt
         {
             var r = rastreios.FirstOrDefault(x => x.MensagemId == s.MensagemId);
             if (r is not null && _db.RastreiosEnvioWhatsApp.Entry(r).Property(x => x.FalhouEm).OriginalValue is null)
-                falhas.Add((TipoRelatorio.DocumentoParaAssinar, $"{r.DestinatarioNome} ({r.Documento}): não chegou ({s.Erro ?? "recusado pela Meta"})"));
+                falhas.Add((r.EntidadeTipo == Relatorios.ItensARegularizar.EntidadeTipo ? TipoRelatorio.AvisoDocumentosVencidos : TipoRelatorio.DocumentoParaAssinar,
+                    $"{r.DestinatarioNome} ({r.Documento}): não chegou ({s.Erro ?? "recusado pela Meta"})"));
         }
 
         if (alterados > 0) await _db.SaveChangesAsync(ct);

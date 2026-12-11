@@ -27,7 +27,7 @@ public record EnviarAvisoDocumentosVencidosCommand(DateTime? AgoraBrasilia = nul
 
 public record ItemVencido(
     string Categoria, Guid OrigemId, string Descricao, Guid? ObraId, string ObraNome, DateTime Vencimento, int DiasVencido,
-    string EntidadeOrigemTipo, IReadOnlyList<DivergenciaLeituraIa> Divergencias);
+    string EntidadeOrigemTipo, IReadOnlyList<DivergenciaLeituraIa> Divergencias, Guid? TrabalhadorId = null);
 
 public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<EnviarAvisoDocumentosVencidosCommand, int>
 {
@@ -67,12 +67,15 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
     private readonly IFilaNotificacaoTeams _filaTeams;
     private readonly ILogger<EnviarAvisoDocumentosVencidosCommandHandler> _logger;
     private readonly IAvisoFalhaEnvio? _avisoFalha;
+    private readonly IWhatsAppService? _whatsapp;
 
     public EnviarAvisoDocumentosVencidosCommandHandler(
         IAppDbContext db, IEnumerable<IAlertaOrigemProvider> providers, IEmailService email, IFilaNotificacaoTeams filaTeams,
-        ILogger<EnviarAvisoDocumentosVencidosCommandHandler> logger, IAvisoFalhaEnvio? avisoFalha = null)
+        ILogger<EnviarAvisoDocumentosVencidosCommandHandler> logger, IAvisoFalhaEnvio? avisoFalha = null,
+        IWhatsAppService? whatsapp = null)
     {
         _avisoFalha = avisoFalha;
+        _whatsapp = whatsapp;
         _db = db;
         _providers = providers;
         _email = email;
@@ -114,9 +117,46 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
 
         var enviados = 0;
         var falhas = new List<string>();
+        // WhatsApp (11/12/2026): só quando o modelo já está aprovado pela Meta; até lá sai só e-mail/sininho.
+        var whatsappPronto = regra.Canal(CanaisEnvio.WhatsApp) && porUsuario.Count > 0
+            && await WhatsAppProntoAsync(_whatsapp, ct);
+        string? cabecalhoId = null;
         foreach (var (usuario, doUsuario) in porUsuario)
         {
             var ordenados = doUsuario.OrderByDescending(d => d.DiasVencido).ToList();
+            if (whatsappPronto && usuario.WhatsApp is not null && usuario.ConsentimentoWhatsAppEm is not null)
+            {
+                var rastreio = new RastreioEnvioWhatsApp
+                {
+                    EntidadeTipo = ItensARegularizar.EntidadeTipo,
+                    EntidadeId = usuario.Id,
+                    Documento = ItensARegularizar.Cortar($"Itens a regularizar ({ordenados.Count})", 200),
+                    CaminhoBotao = ItensARegularizar.CaminhoTela,
+                    UsuarioId = usuario.Id,
+                    DestinatarioNome = ItensARegularizar.Cortar(usuario.Nome.Trim(), 150),
+                    DestinatarioEmail = usuario.Email,
+                    TelefoneFinal = usuario.WhatsApp.Length >= 4 ? usuario.WhatsApp[^4..] : usuario.WhatsApp,
+                    Token = ItensARegularizar.NovoToken(),
+                    EnviadoEm = DateTime.UtcNow,
+                };
+                try
+                {
+                    cabecalhoId ??= await _whatsapp!.MidiaCabecalhoAsync(ct);
+                    rastreio.MensagemId = await _whatsapp!.EnviarModeloAsync(new MensagemModeloWhatsApp(usuario.WhatsApp,
+                        ItensARegularizar.Modelo, ItensARegularizar.Parametros(usuario.Nome, ordenados),
+                        TipoCabecalhoWhatsApp.Imagem, cabecalhoId, null, $"{ItensARegularizar.CaminhoTela}?wa={rastreio.Token}"), ct);
+                    enviados++;
+                }
+                catch (Exception ex)
+                {
+                    rastreio.FalhouEm = DateTime.UtcNow;
+                    rastreio.Erro = ItensARegularizar.Cortar(ex.Message, 300);
+                    _logger.LogWarning(ex, "Aviso de itens a regularizar: falha no WhatsApp de {Nome}.", usuario.Nome);
+                    falhas.Add($"{usuario.Nome.Trim()}: WhatsApp não saiu ({ex.Message})");
+                }
+                _db.RastreiosEnvioWhatsApp.Add(rastreio);
+            }
+
             if (regra.Canal(CanaisEnvio.Email))
             {
                 try
@@ -139,6 +179,14 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
         await _db.SaveChangesAsync(ct);
         if (falhas.Count > 0 && _avisoFalha is not null) await _avisoFalha.AvisarAsync(TipoRelatorio.AvisoDocumentosVencidos, falhas, ct);
         return enviados;
+    }
+
+    // O modelo itens_a_regularizar precisa estar aprovado. Se não der para consultar a Meta, tenta enviar.
+    public static async Task<bool> WhatsAppProntoAsync(IWhatsAppService? whatsapp, CancellationToken ct)
+    {
+        if (whatsapp is not { Configurado: true }) return false;
+        var status = await whatsapp.StatusModeloAsync(ItensARegularizar.Modelo, ct);
+        return status is null || status == "APPROVED";
     }
 
     public static async Task<List<ItemVencido>> ListarItensVencidosAsync(
@@ -190,7 +238,8 @@ public class EnviarAvisoDocumentosVencidosCommandHandler : IRequestHandler<Envia
                 b.Item.DataVencimento.Date,
                 (hoje - b.Item.DataVencimento.Date).Days,
                 b.Item.EntidadeOrigemTipo,
-                (IReadOnlyList<DivergenciaLeituraIa>?)divergencias.GetValueOrDefault(b.Item.EntidadeOrigemId) ?? Array.Empty<DivergenciaLeituraIa>()))
+                (IReadOnlyList<DivergenciaLeituraIa>?)divergencias.GetValueOrDefault(b.Item.EntidadeOrigemId) ?? Array.Empty<DivergenciaLeituraIa>(),
+                b.Item.TrabalhadorId))
             .ToList();
     }
 

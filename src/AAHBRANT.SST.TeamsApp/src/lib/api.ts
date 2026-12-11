@@ -2752,8 +2752,24 @@ export interface ObraEnvioAutomatico {
 
 export interface EntregaUltimoEnvio {
   nome: string;
-  status: 'lido' | 'entregue' | 'enviado' | 'falhou';
+  status: 'abriu' | 'lido' | 'entregue' | 'enviado' | 'falhou';
   erro: string | null;
+}
+
+// Itens a regularizar (11/12/2026): a lista do aviso diário para quem está logado (botão "Ver no SST" do WhatsApp).
+export interface ItemARegularizar {
+  tipo: string;
+  item: string;
+  obraId: string | null;
+  obra: string;
+  prazo: string;
+  dias: number;
+  caminho: string;
+}
+
+export interface ItensARegularizar {
+  recebeAviso: boolean;
+  itens: ItemARegularizar[];
 }
 
 export interface EnvioAutomatico {
@@ -8907,6 +8923,9 @@ export const api = {
       return response.blob();
     },
   },
+  itensARegularizar: {
+    listar: () => request<ItensARegularizar>('/api/itens-a-regularizar'),
+  },
   enviosAgendados: {
     listar: () => request<EnvioAutomatico[]>('/api/envios-agendados'),
     // Mande sempre o estado completo do envio, alterando só o campo mexido.
@@ -8941,10 +8960,11 @@ export const api = {
         method: 'DELETE',
       }),
     previa: (tipo: number) => request<PreviaEnvioAutomatico>(`/api/envios-agendados/${tipo}/previa`),
-    enviarTeste: (tipo: number, usuarioId: string) =>
+    // canal (CanalEnvioAutomatico): só no envio de itens vencidos, que testa por WhatsApp ou e-mail.
+    enviarTeste: (tipo: number, usuarioId: string, canal?: number) =>
       request<{ mensagem: string }>(`/api/envios-agendados/${tipo}/teste`, {
         method: 'POST',
-        body: JSON.stringify({ usuarioId }),
+        body: JSON.stringify({ usuarioId, canal }),
       }),
   },
   pendenciasAutomaticas: {

@@ -71,6 +71,7 @@ import { BotaoSstIa } from '../components/sst-ia/BotaoSstIa';
 import {
   IconeAdministracao,
   IconeCalendario,
+  IconeItensRegularizar,
   IconeCamera,
   IconeCapacete,
   IconeCracha,
@@ -755,6 +756,8 @@ const itensPilares: Array<ItemNav & { icone: IconeNav }> = [
 // Grupo "Ferramentas": Calendário (e Câmeras, quando o perfil tem acesso — ver AppShell).
 const itensFerramentas: Array<ItemNav & { icone: IconeNav }> = [
   { rota: '/calendario', rotulo: 'Calendário', icone: IconeCalendario },
+  // Lista do aviso diário de itens a regularizar das obras da pessoa (11/12/2026).
+  { rota: '/itens-a-regularizar', rotulo: 'Itens a regularizar', icone: IconeItensRegularizar },
 ];
 
 // Administração fica fixa no rodapé do rail (mesmo padrão do mockup Hub Gênesis SST) — item único,

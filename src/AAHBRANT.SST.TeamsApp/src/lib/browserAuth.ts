@@ -124,6 +124,22 @@ export async function obterTokenAutenticacaoNavegador(): Promise<string | null> 
   const requisicao = { scopes: [apiScope], account: account ?? undefined };
 
   if (!account) {
+    // Login uma vez só (11/12/2026): antes de mandar para a tela da Microsoft, tenta aproveitar a sessão Microsoft
+    // que o navegador já tem (ex.: o link do WhatsApp abriu uma aba nova). Sem sessão, aí sim pede o login.
+    // O token fica em localStorage e é renovado sozinho; quando a renovação precisa de redirecionamento, a sessão
+    // Microsoft devolve a pessoa para a mesma tela sem pedir senha de novo (o MSAL volta para a URL original).
+    try {
+      // Navegador que bloqueia cookie de terceiros (Safari) faz o ssoSilent esperar até o tempo limite:
+      // no máximo 4 s, para não atrasar o login de quem precisa entrar.
+      const silencioso = await Promise.race([
+        msal.ssoSilent({ scopes: [apiScope] }),
+        new Promise<never>((_, rejeitar) => setTimeout(() => rejeitar(new Error('tempo')), 4000)),
+      ]);
+      if (silencioso.account) msal.setActiveAccount(silencioso.account);
+      return silencioso.accessToken;
+    } catch {
+      // Sem sessão aproveitável neste navegador: segue para o login normal.
+    }
     await msal.loginRedirect({ scopes: [apiScope], prompt: 'select_account' });
     throw new LoginNavegadorEmAndamentoError();
   }

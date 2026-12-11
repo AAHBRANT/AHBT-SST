@@ -94,6 +94,16 @@ export function IconeCalendario(props: P) {
   );
 }
 
+// Itens a regularizar (11/12/2026): prancheta com check.
+export function IconeItensRegularizar(props: P) {
+  return (
+    <IconeRail {...props}>
+      <rect className="f" x="5" y="4.5" width="14" height="16" rx="2" />
+      <path d="M9 4.5V3.5h6v1M8.5 12.5l2.3 2.3 4.7-4.8" />
+    </IconeRail>
+  );
+}
+
 export function IconeCamera(props: P) {
   return (
     <IconeRail {...props}>
