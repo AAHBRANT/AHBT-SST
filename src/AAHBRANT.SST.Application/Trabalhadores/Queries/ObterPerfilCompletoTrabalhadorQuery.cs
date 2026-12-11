@@ -1,6 +1,7 @@
 using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Asos;
 using AAHBRANT.SST.Application.Common.Interfaces;
+using AAHBRANT.SST.Application.Common.Seguranca;
 using AAHBRANT.SST.Application.EntregasEpi;
 using AAHBRANT.SST.Application.Treinamentos;
 using AAHBRANT.SST.Domain.Enums;
@@ -104,8 +105,13 @@ public record ObterPerfilCompletoTrabalhadorQuery(Guid Id) : IRequest<PerfilComp
 public class ObterPerfilCompletoTrabalhadorQueryHandler : IRequestHandler<ObterPerfilCompletoTrabalhadorQuery, PerfilCompletoTrabalhadorDto?>
 {
     private readonly IAppDbContext _db;
+    private readonly IPermissaoUsuarioAtual? _permissoes;
 
-    public ObterPerfilCompletoTrabalhadorQueryHandler(IAppDbContext db) => _db = db;
+    public ObterPerfilCompletoTrabalhadorQueryHandler(IAppDbContext db, IPermissaoUsuarioAtual? permissoes = null)
+    {
+        _db = db;
+        _permissoes = permissoes;
+    }
 
     public async Task<PerfilCompletoTrabalhadorDto?> Handle(ObterPerfilCompletoTrabalhadorQuery request, CancellationToken ct)
     {
@@ -181,6 +187,12 @@ public class ObterPerfilCompletoTrabalhadorQueryHandler : IRequestHandler<ObterP
                 ObservacoesClinicas = a.ObservacoesClinicas
             })
             .ToListAsync(ct);
+
+        // LGPD (10/12/2026): conteúdo clínico do ASO e CPF/RG completos só para quem tem aso:ver_clinico
+        // na obra do trabalhador; os demais veem o status do ASO e os documentos mascarados.
+        var podeVerDadoSensivel = await AsoClinico.PodeVerAsync(_permissoes, trabalhador.ObraId, ct);
+        if (!podeVerDadoSensivel)
+            foreach (var aso in asos) aso.ObservacoesClinicas = null;
 
         // ASO vigente (regra única, ver AsoVigente): o do exame mais recente. Ele vem primeiro na lista, e é o que
         // o PDF de fiscalização imprime; os demais são histórico superado.
@@ -326,8 +338,8 @@ public class ObterPerfilCompletoTrabalhadorQueryHandler : IRequestHandler<ObterP
             trabalhador.Id,
             trabalhador.Nome,
             trabalhador.Matricula ?? string.Empty,
-            trabalhador.Cpf,
-            trabalhador.Rg,
+            podeVerDadoSensivel ? trabalhador.Cpf : MascaraDocumento.Cpf(trabalhador.Cpf),
+            podeVerDadoSensivel ? trabalhador.Rg : MascaraDocumento.Rg(trabalhador.Rg),
             trabalhador.ObraId,
             obra?.Nome ?? string.Empty,
             trabalhador.FuncaoId,
