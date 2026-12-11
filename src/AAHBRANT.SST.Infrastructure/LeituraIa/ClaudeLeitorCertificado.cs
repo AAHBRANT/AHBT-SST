@@ -1,5 +1,6 @@
 using System.Globalization;
 using AAHBRANT.SST.Application.Treinamentos.LeituraCertificado;
+using AAHBRANT.SST.Infrastructure.Imagens;
 using AAHBRANT.SST.Infrastructure.Integracao.SuporteIa;
 using QuestPDF.Fluent;
 
@@ -87,7 +88,8 @@ public class ProcessadorArquivoCertificado : IProcessadorArquivoCertificado
     {
         if (contentType is "image/jpeg" or "image/png")
         {
-            using var img = SixLabors.ImageSharp.Image.Load(conteudo);
+            // Upload do usuário: limite padrão das fotos, checado no cabeçalho antes de decodificar.
+            using var img = ImagemSegura.Carregar(conteudo);
             img.Mutate(x => x.AutoOrient());
             using var saida = new MemoryStream();
             img.SaveAsJpeg(saida, new JpegEncoder { Quality = 85 });
@@ -135,7 +137,8 @@ public class ProcessadorArquivoCertificado : IProcessadorArquivoCertificado
 
     private static byte[] GirarImagem(byte[] conteudo, int graus, bool png)
     {
-        using var img = SixLabors.ImageSharp.Image.Load(conteudo);
+        // Foto enviada pelo usuário ou página de PDF já reduzida por ImagemPaginaPdf (até 2000 px): limite padrão.
+        using var img = ImagemSegura.Carregar(conteudo);
         img.Mutate(x => x.AutoOrient().Rotate(graus));
         using var saida = new MemoryStream();
         if (png) img.Save(saida, new PngEncoder());

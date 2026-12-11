@@ -48,4 +48,30 @@ public class ImagemSeguraTests
     {
         Assert.False(ImagemSegura.EhValida(new byte[] { 1, 2, 3 }));
     }
+
+    // Página de PDF escaneado (A3 a 600 dpi passa de 8000 px): limite maior, mas ainda com teto.
+    [Fact]
+    public void Limite_de_pagina_pdf_aceita_acima_do_padrao_e_recusa_acima_do_proprio_teto()
+    {
+        var a3 = Gerar(ImagemSegura.LadoMaximoPx + 1, 10, (i, s) => i.SaveAsPng(s));
+        Assert.Throws<InvalidOperationException>(() => ImagemSegura.Carregar(a3));
+        using (var aceita = ImagemSegura.Carregar(a3, ImagemSegura.LimitePaginaPdf))
+            Assert.Equal(ImagemSegura.LadoMaximoPx + 1, aceita.Width);
+
+        var absurda = Gerar(ImagemSegura.LadoMaximoPaginaPdfPx + 1, 10, (i, s) => i.SaveAsPng(s));
+        Assert.Throws<InvalidOperationException>(() => ImagemSegura.Carregar(absurda, ImagemSegura.LimitePaginaPdf));
+    }
+
+    [Fact]
+    public void Carregar_com_tipo_de_pixel_e_Identificar_usam_os_decodificadores_restritos()
+    {
+        var png = Gerar(300, 100, (i, s) => i.SaveAsPng(s));
+        using var rgba = ImagemSegura.Carregar<Rgba32>(png);
+        Assert.Equal(300, rgba.Width);
+        Assert.Equal(100, ImagemSegura.Identificar(png).Height);
+
+        var bmp = Gerar(100, 100, (i, s) => i.SaveAsBmp(s));
+        Assert.Throws<InvalidOperationException>(() => ImagemSegura.Carregar<Rgba32>(bmp));
+        Assert.Throws<InvalidOperationException>(() => ImagemSegura.Identificar(bmp));
+    }
 }

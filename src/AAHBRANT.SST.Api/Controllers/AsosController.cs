@@ -48,7 +48,8 @@ public class AsosController : ControllerBase
         return Ok(new { id = arquivoId });
     }
 
-    [Authorize(Policy = "aso:ver_status")]
+    // O arquivo é o exame em si (dado de saúde, LGPD): exige o conteúdo clínico, não só o status.
+    [Authorize(Policy = "aso:ver_clinico")]
     [HttpGet("{id:guid}/arquivo")]
     public async Task<IActionResult> ObterArquivo(Guid id, [FromQuery] bool inline, CancellationToken ct)
     {

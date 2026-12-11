@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Infrastructure.Imagens;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 
@@ -12,7 +13,7 @@ public static class FotoRetrato34
     {
         try
         {
-            using var img = Image.Load(imagem);
+            using var img = ImagemSegura.Carregar(imagem);
             var alvoLargura = (int)Math.Round(img.Height * 3.0 / 4.0);
             if (img.Width <= alvoLargura + 2) return imagem;
             img.Mutate(x => x.Crop(new Rectangle((img.Width - alvoLargura) / 2, 0, alvoLargura, img.Height)));

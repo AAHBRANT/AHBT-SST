@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Infrastructure.Imagens;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Processing;
@@ -52,9 +53,11 @@ public static class ImagemPaginaPdf
         return imagem.TryGetPng(out var png) ? png : null;
     }
 
+    // Página escaneada pode passar do limite padrão das fotos (A3 a 600 dpi): usa o limite de página de
+    // PDF, que ainda recusa dimensões absurdas antes de decodificar.
     public static byte[] Reduzir(byte[] imagem)
     {
-        using var img = Image.Load(imagem);
+        using var img = ImagemSegura.Carregar(imagem, ImagemSegura.LimitePaginaPdf);
         var maior = Math.Max(img.Width, img.Height);
         if (maior > LadoMaximo)
         {

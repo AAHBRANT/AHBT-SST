@@ -91,13 +91,17 @@ export function FichaTrabalhadorLateral({
   const pendencias = contarPendencias(perfil);
   const tomLiberacao: Tom = pendencias === 0 ? 'ok' : 'alerta';
 
+  // Sem a permissão de dado pessoal/clínico o servidor já manda o CPF mascarado (***.456.789-**):
+  // mostra como veio e sem o botão de revelar.
+  const cpfMascaradoNoServidor = perfil.cpf.includes('*');
+
   const fatos: Array<[string, ReactNode]> = [
     ['Matrícula', perfil.matricula || '—'],
     ['Obra', perfil.obraNome],
     ['Admissão', perfil.dataAdmissao ? perfil.dataAdmissao.slice(0, 10).split('-').reverse().join('/') : '—'],
     [
       'CPF',
-      <>
+      cpfMascaradoNoServidor ? perfil.cpf : <>
         {cpfVisivel ? formatarCpf(perfil.cpf) : mascararCpf(perfil.cpf)}
         <Button
           appearance="subtle"

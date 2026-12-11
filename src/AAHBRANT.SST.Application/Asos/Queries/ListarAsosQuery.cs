@@ -10,8 +10,13 @@ public record ListarAsosQuery(Guid? TrabalhadorId = null, Guid? ObraId = null) :
 public class ListarAsosQueryHandler : IRequestHandler<ListarAsosQuery, List<AsoDto>>
 {
     private readonly IAppDbContext _db;
+    private readonly IPermissaoUsuarioAtual? _permissoes;
 
-    public ListarAsosQueryHandler(IAppDbContext db) => _db = db;
+    public ListarAsosQueryHandler(IAppDbContext db, IPermissaoUsuarioAtual? permissoes = null)
+    {
+        _db = db;
+        _permissoes = permissoes;
+    }
 
     public async Task<List<AsoDto>> Handle(ListarAsosQuery request, CancellationToken ct)
     {
@@ -39,6 +44,8 @@ public class ListarAsosQueryHandler : IRequestHandler<ListarAsosQuery, List<AsoD
                 ObservacoesClinicas = a.ObservacoesClinicas
             })
             .ToListAsync(ct);
+
+        await AsoClinico.OcultarSemPermissaoAsync(_db, _permissoes, asos, ct);
 
         // Vigente por pessoa e ordem sem empate: validade mais distante primeiro e, no empate, o vigente antes do
         // superado e depois o Id — o resultado nunca depende da ordem em que o banco devolveu as linhas.

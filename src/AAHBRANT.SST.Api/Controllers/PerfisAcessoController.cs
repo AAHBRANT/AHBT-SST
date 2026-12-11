@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.PerfisAcesso;
 using AAHBRANT.SST.Application.PerfisAcesso.Commands;
@@ -13,8 +14,13 @@ namespace AAHBRANT.SST.Api.Controllers;
 public class PerfisAcessoController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IConfiguration _configuracao;
 
-    public PerfisAcessoController(IMediator mediator) => _mediator = mediator;
+    public PerfisAcessoController(IMediator mediator, IConfiguration configuracao)
+    {
+        _mediator = mediator;
+        _configuracao = configuracao;
+    }
 
     [Authorize(Policy = "perfilacesso:ver")]
     [HttpGet]
@@ -69,7 +75,10 @@ public class PerfisAcessoController : ControllerBase
     [HttpPut("{id:guid}/permissoes")]
     public async Task<IActionResult> DefinirPermissoes(Guid id, [FromBody] List<ItemPermissaoPerfil> itens)
     {
-        await _mediator.Send(new DefinirPermissoesPerfilCommand(id, itens));
+        // Identidade de quem edita vem sempre do token (mesmo padrão de UsuariosController.AtribuirPerfilObra).
+        var solicitante = User.FindFirst("oid")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var autenticacaoHabilitada = !string.IsNullOrWhiteSpace(_configuracao["AzureAd:TenantId"]);
+        await _mediator.Send(new DefinirPermissoesPerfilCommand(id, itens, solicitante, autenticacaoHabilitada));
         return NoContent();
     }
 }

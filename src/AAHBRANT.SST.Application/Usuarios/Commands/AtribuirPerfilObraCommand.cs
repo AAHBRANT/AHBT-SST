@@ -5,6 +5,7 @@ using AAHBRANT.SST.Domain.Enums;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace AAHBRANT.SST.Application.Usuarios.Commands;
 
@@ -33,8 +34,21 @@ public class AtribuirPerfilObraCommandValidator : AbstractValidator<AtribuirPerf
 public class AtribuirPerfilObraCommandHandler : IRequestHandler<AtribuirPerfilObraCommand, Guid>
 {
     private readonly IAppDbContext _db;
+    private readonly ICurrentUserService _usuarioAtual;
+    private readonly IAuditoriaService _auditoria;
+    private readonly ILogger<AtribuirPerfilObraCommandHandler> _logger;
 
-    public AtribuirPerfilObraCommandHandler(IAppDbContext db) => _db = db;
+    public AtribuirPerfilObraCommandHandler(
+        IAppDbContext db,
+        ICurrentUserService usuarioAtual,
+        IAuditoriaService auditoria,
+        ILogger<AtribuirPerfilObraCommandHandler> logger)
+    {
+        _db = db;
+        _usuarioAtual = usuarioAtual;
+        _auditoria = auditoria;
+        _logger = logger;
+    }
 
     public async Task<Guid> Handle(AtribuirPerfilObraCommand request, CancellationToken ct)
     {
@@ -55,20 +69,26 @@ public class AtribuirPerfilObraCommandHandler : IRequestHandler<AtribuirPerfilOb
         if (request.AutenticacaoHabilitada)
         {
             var solicitante = request.SolicitanteAzureAdObjectId;
-            var ehAdministrador = !string.IsNullOrWhiteSpace(solicitante)
-                && await _db.Usuarios
-                    .Where(u => u.AzureAdObjectId == solicitante && u.Status == StatusUsuario.Ativo)
-                    .SelectMany(u => u.PerfisPorObra)
-                    .AnyAsync(v => v.PerfilAcesso != null
-                        && v.PerfilAcesso.Tipo == TipoPerfilAcesso.Administrador, ct);
+            var ehAdministrador = await SolicitanteEhAdministrador.VerificarAsync(_db, solicitante, ct);
 
             if (!ehAdministrador)
             {
                 if (perfil.Tipo == TipoPerfilAcesso.Administrador)
-                    throw new AcessoNegadoException();
+                    Negar(request, "perfil Administrador só pode ser concedido por Administrador");
 
                 if (!string.IsNullOrWhiteSpace(solicitante) && usuario.AzureAdObjectId == solicitante)
-                    throw new AcessoNegadoException();
+                    Negar(request, "não é permitido conceder perfil a si mesmo");
+
+                // Escopo de quem concede (auditoria 10/12/2026): só se concede o alcance que já se
+                // tem. ICurrentUserService já vem resolvido pelo EscopoPorObraMiddleware com o
+                // alcance da própria permissão usuario:editar — quem edita usuários só na Obra A não
+                // dá acesso global (ObraId nulo) nem acesso à Obra B a ninguém.
+                if (!request.ObraId.HasValue && !_usuarioAtual.TemAcessoGlobal)
+                    Negar(request, "escopo global só pode ser concedido por quem tem escopo global");
+
+                if (request.ObraId.HasValue && !_usuarioAtual.TemAcessoGlobal
+                    && !_usuarioAtual.ObrasPermitidas.Contains(request.ObraId.Value))
+                    Negar(request, "obra fora do escopo de quem concede");
             }
         }
 
@@ -88,6 +108,7 @@ public class AtribuirPerfilObraCommandHandler : IRequestHandler<AtribuirPerfilOb
                 throw new InvalidOperationException("Este usuário já possui este perfil neste escopo de obra.");
 
             existente.Ativo = true;
+            await RegistrarAuditoriaAsync(existente.Id, request, perfil, ct);
             await _db.SaveChangesAsync(ct);
             return existente.Id;
         }
@@ -100,7 +121,36 @@ public class AtribuirPerfilObraCommandHandler : IRequestHandler<AtribuirPerfilOb
         };
 
         _db.UsuariosPerfilObra.Add(vinculo);
+        await RegistrarAuditoriaAsync(vinculo.Id, request, perfil, ct);
         await _db.SaveChangesAsync(ct);
         return vinculo.Id;
+    }
+
+    private void Negar(AtribuirPerfilObraCommand request, string motivo)
+    {
+        _logger.LogWarning(
+            "Atribuição de perfil negada ({Motivo}): solicitante {SolicitanteUsuarioId} ({SolicitanteOid}) -> usuário {UsuarioId}, perfil {PerfilAcessoId}, obra {ObraId}",
+            motivo, _usuarioAtual.UsuarioId, request.SolicitanteAzureAdObjectId, request.UsuarioId, request.PerfilAcessoId, request.ObraId);
+        throw new AcessoNegadoException($"Você não tem permissão para esta atribuição de perfil: {motivo}.");
+    }
+
+    // Grava na TrilhaAuditoria (mesma transação da mudança: RegistrarAsync só faz Add) e no log.
+    private async Task RegistrarAuditoriaAsync(Guid vinculoId, AtribuirPerfilObraCommand request, PerfilAcesso perfil, CancellationToken ct)
+    {
+        await _auditoria.RegistrarAsync("UsuarioPerfilObra.Atribuido", nameof(UsuarioPerfilObra), vinculoId,
+            _usuarioAtual.UsuarioId, null,
+            new
+            {
+                request.UsuarioId,
+                request.PerfilAcessoId,
+                Perfil = perfil.Nome,
+                request.ObraId,
+                SolicitanteAzureAdObjectId = request.SolicitanteAzureAdObjectId
+            }, ct);
+
+        _logger.LogInformation(
+            "Perfil atribuído: solicitante {SolicitanteUsuarioId} ({SolicitanteOid}) concedeu o perfil {Perfil} ({PerfilAcessoId}) ao usuário {UsuarioId} no escopo {ObraId}",
+            _usuarioAtual.UsuarioId, request.SolicitanteAzureAdObjectId, perfil.Nome, perfil.Id, request.UsuarioId,
+            request.ObraId?.ToString() ?? "global");
     }
 }
