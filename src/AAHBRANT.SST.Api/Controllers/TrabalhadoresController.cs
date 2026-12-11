@@ -105,7 +105,7 @@ public class TrabalhadoresController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "trabalhador:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

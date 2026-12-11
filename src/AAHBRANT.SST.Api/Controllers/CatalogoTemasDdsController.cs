@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Dds.Commands;
 using AAHBRANT.SST.Application.Dds.Queries;
 using MediatR;
@@ -38,7 +39,7 @@ public class CatalogoTemasDdsController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "dds:criar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

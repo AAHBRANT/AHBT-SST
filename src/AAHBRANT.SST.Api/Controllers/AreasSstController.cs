@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.AreasSst.Commands;
 using AAHBRANT.SST.Application.AreasSst.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class AreasSstController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "identificacao:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

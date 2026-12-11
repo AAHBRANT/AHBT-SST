@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Perigos.Commands;
 using AAHBRANT.SST.Application.Perigos.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class PerigosController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "risco:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

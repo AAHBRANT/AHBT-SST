@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Aptidoes.Commands;
 using AAHBRANT.SST.Application.Aptidoes.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class AptidoesController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "aptidao:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

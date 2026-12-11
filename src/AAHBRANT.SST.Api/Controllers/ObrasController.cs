@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Assinatura;
 using AAHBRANT.SST.Application.Obras.Commands;
 using AAHBRANT.SST.Application.Obras.Queries;
@@ -89,7 +90,7 @@ public class ObrasController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "organizacional:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.PerfisAcesso;
 using AAHBRANT.SST.Application.PerfisAcesso.Commands;
 using AAHBRANT.SST.Application.PerfisAcesso.Queries;
@@ -54,7 +55,7 @@ public class PerfisAcessoController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "perfilacesso:excluir")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
     {

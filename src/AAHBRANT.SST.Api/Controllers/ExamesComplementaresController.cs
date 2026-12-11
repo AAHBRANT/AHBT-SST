@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.ExamesComplementares.Commands;
 using AAHBRANT.SST.Application.ExamesComplementares.Queries;
 using MediatR;
@@ -44,7 +45,7 @@ public class ExamesComplementaresController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "examecomplementar:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

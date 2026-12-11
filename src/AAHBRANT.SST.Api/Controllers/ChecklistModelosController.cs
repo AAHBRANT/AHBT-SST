@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.ChecklistModelos.Commands;
 using AAHBRANT.SST.Application.ChecklistModelos.Queries;
 using AAHBRANT.SST.Domain.Enums;
@@ -36,7 +37,7 @@ public class ChecklistModelosController : ControllerBase
         return CreatedAtAction(nameof(ObterDetalhe), new { id }, new { id });
     }
 
-    [Authorize(Policy = "checklist:gerenciar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

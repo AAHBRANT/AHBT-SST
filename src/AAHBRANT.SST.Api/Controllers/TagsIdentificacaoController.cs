@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.TagsIdentificacao.Commands;
 using AAHBRANT.SST.Application.TagsIdentificacao.Queries;
 using AAHBRANT.SST.Domain.Enums;
@@ -94,7 +95,7 @@ public class TagsIdentificacaoController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "identificacao:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

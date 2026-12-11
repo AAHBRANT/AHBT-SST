@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using System.Security.Claims;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Application.Novidades;
@@ -41,6 +42,8 @@ public class NovidadesController : ControllerBase
     public async Task<IActionResult> Atualizar(Guid id, AtualizarNovidadeVersaoRequestBody body, CancellationToken ct)
         => Ok(await _mediator.Send(new AtualizarNovidadeVersaoCommand(id, body.Titulo, body.Versao, body.DataPublicacao, body.Itens), ct));
 
+    // Excluir versão de novidade é só do Administrador (a classe libera ler/marcar como lida a qualquer autenticado).
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {

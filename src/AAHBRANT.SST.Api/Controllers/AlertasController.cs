@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Relatorios;
 using AAHBRANT.SST.Application.Alertas.Commands;
 using AAHBRANT.SST.Application.Alertas.Queries;
@@ -63,7 +64,7 @@ public class AlertasController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Policy = "alerta:editar")]
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id, CancellationToken ct)
     {
