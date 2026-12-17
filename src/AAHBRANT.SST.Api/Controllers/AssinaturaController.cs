@@ -218,6 +218,17 @@ public class AssinaturaController : ControllerBase
     public async Task<ActionResult<List<Guid>>> ListarRegistrosTravados(ListarRegistrosTravadosRequestBody body, CancellationToken ct)
         => Ok(await _mediator.Send(new ListarRegistrosTravadosQuery(body.EntidadeTipo, body.Ids ?? new List<Guid>()), ct));
 
+    public record ListarSituacaoEntregasEpiRequestBody(List<Guid> Ids);
+
+    // Para cada entrega de EPI da lista: quem assinou como técnico (entregador) e como funcionário (recebedor).
+    // A tela mostra "Falta técnico" / "Falta funcionário" e o selo "Assinado".
+    // Qualquer usuário autenticado (o handler já restringe às entregas que ele enxerga). Policy em vez de
+    // [Authorize] puro para não quebrar em dev sem Entra ID (ver NovidadesController).
+    [Authorize(Policy = AAHBRANT.SST.Api.Autorizacao.PoliticasAutorizacao.QualquerUsuarioAutenticado)]
+    [HttpPost("situacao-entregas-epi")]
+    public async Task<ActionResult<List<SituacaoAssinaturaEntregaEpiDto>>> ListarSituacaoEntregasEpi(ListarSituacaoEntregasEpiRequestBody body, CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarSituacaoAssinaturaEntregasEpiQuery(body.Ids ?? new List<Guid>()), ct));
+
     [Authorize(Policy = "assinatura:finalizar")]
     [HttpPost("{id:guid}/finalizar")]
     public async Task<IActionResult> Finalizar(Guid id, CancellationToken ct)

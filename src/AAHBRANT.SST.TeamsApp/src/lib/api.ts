@@ -4059,6 +4059,17 @@ export interface TermoCompromissoEpi {
   arquivoNome?: string | null;
 }
 
+export interface AssinanteResumo {
+  nome: string;
+  assinadoEm: string;
+}
+
+export interface SituacaoAssinaturaEntregaEpi {
+  entregaId: string;
+  tecnico: AssinanteResumo | null;
+  funcionario: AssinanteResumo | null;
+}
+
 export type TipoRegistroTravavel = 'EntregaEpi' | 'EntregaUniforme' | 'Inspecao' | 'Apr' | 'PermissaoTrabalho' | 'Treinamento' | 'Dds';
 
 export interface DocumentoAssinatura {
@@ -8417,6 +8428,11 @@ export const api = {
       ids.length === 0
         ? Promise.resolve<string[]>([])
         : request<string[]>('/api/documentos/registros-travados', { method: 'POST', body: JSON.stringify({ entidadeTipo, ids }) }),
+    // Entregas de EPI: quem já assinou como técnico (entregador) e como funcionário (recebedor), por entrega.
+    listarSituacaoEntregasEpi: (ids: string[]) =>
+      ids.length === 0
+        ? Promise.resolve<SituacaoAssinaturaEntregaEpi[]>([])
+        : request<SituacaoAssinaturaEntregaEpi[]>('/api/documentos/situacao-entregas-epi', { method: 'POST', body: JSON.stringify({ ids }) }),
     // Fecha o documento para novas assinaturas e gera o comprovante com o hash (permissão assinatura:finalizar).
     finalizar: (documentoId: string) =>
       request<DocumentoAssinatura>(`/api/documentos/${documentoId}/finalizar`, { method: 'POST' }),
