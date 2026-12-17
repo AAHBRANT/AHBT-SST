@@ -3911,6 +3911,17 @@ public static class NovidadesSeeder
                     "Não dava para saber se a mensagem do WhatsApp chegou, e uma falha só aparecia olhando a tela.",
                     "Cada envio mostra o último disparo pessoa por pessoa (✓ entregue, ✓✓ lido, ✗ não chegou). Se algo falhar, o Administrador é avisado na hora no sininho e no WhatsApp. O botão \"Ver como chega\" mostra a mensagem sem enviar nada."),
             }),
+        new(
+            Versao: "5.233.0",
+            Titulo: "Entregas de EPI mostram o que falta assinar",
+            DataPublicacao: new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Falta técnico / Falta funcionário",
+                    "Na lista de entregas não dava para ver quem ainda precisava assinar.",
+                    "A nova coluna Assinaturas mostra, lado a lado, Falta técnico (assina em um clique) e Falta funcionário (abre a digital ou o rosto). Com as duas feitas, aparece o selo verde Assinado. O filtro Falta assinatura junta as pendências."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entregas de EPI — falta assinatura (mockup 14/12/2026)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f5fb; color: #1f2329; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #616770; font-size: 13px; margin-bottom: 18px; }
+  .card { background: #fff; border-radius: 14px; border: 1px solid #e6e8ef; padding: 18px; }
+  .filtros { display: flex; gap: 4px; background: #f1f2f6; border-radius: 10px; padding: 4px; width: fit-content; margin-bottom: 14px; }
+  .filtros span { font-size: 13px; padding: 6px 12px; border-radius: 8px; color: #424750; }
+  .filtros span b { font-weight: 400; color: #8a8f98; font-size: 11px; margin-left: 4px; }
+  .filtros .on { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); color: #111; font-weight: 600; }
+  .filtros .novo { color: #670000; font-weight: 600; outline: 2px dashed #ebe9ad; outline-offset: 1px; }
+  .filtros .novo b { color: #670000; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; letter-spacing: .06em; color: #616770; padding: 8px 10px; border-bottom: 1px solid #eceef3; }
+  td { padding: 12px 10px; border-bottom: 1px solid #eceef3; font-size: 13px; vertical-align: middle; }
+  tr td:first-child { border-left: 3px solid #1f9d55; }
+  tr.pend td:first-child { border-left-color: #670000; }
+  .nome b { display: block; font-size: 14px; }
+  .nome small { color: #6b7079; }
+  .epi b { display: block; font-weight: 600; }
+  .epi small { color: #6b7079; }
+  .novo-col { background: #fffef3; }
+  th.novo-col { color: #670000; }
+  .ass { display: flex; gap: 8px; align-items: center; }
+  .btn-falta { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px;
+    border: 1.5px solid #670000; color: #670000; background: #fff; font: 600 12px "Segoe UI", sans-serif; cursor: pointer; white-space: nowrap; }
+  .btn-falta:hover { background: #670000; color: #fff; }
+  .btn-falta svg { width: 14px; height: 14px; }
+  .ok { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 999px;
+    background: #e8f6ee; color: #137a3f; font: 600 12px "Segoe UI", sans-serif; white-space: nowrap; }
+  .ok.total { background: #1f9d55; color: #fff; padding: 0 16px; }
+  .sit-btn { height: 32px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #1f9d55; color: #137a3f; background: #fff; font: 600 12px "Segoe UI"; }
+  .devolvido { font-size: 10px; letter-spacing: .06em; background: #f1f2f6; color: #616770; padding: 5px 10px; border-radius: 999px; font-weight: 700; }
+  .acoes { display: flex; gap: 6px; justify-content: flex-end; }
+  .r { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #1f9d55; display: grid; place-items: center; color: #1f9d55; background: #fff; }
+  .r.dl { background: #1f9d55; color: #fff; }
+  .r.sai { border-color: #670000; background: #670000; color: #fff; opacity: .35; position: relative; }
+  .r.sai::after { content: ""; position: absolute; width: 38px; height: 2px; background: #c62828; transform: rotate(-45deg); }
+  .legenda { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .legenda div { background: #fff; border: 1px solid #e6e8ef; border-radius: 12px; padding: 14px; font-size: 13px; line-height: 1.5; }
+  .legenda h3 { margin: 0 0 6px; font-size: 13px; color: #670000; }
+  .tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: #ebe9ad; color: #670000; margin-left: 6px; }
+</style>
+</head>
+<body>
+  <h1>Entregas de EPI <span class="tag">MOCKUP 14/12/2026</span></h1>
+  <div class="sub">Nova coluna <b>ASSINATURAS</b> (fundo amarelado = o que é novo). Cada linha mostra o que falta: técnico (entregador) e funcionário (recebedor), lado a lado.</div>
+
+  <div class="card">
+    <div class="filtros">
+      <span class="on">Todas<b>160</b></span>
+      <span>Válidas<b>113</b></span>
+      <span>Vencem em breve<b>0</b></span>
+      <span>Vencidas<b>0</b></span>
+      <span>Devolvidas<b>47</b></span>
+      <span class="novo">Falta assinatura<b>3</b></span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>FUNCIONÁRIO</th><th>EPI</th><th>QTD.</th><th>ENTREGA</th>
+          <th class="novo-col">ASSINATURAS</th>
+          <th>SITUAÇÃO / DEVOLUÇÃO</th><th style="text-align:right">AÇÕES</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- 1: faltam as duas -->
+        <tr class="pend">
+          <td class="nome"><b>Hamilton Costa Gomes</b><small>32 · Armador</small></td>
+          <td class="epi"><b>LUVA DE PROTEÇÃO - VAQUETA</b><small>CA 43311</small></td>
+          <td>1</td><td>14/12/2026</td>
+          <td class="novo-col"><div class="ass">
+            <button class="btn-falta" title="Assina com o seu usuário (um clique)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Falta técnico</button>
+            <button class="btn-falta" title="Abre o quiosque: digital ou reconhecimento facial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Falta funcionário</button>
+          </div></td>
+          <td><button class="sit-btn">Registrar devolução</button></td>
+          <td><div class="acoes"><span class="r sai">✎</span><span class="r">✎</span><span class="r">👁</span><span class="r dl">⭳</span></div></td>
+        </tr>
+        <!-- 2: técnico assinou, falta funcionário -->
+        <tr class="pend">
+          <td class="nome"><b>Fabio da Silva Aquino</b><small>12 · Ajudante Geral</small></td>
+          <td class="epi"><b>LUVA DE PROTEÇÃO - VAQUETA</b><small>CA 43311</small></td>
+          <td>1</td><td>14/12/2026</td>
+          <td class="novo-col"><div class="ass">
+            <span class="ok" title="Assinado por W. Lourenço em 14/12/2026 10:42">✓ Técnico</span>
+            <button class="btn-falta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Falta funcionário</button>
+          </div></td>
+          <td><button class="sit-btn">Registrar devolução</button></td>
+          <td><div class="acoes"><span class="r sai">✎</span><span class="r">✎</span><span class="r">👁</span><span class="r dl">⭳</span></div></td>
+        </tr>
+        <!-- 3: funcionário assinou, falta técnico -->
+        <tr class="pend">
+          <td class="nome"><b>Augusto Inácio Felipe</b><small>29 · Ajudante Geral</small></td>
+          <td class="epi"><b>LUVA DE PROTEÇÃO - VAQUETA</b><small>CA 43311</small></td>
+          <td>1</td><td>12/12/2026</td>
+          <td class="novo-col"><div class="ass">
+            <button class="btn-falta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Falta técnico</button>
+            <span class="ok" title="Digital em 12/12/2026 08:15">✓ Funcionário</span>
+          </div></td>
+          <td><button class="sit-btn">Registrar devolução</button></td>
+          <td><div class="acoes"><span class="r sai">✎</span><span class="r">✎</span><span class="r">👁</span><span class="r dl">⭳</span></div></td>
+        </tr>
+        <!-- 4: tudo assinado -->
+        <tr>
+          <td class="nome"><b>Hamilton Costa Gomes</b><small>32 · Armador</small></td>
+          <td class="epi"><b>RESPIRADOR PURIFICADOR DE AR</b><small>CA 38503</small></td>
+          <td>1</td><td>10/12/2026</td>
+          <td class="novo-col"><div class="ass"><span class="ok total">✓ Assinado</span></div></td>
+          <td><span class="devolvido">● DEVOLVIDO 10/12/2026</span></td>
+          <td><div class="acoes"><span class="r sai">✎</span><span class="r">✎</span><span class="r">👁</span><span class="r dl">⭳</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="legenda">
+    <div><h3>Falta técnico (entregador)</h3>Um clique: assina com o usuário logado, sem sair da lista. O botão vira <b>✓ Técnico</b>.</div>
+    <div><h3>Falta funcionário (recebedor)</h3>Abre o quiosque de assinatura (digital ou facial) daquela entrega. Ao voltar, vira <b>✓ Funcionário</b>.</div>
+    <div><h3>Tudo assinado = OK</h3>Os dois somem e fica um único selo verde <b>✓ Assinado</b>. Passando o mouse mostra quem assinou e quando.</div>
+    <div><h3>Filtro novo</h3><b>Falta assinatura</b> ao lado de "Devolvidas", com a contagem — para o técnico zerar a pendência do dia.</div>
+    <div><h3 style="color:#c62828">Sai da linha (confirmar)</h3>O botão redondo vinho <b>"Assinar esta entrega"</b> (riscado acima) fica repetido com "Falta funcionário". Proposta: remover. O botão do <b>Termo de compromisso</b> fica.</div>
+  </div>
+</body>
+</html>

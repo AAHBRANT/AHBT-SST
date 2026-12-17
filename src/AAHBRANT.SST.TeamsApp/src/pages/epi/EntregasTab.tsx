@@ -10,7 +10,7 @@ import {
   Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Spinner,
   type Coluna,
 } from '@ui';
-import { Add24Regular, ArrowDownload24Regular, Delete24Regular, Eye24Regular, Print24Regular, Search20Regular, Signature24Regular } from '@fluentui/react-icons';
+import { Add24Regular, ArrowDownload24Regular, Delete24Regular, Eye24Regular, Print24Regular, Search20Regular, Signature24Regular, Signature16Regular, Person16Regular, Checkmark16Regular } from '@fluentui/react-icons';
 import {
   api,
   motivoEntregaEpiLabel,
@@ -24,6 +24,7 @@ import {
   type Funcao,
   type NovaEntregaEpi,
   type Obra,
+  type SituacaoAssinaturaEntregaEpi,
   type Trabalhador,
 } from '../../lib/api';
 import { useSouAdministrador } from '../../lib/UsuarioLogadoContext';
@@ -139,7 +140,8 @@ interface EntregasTabProps {
 // Situação de uma entrega para o filtro rápido e a faixa lateral da lista (visual aprovado em
 // 25/11/2026, docs/mockups/listas-gsst-2026-11-25.html).
 type SituacaoEntrega = 'validas' | 'vencendo' | 'vencidas' | 'devolvidas';
-type FiltroSituacao = 'todas' | SituacaoEntrega;
+// 'faltaAssinatura' não é situação de validade: é o filtro das entregas sem as duas assinaturas (14/12).
+type FiltroSituacao = 'todas' | SituacaoEntrega | 'faltaAssinatura';
 
 function situacaoEntrega(e: EntregaEpi): SituacaoEntrega {
   if (e.dataDevolucao) return 'devolvidas';
@@ -163,6 +165,23 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
   const [entregas, setEntregas] = useState<EntregaEpi[]>([]);
   // Entregas já assinadas não podem ser excluídas (o servidor recusa): o botão some delas.
   const travadas = useRegistrosTravados('EntregaEpi', entregas.map((e) => e.id));
+  // Quem já assinou cada entrega (14/12, pedido do usuário): técnico (entregador, sessão logada) e
+  // funcionário (recebedor, digital/facial). A coluna "Assinaturas" mostra o que falta lado a lado.
+  const [situacaoAssinaturas, setSituacaoAssinaturas] = useState<Map<string, SituacaoAssinaturaEntregaEpi>>(new Map());
+  const [recargaAssinaturas, setRecargaAssinaturas] = useState(0);
+  const [assinandoTecnicoId, setAssinandoTecnicoId] = useState<string | null>(null);
+  const chaveIdsEntregas = useMemo(() => entregas.map((e) => e.id).sort().join(','), [entregas]);
+  useEffect(() => {
+    let cancelado = false;
+    const ids = chaveIdsEntregas ? chaveIdsEntregas.split(',') : [];
+    api.assinatura
+      .listarSituacaoEntregasEpi(ids)
+      .then((r) => !cancelado && setSituacaoAssinaturas(new Map(r.map((x) => [x.entregaId, x]))))
+      .catch(() => !cancelado && setSituacaoAssinaturas(new Map()));
+    return () => {
+      cancelado = true;
+    };
+  }, [chaveIdsEntregas, recargaAssinaturas]);
   const [epis, setEpis] = useState<CatalogoEpi[]>([]);
   const [episPermitidos, setEpisPermitidos] = useState<CatalogoEpi[]>([]);
   const [obras, setObras] = useState<Obra[]>([]);
@@ -376,24 +395,55 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
     [trabalhadores],
   );
 
+  // Só conta como pendente depois que a situação chegou do servidor (sem ela, não acusa nada).
+  function faltaAssinatura(entregaId: string): boolean {
+    const s = situacaoAssinaturas.get(entregaId);
+    return !!s && (!s.tecnico || !s.funcionario);
+  }
+
+  // Técnico (entregador) assina com a própria sessão, num clique, sem sair da lista — mesmo caminho do
+  // AssinaturaEntregaEpiLoteDialog (criar é idempotente: devolve o documento que já existir).
+  async function assinarComoTecnico(e: EntregaEpi) {
+    try {
+      setAssinandoTecnicoId(e.id);
+      setErro(null);
+      await api.assinatura.criar('EntregaEpi', e.id);
+      const doc = await api.assinatura.obter('EntregaEpi', e.id);
+      if (!doc) throw new Error('Documento de assinatura não encontrado.');
+      await api.assinatura.assinarComSessao(doc.id);
+      setRecargaAssinaturas((n) => n + 1);
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Falha ao assinar como técnico.');
+    } finally {
+      setAssinandoTecnicoId(null);
+    }
+  }
+
   const [filtroSituacao, setFiltroSituacao] = useState<FiltroSituacao>('todas');
   const [busca, setBusca] = useState('');
   const contagemSituacao = useMemo(() => {
-    const c: Record<FiltroSituacao, number> = { todas: entregas.length, validas: 0, vencendo: 0, vencidas: 0, devolvidas: 0 };
-    for (const e of entregas) c[situacaoEntrega(e)] += 1;
+    const c: Record<FiltroSituacao, number> = { todas: entregas.length, validas: 0, vencendo: 0, vencidas: 0, devolvidas: 0, faltaAssinatura: 0 };
+    for (const e of entregas) {
+      c[situacaoEntrega(e)] += 1;
+      if (faltaAssinatura(e.id)) c.faltaAssinatura += 1;
+    }
     return c;
-  }, [entregas]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entregas, situacaoAssinaturas]);
   const entregasVisiveis = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase('pt-BR');
     return entregas.filter((e) => {
-      if (filtroSituacao !== 'todas' && situacaoEntrega(e) !== filtroSituacao) return false;
+      if (filtroSituacao === 'faltaAssinatura') {
+        if (!faltaAssinatura(e.id)) return false;
+      } else if (filtroSituacao !== 'todas' && situacaoEntrega(e) !== filtroSituacao) return false;
       if (!termo) return true;
       const t = trabalhadores.find((x) => x.id === e.trabalhadorId);
       const epi = epis.find((x) => x.id === e.catalogoEpiId);
       return [t?.nome, t?.matricula, epi?.nome, epi?.certificadoAprovacaoNumero]
         .some((v) => v?.toLocaleLowerCase('pt-BR').includes(termo));
     });
-  }, [entregas, filtroSituacao, busca, trabalhadores, epis]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entregas, filtroSituacao, busca, trabalhadores, epis, situacaoAssinaturas]);
 
   function nomeEpi(id: string) {
     return epis.find((e) => e.id === id)?.nome ?? id;
@@ -795,6 +845,60 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
       },
     },
     {
+      chave: 'assinaturas',
+      rotulo: 'Assinaturas',
+      render: (e) => {
+        const s = situacaoAssinaturas.get(e.id);
+        if (!s) return <span style={{ color: '#8a8f98' }}>—</span>;
+        const quando = (a: { nome: string; assinadoEm: string }) =>
+          `${a.nome} em ${new Date(a.assinadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`;
+        if (s.tecnico && s.funcionario) {
+          return (
+            <span title={`Técnico: ${quando(s.tecnico)}\nFuncionário: ${quando(s.funcionario)}`}>
+              <StatusChip tom="ok"><Checkmark16Regular style={{ verticalAlign: 'middle' }} /> Assinado</StatusChip>
+            </span>
+          );
+        }
+        const estiloFalta = { whiteSpace: 'nowrap' as const, borderColor: '#670000', color: '#670000' };
+        return (
+          // Lado a lado, sem quebrar (pedido do usuário): técnico à esquerda, funcionário à direita.
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', alignItems: 'center' }}>
+            {s.tecnico ? (
+              <span title={`Técnico: ${quando(s.tecnico)}`}><StatusChip tom="ok">✓ Técnico</StatusChip></span>
+            ) : (
+              <Button
+                size="small"
+                appearance="outline"
+                shape="circular"
+                icon={<Signature16Regular />}
+                style={estiloFalta}
+                disabled={assinandoTecnicoId === e.id}
+                onClick={() => assinarComoTecnico(e)}
+                title="Falta a assinatura do técnico (entregador): assina com o seu usuário, em um clique"
+              >
+                {assinandoTecnicoId === e.id ? 'Assinando...' : 'Falta técnico'}
+              </Button>
+            )}
+            {s.funcionario ? (
+              <span title={`Funcionário: ${quando(s.funcionario)}`}><StatusChip tom="ok">✓ Funcionário</StatusChip></span>
+            ) : (
+              <Button
+                size="small"
+                appearance="outline"
+                shape="circular"
+                icon={<Person16Regular />}
+                style={estiloFalta}
+                onClick={() => navigate(`/epi/${e.id}/assinar`)}
+                title="Falta a assinatura do funcionário (recebedor): abre o quiosque (digital ou facial)"
+              >
+                Falta funcionário
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       chave: 'devolucao',
       rotulo: 'Situação / Devolução',
       render: (e) => {
@@ -1074,6 +1178,7 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
                 { valor: 'vencendo', rotulo: 'Vencem em breve', contagem: contagemSituacao.vencendo },
                 { valor: 'vencidas', rotulo: 'Vencidas', contagem: contagemSituacao.vencidas },
                 { valor: 'devolvidas', rotulo: 'Devolvidas', contagem: contagemSituacao.devolvidas },
+                { valor: 'faltaAssinatura', rotulo: 'Falta assinatura', contagem: contagemSituacao.faltaAssinatura },
               ]}
             />
             <Input
@@ -1103,13 +1208,6 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
           }}
           acoesLinha={(e) => (
             <>
-              <BotaoAcao
-                tom="assinar"
-                icon={<Signature24Regular />}
-                onClick={() => navigate(`/epi/${e.id}/assinar`)}
-                aria-label="Assinar esta entrega"
-                title="Assinar esta entrega"
-              />
               <BotaoAcao
                 tom="ver"
                 icon={<Signature24Regular />}
@@ -1152,7 +1250,7 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
       {loteParaAssinar && (
         <AssinaturaEntregaEpiLoteDialog
           open={!!loteParaAssinar}
-          onClose={() => setLoteParaAssinar(null)}
+          onClose={() => { setLoteParaAssinar(null); setRecargaAssinaturas((n) => n + 1); }}
           itens={loteParaAssinar.itens}
           obraId={obraIdTrabalhador(loteParaAssinar.trabalhadorId)}
           trabalhadorNome={nomeTrabalhador(loteParaAssinar.trabalhadorId)}
