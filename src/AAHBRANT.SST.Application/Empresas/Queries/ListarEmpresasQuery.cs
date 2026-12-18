@@ -16,6 +16,8 @@ public class ListarEmpresasQueryHandler : IRequestHandler<ListarEmpresasQuery, L
             .OrderBy(e => e.RazaoSocial)
             .Select(e => new EmpresaDto(
                 e.Id, e.RazaoSocial, e.NomeFantasia, e.Cnpj, e.TipoServicoPrestado,
-                e.ContatoNome, e.ContatoTelefone, e.ContatoEmail, e.Status.ToString()))
+                e.ContatoNome, e.ContatoTelefone, e.ContatoEmail, e.Status.ToString(),
+                e.Tipo.ToString(), e.Parecer.ToString(), e.ParecerResumo, e.ParecerEm,
+                e.LiberadaPorExcecao, e.LiberacaoExcecaoAte))
             .ToListAsync(ct);
 }

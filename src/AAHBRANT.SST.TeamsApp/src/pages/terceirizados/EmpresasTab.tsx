@@ -14,11 +14,13 @@ import {
   FormSection,
   Campo,
   FeedbackInline,
+  FiltroRapido,
+  StatusChip,
   useConfirmar,
   type Coluna,
 } from '@ui';
-import { Add24Regular, Delete24Regular, DocumentPdf24Regular, DocumentBulletList24Regular, Eye24Regular, FolderOpen24Regular } from '@fluentui/react-icons';
-import { api, type Contrato, type Empresa, type NovaEmpresa, type ResumoConformidadeEmpresa } from '../../lib/api';
+import { Add24Regular, Delete24Regular, Sparkle24Regular, DocumentPdf24Regular, DocumentBulletList24Regular, Eye24Regular, FolderOpen24Regular } from '@fluentui/react-icons';
+import { api, TIPO_EMPRESA_NUMERO, type Contrato, type Empresa, type NovaEmpresa, type ResumoConformidadeEmpresa, type TipoEmpresaTerceirizada } from '../../lib/api';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
 import { useFiltroObra } from '../../lib/ObraAtivaContext';
 import { useSouAdministrador } from '../../lib/UsuarioLogadoContext';
@@ -26,10 +28,13 @@ import { CadastroPorContratoPdf } from './CadastroPorContratoPdf';
 import { ImportarPastaTerceirizado } from './ImportarPastaTerceirizado';
 import { ChipFaixa } from './ConformidadeEmpresa';
 import { DocumentosExigidosPainel } from './DocumentosExigidosPainel';
+import { ParecerEmpresaPainel } from './ParecerEmpresaPainel';
+
+type FiltroEmpresas = 'todas' | 'empreiteiras' | 'pj' | 'naoAptas';
 
 const empresaVazia: NovaEmpresa = {
   razaoSocial: '', nomeFantasia: '', cnpj: '', tipoServicoPrestado: '',
-  contatoNome: '', contatoTelefone: '', contatoEmail: '',
+  contatoNome: '', contatoTelefone: '', contatoEmail: '', tipo: 1,
 };
 
 // CRUD de Empresa terceirizada — mesmo padrão de FuncoesTab.tsx (PainelCriacaoInline em vez de
@@ -53,6 +58,10 @@ export function EmpresasTab() {
   // Percentual de adequação por empresa (checklist, 21/10/2026). Se o cálculo falhar, a lista
   // continua aparecendo — só sem a coluna preenchida.
   const [conformidade, setConformidade] = useState<Map<string, ResumoConformidadeEmpresa>>(new Map());
+  // Analista de Documentação (18/12/2026): filtro Empreiteira × Prestador PJ × Não aptas e painel do parecer.
+  const [filtro, setFiltro] = useState<FiltroEmpresas>('todas');
+  const [empresaParecer, setEmpresaParecer] = useState<Empresa | null>(null);
+  const [analisarAoAbrir, setAnalisarAoAbrir] = useState(false);
   const { confirmar, dialogElement } = useConfirmar();
   const sucessoToast = useSucessoToast();
 
@@ -115,16 +124,47 @@ export function EmpresasTab() {
     }
   }
 
-  const empresasFiltradas = useMemo(() => {
+  const empresasDaObra = useMemo(() => {
     if (!obraId) return empresas;
     const idsComContratoNaObra = new Set(contratos.filter((c) => c.obraId === obraId).map((c) => c.empresaId));
     return empresas.filter((e) => idsComContratoNaObra.has(e.id));
   }, [empresas, contratos, obraId]);
 
+  const empresasFiltradas = useMemo(() => {
+    if (filtro === 'empreiteiras') return empresasDaObra.filter((e) => e.tipo === 'Empreiteira');
+    if (filtro === 'pj') return empresasDaObra.filter((e) => e.tipo === 'PrestadorPj');
+    if (filtro === 'naoAptas') return empresasDaObra.filter((e) => e.parecer === 'NaoApta');
+    return empresasDaObra;
+  }, [empresasDaObra, filtro]);
+
+  function abrirParecer(e: Empresa, analisar: boolean) {
+    setAnalisarAoAbrir(analisar);
+    setEmpresaParecer(e);
+  }
+
   const colunas: Coluna<Empresa>[] = [
     { chave: 'razaoSocial', rotulo: 'Razão social' },
     { chave: 'cnpj', rotulo: 'CNPJ' },
     { chave: 'tipoServicoPrestado', rotulo: 'Serviço prestado' },
+    {
+      chave: 'tipo',
+      rotulo: 'Tipo',
+      render: (e) => <StatusChip tom={e.tipo === 'PrestadorPj' ? 'info' : 'neutro'}>{e.tipo === 'PrestadorPj' ? 'Prestador PJ' : 'Empreiteira'}</StatusChip>,
+    },
+    {
+      chave: 'parecer',
+      rotulo: 'Parecer',
+      render: (e) =>
+        e.parecer === 'NaoAnalisada' ? (
+          <StatusChip tom="neutro">Não analisada</StatusChip>
+        ) : e.parecer === 'Apta' ? (
+          <StatusChip tom="ok">Apta</StatusChip>
+        ) : e.bloqueada ? (
+          <StatusChip tom="alerta">Não apta · bloqueada</StatusChip>
+        ) : (
+          <StatusChip tom="atencao">Não apta · liberada por exceção</StatusChip>
+        ),
+    },
     {
       chave: 'adequacao',
       rotulo: 'Adequação',
@@ -143,6 +183,12 @@ export function EmpresasTab() {
         aberto={documentosExigidosAberto}
         aoFechar={() => setDocumentosExigidosAberto(false)}
         aoAlterar={() => void carregar()}
+      />
+      <ParecerEmpresaPainel
+        empresa={empresaParecer}
+        analisarAoAbrir={analisarAoAbrir}
+        aoFechar={() => setEmpresaParecer(null)}
+        aoAtualizar={() => void carregar()}
       />
       <PageHeader
         titulo="Empresas terceirizadas"
@@ -242,6 +288,19 @@ export function EmpresasTab() {
                 </Field>
               </Campo>
               <Campo span={4}>
+                <Field label="Tipo da empresa">
+                  <FiltroRapido<TipoEmpresaTerceirizada>
+                    aria-label="Tipo da empresa"
+                    opcoes={[
+                      { valor: 'Empreiteira', rotulo: 'Empreiteira' },
+                      { valor: 'PrestadorPj', rotulo: 'Prestador PJ' },
+                    ]}
+                    valor={novaEmpresa.tipo === 2 ? 'PrestadorPj' : 'Empreiteira'}
+                    aoMudar={(v) => setNovaEmpresa({ ...novaEmpresa, tipo: TIPO_EMPRESA_NUMERO[v] })}
+                  />
+                </Field>
+              </Campo>
+              <Campo span={4}>
                 <Field label="Tipo de serviço prestado">
                   <Input
                     value={novaEmpresa.tipoServicoPrestado ?? ''}
@@ -283,6 +342,17 @@ export function EmpresasTab() {
           </FormSection>
         </PainelCriacaoInline>
       </div>
+      <FiltroRapido<FiltroEmpresas>
+        aria-label="Filtrar empresas por tipo e parecer"
+        opcoes={[
+          { valor: 'todas', rotulo: 'Todas', contagem: empresasDaObra.length },
+          { valor: 'empreiteiras', rotulo: 'Empreiteiras', contagem: empresasDaObra.filter((e) => e.tipo === 'Empreiteira').length },
+          { valor: 'pj', rotulo: 'Prestador PJ', contagem: empresasDaObra.filter((e) => e.tipo === 'PrestadorPj').length },
+          { valor: 'naoAptas', rotulo: 'Não aptas', contagem: empresasDaObra.filter((e) => e.parecer === 'NaoApta').length },
+        ]}
+        valor={filtro}
+        aoMudar={setFiltro}
+      />
       <Card>
         <DataTable
           aria-label="Empresas terceirizadas cadastradas"
@@ -297,6 +367,9 @@ export function EmpresasTab() {
           }}
           acoesLinha={(e) => (
             <>
+              <Button size="small" icon={<Sparkle24Regular />} onClick={(ev) => { ev.stopPropagation(); abrirParecer(e, e.parecer === 'NaoAnalisada'); }}>
+                {e.parecer === 'NaoAnalisada' ? 'Analisar' : 'Parecer'}
+              </Button>
               <BotaoAcao
                 tom="ver"
                 icon={<Eye24Regular />}
