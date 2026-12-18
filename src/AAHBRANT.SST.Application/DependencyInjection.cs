@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IEligibilityService, EligibilityService>();
 
         services.AddScoped<LeituraIa.ProcessadorLeituraIa>();
+        services.AddScoped<Treinamentos.NumeroCertificadoIa.LeitorNumeroCertificado>();
         // Envio de documentos aos contatos da obra: e-mail (Graph) real; WhatsApp "em breve" até a API ser contratada.
         services.AddScoped<EnviosDocumento.ICanalEnvio, EnviosDocumento.CanalEnvioEmail>();
         services.AddScoped<EnviosDocumento.ICanalEnvio, EnviosDocumento.CanalEnvioWhatsAppIndisponivel>();

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificados sem número — releitura com IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eeeeff;--bd:#e6e6ef;--bd2:#d6d6e2;--tx:#1b1b24;--tx2:#5c5c6e;--tx3:#8b8b9c;--vd:#16a34a;--vde:#0f7a37;--vdc:#e8f7ee;--ms:#670000;--msc:#f6e9e9;--bg2:#ebe9ad;--am:#b45309;--amc:#fef3e2;--vm:#b91c1c;--vmc:#fdecec;--cz:#f3f3f8;--az:#1d4ed8;--azc:#e8efff;--sh:0 1px 2px rgba(20,20,40,.04),0 8px 24px -6px rgba(20,20,40,.08)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);font:14px/1.45 Roboto,system-ui,sans-serif;color:var(--tx)}
+button{font:inherit;cursor:pointer}
+.aviso{background:var(--bg2);color:#3a3818;font-size:13px;padding:8px 20px;text-align:center}
+.topo{background:#fff;border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.topo h1{margin:0;font-size:20px;font-weight:900}
+.topo h1 small{display:block;font-size:12px;font-weight:400;color:var(--tx3)}
+.seg{display:inline-flex;background:var(--cz);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:999px;padding:8px 16px;font-size:13px;color:var(--tx2);min-height:38px}
+.seg button[aria-pressed=true]{background:var(--ms);color:#fff;font-weight:700}
+main{max-width:1240px;margin:0 auto;padding:18px 20px 60px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:14px;box-shadow:var(--sh)}
+.tela{display:none}.tela.on{display:block}
+/* Tela 1: lista de treinamentos com aviso */
+.banner{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:14px;background:linear-gradient(90deg,#fff 0,#fff 60%,var(--msc));border:1px solid #ecd5d5;margin-bottom:14px}
+.banner .ico{width:42px;height:42px;border-radius:12px;background:var(--ms);color:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+.banner b{font-size:15px}.banner p{margin:2px 0 0;color:var(--tx2);font-size:13px}
+.banner .acoes{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--bd2);background:#fff;border-radius:10px;padding:9px 14px;font-weight:500;min-height:40px;color:var(--tx)}
+.btn.pri{background:var(--ms);border-color:var(--ms);color:#fff;font-weight:700}
+.btn.vd{background:var(--vd);border-color:var(--vd);color:#fff;font-weight:700}
+.btn.sm{padding:6px 10px;min-height:32px;font-size:13px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--tx3);text-align:left;padding:10px 14px;border-bottom:1px solid var(--bd)}
+td{padding:11px 14px;border-bottom:1px solid var(--bd);font-size:13.5px}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500}
+.p-vd{background:var(--vdc);color:var(--vde)}.p-am{background:var(--amc);color:var(--am)}.p-vm{background:var(--vmc);color:var(--vm)}.p-cz{background:var(--cz);color:var(--tx2)}.p-az{background:var(--azc);color:var(--az)}
+.semnum{color:var(--am);font-style:italic}
+/* Tela 2: conferência */
+.cab{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.cab h2{margin:0;font-size:22px;font-weight:900}.cab p{margin:2px 0 0;color:var(--tx2)}
+.resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.res{padding:12px 14px}.res b{display:block;font-size:24px;font-weight:900}.res span{font-size:12.5px;color:var(--tx2)}
+.res.vd b{color:var(--vde)}.res.am b{color:var(--am)}.res.vm b{color:var(--vm)}.res.cz b{color:var(--tx2)}
+.abas{display:flex;gap:2px;border-bottom:1px solid var(--bd2);margin-bottom:12px;overflow-x:auto}
+.abas button{flex:none;border:0;background:none;padding:10px 14px;font-weight:500;color:var(--tx2);border-bottom:3px solid transparent;min-height:42px}
+.abas button[aria-pressed=true]{color:var(--ms);border-color:var(--ms);font-weight:700}
+.abas .n{font-size:11px;background:var(--cz);border-radius:99px;padding:1px 7px;margin-left:5px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filtros select,.filtros input{border:1px solid var(--bd2);border-radius:10px;padding:8px 10px;background:#fff;font:inherit;font-size:13px;min-height:38px}
+.filtros .dir{margin-left:auto;display:flex;gap:8px}
+.lote{display:none;align-items:center;gap:10px;background:var(--ms);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.lote.on{display:flex}.lote .btn{min-height:34px}
+.grade{display:grid;grid-template-columns:380px 1fr;gap:14px;align-items:start}
+.lista .it{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--bd);cursor:pointer}
+.lista .it:last-child{border-bottom:0}
+.lista .it.sel{background:var(--msc);box-shadow:inset 3px 0 0 var(--ms)}
+.lista .it.feito{opacity:.55}
+.lista input[type=checkbox]{margin-top:3px;width:16px;height:16px;accent-color:var(--ms)}
+.av{width:34px;height:34px;border-radius:50%;background:#d9d3e8;display:grid;place-items:center;font-weight:700;font-size:12px;color:#4b3f6b;flex:none}
+.it .nm{font-weight:700;font-size:13.5px}.it .cs{font-size:12.5px;color:var(--tx2)}
+.it .lado{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.det{padding:16px}
+.det h3{margin:0;font-size:17px}.det .sub{color:var(--tx2);font-size:13px;margin-bottom:12px}
+.lado2{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.doc{border:1px solid var(--bd2);border-radius:10px;background:#fbfaf6;padding:22px 20px;position:relative;aspect-ratio:1.41/1;overflow:hidden;font-family:Georgia,serif}
+.doc .t{text-align:center;font-size:17px;letter-spacing:.14em;color:#3b2f1a;font-weight:700}
+.doc .l{height:6px;background:#e6e1d3;border-radius:3px;margin:7px 0}
+.doc .c{font-size:11px;color:#4a4030;text-align:center;margin:8px 0}
+.doc .num{position:absolute;right:18px;bottom:40px;font-family:'Roboto Mono',monospace;font-size:11px;padding:2px 4px;color:#3b2f1a}
+.doc .num.hl{outline:2px solid var(--az);background:rgba(29,78,216,.10);border-radius:4px}
+.doc .ass{position:absolute;left:24px;bottom:18px;width:120px;border-top:1px solid #7b6f58;font-size:9px;color:#6b604b;padding-top:2px}
+.doc .zoom{position:absolute;top:8px;right:8px;font-family:Roboto;font-size:11px;background:#fff;border:1px solid var(--bd2);border-radius:8px;padding:3px 7px;color:var(--tx2)}
+.ia{border:1px solid var(--bd);border-radius:12px;padding:14px}
+.ia .rot{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--tx3);font-weight:700}
+.ia .sug{display:flex;align-items:center;gap:8px;margin:6px 0 4px}
+.ia .sug input{flex:1;font-family:'Roboto Mono',monospace;font-size:17px;font-weight:500;border:2px solid var(--az);border-radius:10px;padding:9px 12px;background:var(--azc)}
+.conf{height:6px;background:var(--cz);border-radius:3px;overflow:hidden;margin:6px 0 2px}.conf i{display:block;height:100%;background:var(--vd)}
+.checks{list-style:none;margin:12px 0;padding:0;display:grid;gap:7px}
+.checks li{display:flex;gap:8px;font-size:13px;align-items:flex-start}
+.checks .ok{color:var(--vde);font-weight:700}.checks .at{color:var(--am);font-weight:700}
+.acoes2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hist{margin-top:14px;border-top:1px dashed var(--bd2);padding-top:10px;font-size:12.5px;color:var(--tx2)}
+.vazio{padding:28px;text-align:center;color:var(--tx2)}
+.notas{margin-top:22px;padding:16px 18px}
+.notas h4{margin:0 0 8px;font-size:14px;color:var(--ms)}
+.notas ul{margin:0;padding-left:18px;color:var(--tx2);font-size:13px;display:grid;gap:4px}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2)}
+.sw{width:36px;height:20px;border-radius:99px;background:var(--vd);position:relative;flex:none}.sw::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+@media(max-width:1180px){.lado2{grid-template-columns:1fr}.doc{max-width:440px}}
+@media(max-width:900px){.grade{grid-template-columns:1fr}.resumo{grid-template-columns:repeat(2,1fr)}}
+.it .lado .mono{white-space:nowrap;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="aviso">MOCKUP · Releitura de certificados com IA · 18/12/2026 · dados fictícios</div>
+<div class="topo">
+  <h1>Certificados sem número<small>Treinamentos · a IA relê o arquivo anexado e sugere o número; o técnico confirma</small></h1>
+  <div class="seg" role="group">
+    <button aria-pressed="true" data-t="t1">1 · Aviso em Treinamentos</button>
+    <button aria-pressed="false" data-t="t2">2 · Conferir com IA</button>
+  </div>
+</div>
+
+<main>
+<!-- TELA 1 -->
+<section class="tela on" id="t1">
+  <div class="banner">
+    <div class="ico">✦</div>
+    <div><b>9 certificados estão sem número</b>
+      <p>Esse número vai para a Ficha de EPI (NR-06) e para o dossiê. 7 têm arquivo anexado: a IA pode ler e sugerir o número.</p></div>
+    <div class="acoes"><button class="btn" data-ir="t2">Ver lista</button><button class="btn pri" data-ir="t2">✦ Ler com IA (7)</button></div>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Trabalhador</th><th>Curso</th><th>Realizado em</th><th>Nº certificado</th><th>Origem</th><th>Arquivo</th></tr></thead>
+      <tbody>
+        <tr><td>Rafael Moura Prado</td><td>NR-06 · Uso de EPI</td><td>16/09/2026</td><td class="semnum">sem número</td><td><span class="pill p-cz">Lançado à mão</span></td><td>📎 PDF</td></tr>
+        <tr><td>Juliana Teles Rocha</td><td>NR-35 · Trabalho em altura</td><td>02/09/2026</td><td class="semnum">sem número</td><td><span class="pill p-cz">Externo</span></td><td>📎 Foto</td></tr>
+        <tr><td>Marcos Aurélio Lins</td><td>NR-06 · Uso de EPI</td><td>12/10/2026</td><td class="mono">AAH-NR06-000214</td><td><span class="pill p-vd">Turma</span></td><td>📎 PDF</td></tr>
+        <tr><td>Paulo Henrique Sá</td><td>NR-18 · Integração</td><td>20/08/2026</td><td class="semnum">sem número</td><td><span class="pill p-cz">Retroativo</span></td><td style="color:var(--tx3)">sem arquivo</td></tr>
+        <tr><td>Edson Barreto Cruz</td><td>NR-10 · Básico</td><td>05/11/2026</td><td class="mono">CERT-2026-01187</td><td><span class="pill p-vd">Turma</span></td><td>📎 PDF</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- TELA 2 -->
+<section class="tela" id="t2">
+  <div class="cab">
+    <div><h2>Conferir números lidos pela IA</h2><p>Nada é gravado sem você confirmar. Cada confirmação registra quem conferiu e quando.</p></div>
+    <span class="toggle"><span class="sw"></span>Reler sozinho todo certificado novo anexado sem número</span>
+  </div>
+
+  <div class="resumo">
+    <div class="card res vd"><b id="cAlta">4</b><span>Leitura confiável: nome e curso conferem</span></div>
+    <div class="card res am"><b>2</b><span>Conferir com atenção</span></div>
+    <div class="card res vm"><b>1</b><span>IA não achou número no arquivo</span></div>
+    <div class="card res cz"><b>2</b><span>Sem arquivo: precisa anexar ou digitar</span></div>
+  </div>
+
+  <div class="abas" role="group">
+    <button aria-pressed="true">Para conferir <span class="n">7</span></button>
+    <button aria-pressed="false">Sem arquivo <span class="n">2</span></button>
+    <button aria-pressed="false">Concluídos <span class="n">12</span></button>
+  </div>
+
+  <div class="filtros">
+    <select><option>Todas as obras</option><option>Ponte Rio Cuiá</option></select>
+    <select><option>Todos os cursos</option><option>Só NR-06 (vai para a Ficha de EPI)</option></select>
+    <input placeholder="Buscar trabalhador">
+    <div class="dir"><button class="btn sm" id="selAlta">Selecionar os confiáveis (4)</button></div>
+  </div>
+
+  <div class="lote" id="lote"><b id="nSel">0</b>&nbsp;selecionados <span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" id="limpar">Limpar</button><button class="btn sm vd" id="confLote">✓ Confirmar selecionados</button></span></div>
+
+  <div class="grade">
+    <div class="card lista" id="lista"></div>
+    <div class="card det" id="det"></div>
+  </div>
+
+  <div class="card notas">
+    <h4>Como funciona (para aprovar)</h4>
+    <ul>
+      <li>A IA (Claude, a mesma leitura de certificado externo que já existe) só lê certificados <b>com arquivo anexado e sem número</b>.</li>
+      <li>Ela confere se o <b>nome</b> e o <b>curso</b> do arquivo batem com o cadastro; se não baterem, o item vai para "Conferir com atenção".</li>
+      <li>O número sugerido fica destacado no próprio arquivo, para o técnico bater o olho.</li>
+      <li>Confirmar em lote só aparece para leituras confiáveis. Os demais são um a um.</li>
+      <li>Sem arquivo: a IA não inventa número. O item pede para anexar o certificado ou digitar o número.</li>
+      <li>Depois de confirmado, o número já sai na próxima Ficha de EPI e no dossiê. Fica registrado quem confirmou e quando.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<script>
+const itens=[
+ {id:1,nome:"Rafael Moura Prado",ini:"RP",curso:"NR-06 · Uso de EPI",data:"16/09/2026",num:"PRV-NR06-2026/0457",conf:96,nivel:"alta",nomeOk:true,cursoOk:true,dataOk:true},
+ {id:2,nome:"Juliana Teles Rocha",ini:"JR",curso:"NR-35 · Trabalho em altura",data:"02/09/2026",num:"35-0912/26",conf:93,nivel:"alta",nomeOk:true,cursoOk:true,dataOk:true},
+ {id:3,nome:"Antônio Carlos Reis",ini:"AR",curso:"NR-06 · Uso de EPI",data:"16/09/2026",num:"PRV-NR06-2026/0461",conf:95,nivel:"alta",nomeOk:true,cursoOk:true,dataOk:true},
+ {id:4,nome:"Bruna Siqueira Leal",ini:"BL",curso:"NR-12 · Máquinas",data:"21/10/2026",num:"NR12-2026-0088",conf:91,nivel:"alta",nomeOk:true,cursoOk:true,dataOk:true},
+ {id:5,nome:"Cícero Nunes Farias",ini:"CF",curso:"NR-06 · Uso de EPI",data:"30/09/2026",num:"0473",conf:72,nivel:"media",nomeOk:true,cursoOk:true,dataOk:false,obs:"Data no arquivo: 29/09/2026 (cadastro diz 30/09)"},
+ {id:6,nome:"Diego Ramos Teixeira",ini:"DT",curso:"NR-33 · Espaço confinado",data:"11/11/2026",num:"33/2026-117",conf:64,nivel:"media",nomeOk:false,cursoOk:true,dataOk:true,obs:"Nome no arquivo: \"Diego R. Teixera\" (grafia diferente)"},
+ {id:7,nome:"Fábio Lemos Aguiar",ini:"FA",curso:"NR-06 · Uso de EPI",data:"03/10/2026",num:"",conf:0,nivel:"nada",nomeOk:true,cursoOk:true,dataOk:true,obs:"O arquivo não tem número impresso (é uma lista de presença sem numeração)"}
+];
+let sel=1;const marc=new Set();const feitos=new Set();
+const pill=i=>i.nivel==="alta"?'<span class="pill p-vd">Confiável</span>':i.nivel==="media"?'<span class="pill p-am">Atenção</span>':'<span class="pill p-vm">Sem número</span>';
+function lista(){
+ document.getElementById('lista').innerHTML=itens.map(i=>`<div class="it ${i.id===sel?'sel':''} ${feitos.has(i.id)?'feito':''}" data-id="${i.id}">
+  ${i.nivel==="alta"&&!feitos.has(i.id)?`<input type="checkbox" data-c="${i.id}" ${marc.has(i.id)?'checked':''}>`:'<span style="width:16px"></span>'}
+  <div class="av">${i.ini}</div><div><div class="nm">${i.nome}</div><div class="cs">${i.curso} · ${i.data}</div></div>
+  <div class="lado">${feitos.has(i.id)?'<span class="pill p-vd">✓ Confirmado</span>':pill(i)}${i.num?`<span class="mono" style="color:var(--tx2)">${i.num}</span>`:''}</div></div>`).join('');
+ document.getElementById('lote').classList.toggle('on',marc.size>0);document.getElementById('nSel').textContent=marc.size;
+}
+function det(){
+ const i=itens.find(x=>x.id===sel);const f=feitos.has(i.id);
+ const ck=(ok,txt)=>`<li><span class="${ok?'ok':'at'}">${ok?'✓':'!'}</span>${txt}</li>`;
+ document.getElementById('det').innerHTML=`<h3>${i.nome}</h3><div class="sub">${i.curso} · realizado em ${i.data} · lançado à mão</div>
+ <div class="lado2">
+  <div class="doc"><span class="zoom">🔍 ampliar</span><div class="t">CERTIFICADO</div><div class="c">Certificamos que <b>${i.nome}</b> concluiu o curso</div><div class="c"><b>${i.curso}</b></div><div class="l"></div><div class="l" style="width:80%;margin:auto"></div><div class="l" style="width:60%;margin:7px auto"></div><div class="c">Carga horária 8h · ${i.data}</div><div class="ass">Instrutor responsável</div>${i.num?`<span class="num hl">Nº ${i.num}</span>`:''}</div>
+  <div class="ia">
+   ${i.nivel==="nada"?`<div class="rot">Leitura da IA</div><p style="margin:6px 0 10px;color:var(--vm);font-weight:500">${i.obs}</p><label class="rot" style="display:block;margin-bottom:4px">Digite o número, se souber</label><div class="sug"><input placeholder="Ex.: 0473" style="border-color:var(--bd2);background:#fff"></div><div class="acoes2"><button class="btn pri">Salvar número</button><button class="btn">Deixar sem número</button></div>`:
+   `<div class="rot">Número que a IA leu</div><div class="sug"><input value="${i.num}" ${f?'disabled':''}></div>
+   <div style="font-size:12.5px;color:var(--tx2)">Confiança da leitura: <b>${i.conf}%</b></div><div class="conf"><i style="width:${i.conf}%;background:${i.conf>85?'var(--vd)':'var(--am)'}"></i></div>
+   <ul class="checks">${ck(i.nomeOk,'Nome no arquivo confere com o cadastro')}${ck(i.cursoOk,'Curso confere')}${ck(i.dataOk,'Data confere')}${i.obs?`<li style="color:var(--am)">${i.obs}</li>`:''}</ul>
+   ${f?'<div class="pill p-vd">✓ Confirmado por Gabriel Lima · 18/12/2026 10:42</div>':`<div class="acoes2"><button class="btn vd" id="conf">✓ Confirmar número</button><button class="btn" onclick="document.querySelector('.sug input').focus()">Corrigir</button><button class="btn">Pular</button></div>`}`}
+   <div class="hist">Lido pela IA em 18/12/2026 10:31 · arquivo anexado por Ana Souza em 16/09/2026${i.curso.startsWith('NR-06')?'<br><b style="color:var(--ms)">Vai para a cláusula 2 da Ficha de EPI</b>':''}</div>
+  </div></div>`;
+ const b=document.getElementById('conf');if(b)b.onclick=()=>{feitos.add(i.id);marc.delete(i.id);const prox=itens.find(x=>!feitos.has(x.id));if(prox)sel=prox.id;lista();det();};
+}
+document.getElementById('lista').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){const id=+c.dataset.c;c.checked?marc.add(id):marc.delete(id);lista();return;}const it=e.target.closest('.it');if(it){sel=+it.dataset.id;lista();det();}});
+document.getElementById('selAlta').onclick=()=>{itens.filter(i=>i.nivel==="alta"&&!feitos.has(i.id)).forEach(i=>marc.add(i.id));lista();};
+document.getElementById('limpar').onclick=()=>{marc.clear();lista();};
+document.getElementById('confLote').onclick=()=>{marc.forEach(id=>feitos.add(id));marc.clear();lista();det();};
+function ir(t){document.querySelectorAll('.tela').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>ir(b.dataset.t));document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
+lista();det();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 using AAHBRANT.SST.Application.Treinamentos.Commands;
+using AAHBRANT.SST.Application.Treinamentos.NumeroCertificadoIa;
 using AAHBRANT.SST.Application.Treinamentos.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -126,6 +127,47 @@ public class TreinamentosController : ControllerBase
     public async Task<IActionResult> RemoverArquivoCertificado(Guid id, CancellationToken ct)
     {
         await _mediator.Send(new RemoverArquivoCertificadoTreinamentoCommand(id), ct);
+        return NoContent();
+    }
+
+    // ---- Certificados sem número: a IA relê o arquivo e sugere o número (18/12/2026) ----
+
+    [Authorize(Policy = "treinamento:ver")]
+    [HttpGet("certificados-sem-numero")]
+    public async Task<IActionResult> ListarCertificadosSemNumero([FromQuery] Guid? obraId, CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarCertificadosSemNumeroQuery(obraId), ct));
+
+    [Authorize(Policy = "treinamento:ver")]
+    [HttpGet("certificados-sem-numero/resumo")]
+    public async Task<IActionResult> ResumoCertificadosSemNumero(CancellationToken ct)
+        => Ok(await _mediator.Send(new ObterResumoCertificadosSemNumeroQuery(), ct));
+
+    [Authorize(Policy = "treinamento:editar")]
+    [HttpPost("{id:guid}/certificado/numero/ler")]
+    public async Task<IActionResult> LerNumeroCertificado(Guid id, CancellationToken ct)
+    {
+        var leitura = await _mediator.Send(new LerNumeroCertificadoComIaCommand(id), ct);
+        return leitura is null ? NoContent() : Ok(leitura);
+    }
+
+    [Authorize(Policy = "treinamento:editar")]
+    [HttpPost("certificados-sem-numero/confirmar")]
+    public async Task<IActionResult> ConfirmarNumerosCertificado(ConfirmarNumerosCertificadoCommand command, CancellationToken ct)
+        => Ok(new { gravados = await _mediator.Send(command, ct) });
+
+    [Authorize(Policy = "treinamento:editar")]
+    [HttpPost("{id:guid}/certificado/numero/deixar-sem")]
+    public async Task<IActionResult> DeixarCertificadoSemNumero(Guid id, CancellationToken ct)
+    {
+        await _mediator.Send(new DeixarCertificadoSemNumeroCommand(id), ct);
+        return NoContent();
+    }
+
+    [Authorize(Policy = "treinamento:editar")]
+    [HttpPut("certificados-sem-numero/releitura-automatica")]
+    public async Task<IActionResult> DefinirReleituraAutomatica(DefinirReleituraAutomaticaCertificadoCommand command, CancellationToken ct)
+    {
+        await _mediator.Send(command, ct);
         return NoContent();
     }
 }
