@@ -3923,6 +3923,21 @@ public static class NovidadesSeeder
                     "A nova coluna Assinaturas mostra, lado a lado, Falta técnico (abre o reconhecimento facial do técnico) e Falta funcionário (abre a digital ou o rosto). Com as duas feitas, aparece o selo verde Assinado. O filtro Falta assinatura junta as pendências."),
             }),
         new(
+            Versao: "5.234.0",
+            Titulo: "Analista de Documentação nos Terceirizados",
+            DataPublicacao: new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Parecer Apta / Não apta da empresa",
+                    "Para saber se uma terceirizada podia trabalhar era preciso abrir a empresa e conferir item por item.",
+                    "Em Terceirizados › Empresas, o botão Analisar chama o Analista de Documentação (IA), que confere os documentos da empresa e o ASO, os treinamentos e o EPI de cada pessoa. O resultado é Apta ou Não apta, com a lista do que bloqueia e do que é só aviso. Empresa Não apta fica bloqueada; o Administrador pode liberar por exceção, com motivo e prazo."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Empreiteira ou Prestador PJ",
+                    "Não havia como separar empreiteira de prestador PJ.",
+                    "Cada empresa agora tem o tipo (Empreiteira ou Prestador PJ) e a lista ganhou o filtro Todas, Empreiteiras, Prestador PJ e Não aptas. No prestador PJ, o próprio dono precisa ter ASO."),
+            }),
+        new(
             Versao: "5.235.0",
             Titulo: "Ficha de EPI mais enxuta",
             DataPublicacao: new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc),

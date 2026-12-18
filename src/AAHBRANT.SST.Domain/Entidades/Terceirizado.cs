@@ -18,6 +18,24 @@ public class Empresa : AuditableEntity
     public string? ContatoTelefone { get; set; }
     public string? ContatoEmail { get; set; }
     public StatusEmpresa Status { get; set; } = StatusEmpresa.Ativa;
+    public TipoEmpresaTerceirizada Tipo { get; set; } = TipoEmpresaTerceirizada.Empreiteira;
+
+    // Parecer do Analista de Documentação (17/12/2026). PendenciasJson guarda a lista devolvida pela IA
+    // (nível, alvo, pessoa, documento, problema, referência, origem) para o painel não precisar reanalisar.
+    public ParecerEmpresa Parecer { get; set; } = ParecerEmpresa.NaoAnalisada;
+    public string? ParecerResumo { get; set; }
+    public string? ParecerPendenciasJson { get; set; }
+    public DateTime? ParecerEm { get; set; }
+
+    // Liberação por exceção de empresa NaoApta: quem liberou, quando, por quê e até quando.
+    public bool LiberadaPorExcecao { get; set; }
+    public string? LiberacaoExcecaoMotivo { get; set; }
+    public string? LiberacaoExcecaoPor { get; set; }
+    public DateTime? LiberacaoExcecaoEm { get; set; }
+    public DateOnly? LiberacaoExcecaoAte { get; set; }
+
+    public bool Bloqueada => Parecer == ParecerEmpresa.NaoApta && !(LiberadaPorExcecao
+        && (LiberacaoExcecaoAte is null || LiberacaoExcecaoAte >= DateOnly.FromDateTime(DateTime.UtcNow)));
 
     public ICollection<Contrato> Contratos { get; set; } = new List<Contrato>();
     public ICollection<DocumentoEmpresaTerceirizada> Documentos { get; set; } = new List<DocumentoEmpresaTerceirizada>();

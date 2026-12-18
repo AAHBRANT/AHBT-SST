@@ -1,0 +1,19 @@
+/* Painel do Analista de Documentação (18/12/2026). CSS próprio porque pages/ não importa o Fluent direto. */
+.parecer-bloco{display:flex;flex-direction:column;gap:8px}
+@keyframes parecer-sobe{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes parecer-entra{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.parecer-cartao{border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;animation:parecer-sobe 320ms ease-out}
+.parecer-apta{background:#e8f7ee;color:#0f7a37}
+.parecer-nao-apta{background:#fdecec;color:#b91c1c}
+.parecer-neutro{background:#f3f3f8;color:var(--sst-color-neutral-dark)}
+.parecer-titulo{font-size:18px;font-weight:900}
+.parecer-texto{color:var(--sst-color-neutral-dark);font-size:13.5px}
+.parecer-meta{color:var(--sst-color-neutral-medium);font-size:12px}
+.parecer-secao{font-size:13px;font-weight:700;color:var(--sst-color-neutral-medium);margin-top:8px}
+.parecer-pend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--sst-border-soft);animation:parecer-entra 260ms ease-out both}
+.parecer-pend-titulo{font-weight:700;font-size:13.5px}
+.parecer-pend-texto{font-size:13px;color:var(--sst-color-neutral-dark)}
+.parecer-pend-ref{font-size:11.5px;color:var(--sst-color-neutral-medium)}
+.parecer-excecao{border:1px solid var(--sst-border-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.parecer-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media (prefers-reduced-motion: reduce){.parecer-cartao,.parecer-pend{animation:none}}

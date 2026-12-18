@@ -1128,6 +1128,23 @@ public enum StatusEmpresa
     Inativa = 2
 }
 
+// Analista de Documentação (17/12/2026): empreiteira tem PGR/PCMSO próprios e funcionários; prestador PJ
+// (MEI/empresa de uma pessoa) é o próprio trabalhador — dispensa PGR próprio (NR-1 1.8), mas exige ASO.
+public enum TipoEmpresaTerceirizada
+{
+    Empreiteira = 1,
+    PrestadorPj = 2
+}
+
+// Parecer da empresa inteira dado pelo Analista de Documentação. NaoApta = empresa bloqueada (decisão do
+// usuário em 17/12/2026), salvo liberação por exceção registrada.
+public enum ParecerEmpresa
+{
+    NaoAnalisada = 0,
+    Apta = 1,
+    NaoApta = 2
+}
+
 public enum StatusContrato
 {
     Validado = 1,

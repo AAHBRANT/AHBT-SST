@@ -123,6 +123,8 @@ public static class DependencyInjection
         services.AddScoped<AAHBRANT.SST.Application.LeituraIa.ILeitorCabecalhoDocumentoIa, LeituraIa.AzureOpenAiLeitorDocumentoSst>();
         services.AddScoped<AAHBRANT.SST.Application.LeituraIa.ILeitorContratoTerceirizadoIa, LeituraIa.AzureOpenAiLeitorDocumentoSst>();
         services.AddScoped<AAHBRANT.SST.Application.LeituraIa.IClassificadorDocumentoTerceirizadoIa, LeituraIa.ClaudeClassificadorDocumentoTerceirizado>();
+        // Analista de Documentação de Terceirizados (17/12/2026): parecer Apta / Não apta da empresa.
+        services.AddScoped<AAHBRANT.SST.Application.Terceirizados.Analista.IAnalistaDocumentacaoIa, LeituraIa.ClaudeAnalistaDocumentacao>();
         // Certificado de treinamento lido pela IA e endireitado (07/11/2026).
         services.AddScoped<AAHBRANT.SST.Application.Treinamentos.LeituraCertificado.ILeitorCertificadoIa, LeituraIa.ClaudeLeitorCertificado>();
         services.AddScoped<AAHBRANT.SST.Application.Treinamentos.LeituraCertificado.IProcessadorArquivoCertificado, LeituraIa.ProcessadorArquivoCertificado>();
