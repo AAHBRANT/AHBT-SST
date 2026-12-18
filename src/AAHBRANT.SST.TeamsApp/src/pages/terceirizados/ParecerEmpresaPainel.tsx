@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { makeStyles } from '@fluentui/react-components';
-import { Button, Field, Input, CampoData, FeedbackInline, IaLendo, PainelLateral, StatusChip, designTokens, tokensUi } from '@ui';
+import { Button, Field, Input, CampoData, FeedbackInline, IaLendo, PainelLateral, StatusChip } from '@ui';
 import { ArrowClockwise24Regular, LockOpen24Regular, Sparkle24Regular } from '@fluentui/react-icons';
 import { api, type Empresa, type ParecerEmpresa, type PendenciaAnalise } from '../../lib/api';
 import { useSouAdministrador } from '../../lib/UsuarioLogadoContext';
+import './parecerEmpresa.css';
 
 // Painel do Analista de Documentação (mockup aprovado para início em 18/12/2026): parecer da empresa inteira,
 // pendências por pessoa e da empresa, reanálise e liberação por exceção (só administrador).
@@ -15,50 +15,6 @@ const ETAPAS = [
   'Conferindo EPI e ordem de serviço',
   'Montando o parecer',
 ];
-
-const useEstilos = makeStyles({
-  bloco: { display: 'flex', flexDirection: 'column', gap: tokensUi.espaco.sm },
-  parecer: {
-    borderRadius: '14px',
-    padding: '14px 16px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    animationName: { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } },
-    animationDuration: '320ms',
-    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
-  },
-  apta: { backgroundColor: '#e8f7ee', color: '#0f7a37' },
-  naoApta: { backgroundColor: '#fdecec', color: '#b91c1c' },
-  neutro: { backgroundColor: '#f3f3f8', color: designTokens.colorNeutralDark },
-  parecerTitulo: { fontSize: '18px', fontWeight: 900 },
-  parecerTexto: { color: designTokens.colorNeutralDark, fontSize: '13.5px' },
-  meta: { color: designTokens.colorNeutralMedium, fontSize: '12px' },
-  secao: { fontSize: '13px', fontWeight: 700, color: designTokens.colorNeutralMedium, marginTop: tokensUi.espaco.sm },
-  pend: {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr)',
-    gap: '10px',
-    padding: '10px 0',
-    borderTop: `1px solid ${tokensUi.bordaSuave}`,
-    animationName: { from: { opacity: 0, transform: 'translateX(-6px)' }, to: { opacity: 1, transform: 'none' } },
-    animationDuration: '260ms',
-    animationFillMode: 'both',
-    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
-  },
-  pendTitulo: { fontWeight: 700, fontSize: '13.5px' },
-  pendTexto: { fontSize: '13px', color: designTokens.colorNeutralDark },
-  pendRef: { fontSize: '11.5px', color: designTokens.colorNeutralMedium },
-  excecao: {
-    border: `1px solid ${tokensUi.bordaSuave}`,
-    borderRadius: '12px',
-    padding: '12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokensUi.espaco.sm,
-  },
-  acoes: { display: 'flex', gap: tokensUi.espaco.sm, flexWrap: 'wrap', justifyContent: 'flex-end' },
-});
 
 function dataHora(iso: string | null) {
   if (!iso) return '';
@@ -80,7 +36,6 @@ export interface ParecerEmpresaPainelProps {
 }
 
 export function ParecerEmpresaPainel({ empresa, analisarAoAbrir, aoFechar, aoAtualizar }: ParecerEmpresaPainelProps) {
-  const e = useEstilos();
   const souAdmin = useSouAdministrador();
   const [parecer, setParecer] = useState<ParecerEmpresa | null>(null);
   const [analisando, setAnalisando] = useState(false);
@@ -157,15 +112,15 @@ export function ParecerEmpresaPainel({ empresa, analisarAoAbrir, aoFechar, aoAtu
 
   function Pendencia({ p, i }: { p: PendenciaAnalise; i: number }) {
     return (
-      <div className={e.pend} style={{ animationDelay: `${i * 60}ms` }}>
+      <div className="parecer-pend" style={{ animationDelay: `${i * 60}ms` }}>
         <StatusChip tom={p.nivel === 'BLOQUEIA' ? 'alerta' : 'atencao'}>{p.nivel === 'BLOQUEIA' ? 'Bloqueia' : 'Aviso'}</StatusChip>
         <div>
-          <div className={e.pendTitulo}>
+          <div className="parecer-pend-titulo">
             {p.documento}
             {p.pessoa ? ` · ${p.pessoa}` : p.alvo === 'empresa' ? ' · Empresa' : ''}
           </div>
-          <div className={e.pendTexto}>{p.problema}</div>
-          <div className={e.pendRef}>
+          <div className="parecer-pend-texto">{p.problema}</div>
+          <div className="parecer-pend-ref">
             {[p.referencia, p.conferenciaHumana ? 'conferência humana' : null, `origem ${p.origem}`].filter(Boolean).join(' · ')}
           </div>
         </div>
@@ -184,7 +139,7 @@ export function ParecerEmpresaPainel({ empresa, analisarAoAbrir, aoFechar, aoAtu
       subtitulo={empresa ? `${tipoTexto} · CNPJ ${empresa.cnpj}` : undefined}
       rodape={
         empresa && (
-          <div className={e.acoes}>
+          <div className="parecer-acoes">
             {souAdmin && parecer?.parecer === 'NaoApta' && !parecer.liberadaPorExcecao && (
               <Button icon={<LockOpen24Regular />} onClick={() => setExcecaoAberta(true)} disabled={analisando}>
                 Liberar por exceção
@@ -202,7 +157,7 @@ export function ParecerEmpresaPainel({ empresa, analisarAoAbrir, aoFechar, aoAtu
         )
       }
     >
-      <div className={e.bloco}>
+      <div className="parecer-bloco">
         {erro && (
           <FeedbackInline tom="erro" aoFechar={() => setErro(null)}>
             {erro}
@@ -216,16 +171,16 @@ export function ParecerEmpresaPainel({ empresa, analisarAoAbrir, aoFechar, aoAtu
         {!analisando && parecer && (
           <>
             <div
-              className={`${e.parecer} ${parecer.parecer === 'Apta' ? e.apta : parecer.parecer === 'NaoApta' ? e.naoApta : e.neutro}`}
+              className={`parecer-cartao ${parecer.parecer === 'Apta' ? 'parecer-apta' : parecer.parecer === 'NaoApta' ? 'parecer-nao-apta' : 'parecer-neutro'}`}
               aria-live="polite"
             >
-              <span className={e.parecerTitulo}>
+              <span className="parecer-titulo">
                 {parecer.parecer === 'Apta' ? 'Apta' : parecer.parecer === 'NaoApta' ? 'Não apta · bloqueada' : 'Ainda não analisada'}
               </span>
-              {parecer.resumo && <span className={e.parecerTexto}>{parecer.resumo}</span>}
-              {parecer.parecerEm && <span className={e.meta}>Analisada em {dataHora(parecer.parecerEm)}</span>}
+              {parecer.resumo && <span className="parecer-texto">{parecer.resumo}</span>}
+              {parecer.parecerEm && <span className="parecer-meta">Analisada em {dataHora(parecer.parecerEm)}</span>}
               {parecer.parecer === 'NaoAnalisada' && (
-                <span className={e.parecerTexto}>
+                <span className="parecer-texto">
                   Clique em "Analisar com IA" para conferir os documentos da empresa e o ASO de cada pessoa.
                 </span>
               )}
@@ -247,14 +202,14 @@ export function ParecerEmpresaPainel({ empresa, analisarAoAbrir, aoFechar, aoAtu
             )}
 
             {excecaoAberta && (
-              <div className={e.excecao}>
+              <div className="parecer-excecao">
                 <Field label="Motivo da liberação" required>
                   <Input value={motivo} onChange={(_, d) => setMotivo(d.value)} />
                 </Field>
                 <Field label="Liberada até (opcional)">
                   <CampoData value={ate ?? ''} onChange={(_, d) => setAte(d.value || null)} />
                 </Field>
-                <div className={e.acoes}>
+                <div className="parecer-acoes">
                   <Button onClick={() => setExcecaoAberta(false)}>Cancelar</Button>
                   <Button appearance="primary" onClick={() => void liberar()} disabled={salvando || !motivo.trim()}>
                     Liberar
@@ -263,11 +218,11 @@ export function ParecerEmpresaPainel({ empresa, analisarAoAbrir, aoFechar, aoAtu
               </div>
             )}
 
-            {bloqueia.length > 0 && <div className={e.secao}>O que bloqueia ({bloqueia.length})</div>}
+            {bloqueia.length > 0 && <div className="parecer-secao">O que bloqueia ({bloqueia.length})</div>}
             {bloqueia.map((p, i) => (
               <Pendencia key={`b${i}`} p={p} i={i} />
             ))}
-            {avisos.length > 0 && <div className={e.secao}>Avisos ({avisos.length})</div>}
+            {avisos.length > 0 && <div className="parecer-secao">Avisos ({avisos.length})</div>}
             {avisos.map((p, i) => (
               <Pendencia key={`a${i}`} p={p} i={i + bloqueia.length} />
             ))}
