@@ -187,12 +187,13 @@ public class EntregaEpiPdfService : IFichaEpiPdfService
             {
                 table.ColumnsDefinition(columns =>
                 {
-                    columns.ConstantColumn(20);
+                    // 18/12: EPI mais largo (nome cabe em 1-2 linhas) e selos um pouco mais estreitos.
+                    columns.ConstantColumn(18);
                     columns.RelativeColumn(3.4f);
-                    columns.RelativeColumn(1.1f);
-                    columns.RelativeColumn(1.5f);
-                    columns.ConstantColumn(26);
-                    columns.RelativeColumn(1.5f);
+                    columns.RelativeColumn(1f);
+                    columns.RelativeColumn(2f);
+                    columns.ConstantColumn(22);
+                    columns.ConstantColumn(50);
                     columns.RelativeColumn(2.9f);
                     columns.RelativeColumn(2.9f);
                 });
@@ -202,7 +203,7 @@ public class EntregaEpiPdfService : IFichaEpiPdfService
                     header.Cell().Element(CabecalhoCelula).Text("Nº");
                     header.Cell().Element(CabecalhoCelula).Text("EPI");
                     header.Cell().Element(CabecalhoCelula).Text("CA");
-                    header.Cell().Element(CabecalhoCelula).Text("Observação");
+                    header.Cell().Element(CabecalhoCelula).Text("Motivo");
                     header.Cell().Element(CabecalhoCelula).Text("Qtd.");
                     header.Cell().Element(CabecalhoCelula).Text("Data");
                     header.Cell().Element(CabecalhoCelula).Text("Assin. empregado");
@@ -211,15 +212,15 @@ public class EntregaEpiPdfService : IFichaEpiPdfService
 
                 foreach (var linha in modelo.Entregas)
                 {
-                    table.Cell().Element(Celula).Text(linha.Numero.ToString());
+                    table.Cell().Element(CelulaInteira).Text(linha.Numero.ToString());
                     // 05/11: miniatura do EPI (foto do catálogo) antes do nome.
-                    table.Cell().Element(Celula).Element(c => NomeComMiniatura(c, linha.EpiNome, linha.EpiFoto));
-                    table.Cell().Element(Celula).Text(linha.CertificadoAprovacaoNumero ?? "-");
-                    table.Cell().Element(Celula).Text(MotivoLabel(linha.MotivoTipo, linha.MotivoObservacao));
-                    table.Cell().Element(Celula).Text(linha.Quantidade.ToString());
-                    table.Cell().Element(Celula).Text(linha.DataEntrega.ToString("dd/MM/yyyy"));
-                    table.Cell().Element(Celula).Element(c => CelulaAssinatura(c, linha.AssinadoPeloEmpregadoEm, linha.AssinadoPeloEmpregado, linha.MetodoEmpregado, linha.SeloEmpregado));
-                    table.Cell().Element(Celula).Element(c => CelulaAssinatura(c, linha.AssinadoPeloResponsavelEm, linha.AssinadoPeloResponsavel, linha.MetodoResponsavel, linha.SeloResponsavel));
+                    table.Cell().Element(CelulaInteira).Element(c => NomeComMiniatura(c, linha.EpiNome, linha.EpiFoto));
+                    table.Cell().Element(CelulaInteira).Text(linha.CertificadoAprovacaoNumero ?? "-");
+                    table.Cell().Element(CelulaInteira).Element(c => CelulaMotivo(c, linha.MotivoTipo, linha.MotivoObservacao));
+                    table.Cell().Element(CelulaInteira).Text(linha.Quantidade.ToString());
+                    table.Cell().Element(CelulaInteira).Text(linha.DataEntrega.ToString("dd/MM/yyyy"));
+                    table.Cell().Element(CelulaInteira).Element(c => CelulaAssinatura(c, linha.AssinadoPeloEmpregadoEm, linha.AssinadoPeloEmpregado, linha.MetodoEmpregado, linha.SeloEmpregado));
+                    table.Cell().Element(CelulaInteira).Element(c => CelulaAssinatura(c, linha.AssinadoPeloResponsavelEm, linha.AssinadoPeloResponsavel, linha.MetodoResponsavel, linha.SeloResponsavel));
                 }
             });
         });
@@ -278,6 +279,20 @@ public class EntregaEpiPdfService : IFichaEpiPdfService
     private static IContainer Celula(IContainer container) =>
         container.Padding(3).BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten1).DefaultTextStyle(t => t.FontSize(7.5f));
 
+    // 18/12: a linha da entrega não se parte entre duas folhas (selo cortado ao meio).
+    private static IContainer CelulaInteira(IContainer container) => Celula(container.ShowEntire());
+
+    // Motivo em cima e a observação embaixo, menor — antes "Dano (SUBSTITUIÇÃO)" quebrava no meio da palavra.
+    private static void CelulaMotivo(IContainer container, MotivoEntregaEpi? motivo, string? observacao)
+    {
+        container.Column(c =>
+        {
+            c.Item().Text(MotivoLabel(motivo, null));
+            if (!string.IsNullOrWhiteSpace(observacao))
+                c.Item().Text(observacao.Trim()).FontSize(6.5f).FontColor(Colors.Grey.Darken1);
+        });
+    }
+
     // 05/11: selo compacto na linha (AssinaturaPdfPadrao.SeloLinha, comum a todas as listas).
     private static void CelulaAssinatura(IContainer container, DateTime? assinadoEm, bool assinado, MetodoAutenticacaoAssinatura? metodo,
         SeloAssinaturaPdf? selo = null) =>
@@ -300,15 +315,17 @@ public class EntregaEpiPdfService : IFichaEpiPdfService
     // Miniatura do EPI (foto do catálogo) antes do nome; sem foto, quadro vazio para manter o alinhamento.
     private static void NomeComMiniatura(IContainer container, string nome, byte[]? foto)
     {
+        // 18/12: o nome tinha altura fixa de 26 pt; quando quebrava em 3 linhas não cabia e o QuestPDF
+        // empurrava o resto para a folha seguinte — uma entrega por página. Agora a altura é mínima.
         container.AlignTop().Row(r =>
         {
-            var caixa = r.ConstantItem(26).Height(26).Border(0.4f).BorderColor(Colors.Grey.Lighten2);
+            var caixa = r.ConstantItem(26).AlignTop().Height(26).Border(0.4f).BorderColor(Colors.Grey.Lighten2);
             if (foto is { Length: > 0 } && EhImagemValida(foto))
                 caixa.Padding(1).Image(foto).FitArea();
             else
                 caixa.Background(Colors.Grey.Lighten4);
             r.ConstantItem(5);
-            r.RelativeItem().Height(26).AlignMiddle().Text(nome);
+            r.RelativeItem().MinHeight(26).AlignMiddle().Text(nome);
         });
     }
 
