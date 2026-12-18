@@ -3920,7 +3920,7 @@ public static class NovidadesSeeder
                 new NovidadeSeedItem(CategoriaNovidade.Melhoria,
                     "Falta técnico / Falta funcionário",
                     "Na lista de entregas não dava para ver quem ainda precisava assinar.",
-                    "A nova coluna Assinaturas mostra, lado a lado, Falta técnico (assina em um clique) e Falta funcionário (abre a digital ou o rosto). Com as duas feitas, aparece o selo verde Assinado. O filtro Falta assinatura junta as pendências."),
+                    "A nova coluna Assinaturas mostra, lado a lado, Falta técnico (abre o reconhecimento facial do técnico) e Falta funcionário (abre a digital ou o rosto). Com as duas feitas, aparece o selo verde Assinado. O filtro Falta assinatura junta as pendências."),
             }),
     };
 
