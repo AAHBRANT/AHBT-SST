@@ -3937,6 +3937,21 @@ public static class NovidadesSeeder
                     "Não havia como separar empreiteira de prestador PJ.",
                     "Cada empresa agora tem o tipo (Empreiteira ou Prestador PJ) e a lista ganhou o filtro Todas, Empreiteiras, Prestador PJ e Não aptas. No prestador PJ, o próprio dono precisa ter ASO."),
             }),
+        new(
+            Versao: "5.235.0",
+            Titulo: "Ficha de EPI mais enxuta",
+            DataPublicacao: new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Várias entregas por folha",
+                    "Com nome de EPI comprido, a ficha saía com uma entrega por folha (52 páginas para um funcionário).",
+                    "As entregas agora ficam juntas na mesma folha, a assinatura nunca é cortada entre duas páginas e a coluna Motivo mostra o motivo com a observação logo abaixo."),
+                new NovidadeSeedItem(CategoriaNovidade.Correcao,
+                    "Nº da lista de NR-06 preenchido",
+                    "A cláusula 2 da ficha saía com o nº da lista de presença de NR-06 em branco.",
+                    "Quando o certificado não tem número próprio, a ficha usa o número da turma em que o funcionário fez o treinamento."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

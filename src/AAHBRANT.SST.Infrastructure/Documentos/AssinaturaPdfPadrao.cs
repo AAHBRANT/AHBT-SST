@@ -92,6 +92,9 @@ public static class AssinaturaPdfPadrao
     public static void SeloLinha(IContainer container, DateTime? assinadoEm, MetodoAutenticacaoAssinatura? metodo, SeloAssinaturaPdf? selo,
         string textoPendente = "Aguardando assinatura")
     {
+        // Regra (18/12): assinatura NUNCA é cortada entre duas páginas — o selo vai inteiro para a seguinte.
+        container = container.ShowEntire();
+
         if (assinadoEm is not { } em)
         {
             container.Border(0.5f).BorderColor(Colors.Grey.Lighten1).PaddingVertical(6).AlignCenter()

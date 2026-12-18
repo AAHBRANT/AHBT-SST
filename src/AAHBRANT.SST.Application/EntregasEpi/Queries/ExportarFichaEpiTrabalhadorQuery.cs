@@ -57,7 +57,14 @@ public class ExportarFichaEpiTrabalhadorQueryHandler : IRequestHandler<ExportarF
         var certificadoNr6 = await _db.Treinamentos.AsNoTracking()
             .Where(t => t.TrabalhadorId == request.TrabalhadorId && t.CursoTreinamento!.AtendeNr6)
             .OrderByDescending(t => t.DataValidade)
-            .Select(t => new { t.DataRealizacao, t.NumeroCertificado })
+            // 18/12: certificado lançado à mão pode vir sem número — aí vale o nº da turma (lista de presença).
+            .Select(t => new
+            {
+                t.DataRealizacao,
+                NumeroCertificado = !string.IsNullOrWhiteSpace(t.NumeroCertificado)
+                    ? t.NumeroCertificado
+                    : t.SessaoTreinamento != null ? t.SessaoTreinamento.NumeroCertificado : null,
+            })
             .FirstOrDefaultAsync(ct);
 
         // Um DocumentoAssinatura por entrega/devolução (EntidadeTipo="EntregaEpi"/"DevolucaoEpi",
