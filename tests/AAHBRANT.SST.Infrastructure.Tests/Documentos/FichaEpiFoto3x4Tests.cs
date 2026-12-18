@@ -99,6 +99,27 @@ public class FichaEpiFoto3x4Tests
         SalvarSeSolicitado(pdf, "controle-entrega-miniatura");
     }
 
+    // 18/12: nome do EPI que quebra em várias linhas estourava a altura fixa da miniatura e cada
+    // entrega ia parar numa folha (ficha de 52 páginas). 12 entregas devem caber em poucas páginas.
+    [Fact]
+    public void Gerar_VariasEntregasComNomeLongo_NaoGeraUmaFolhaPorEntrega()
+    {
+        var foto = FotoSintetica(300, 300);
+        var entregas = Enumerable.Range(1, 12).Select(n => new LinhaEntregaEpiPdf(
+            n, "LUVA DE PROTEÇÃO - VAQUETA COM REFORÇO", "43311", AAHBRANT.SST.Domain.Enums.MotivoEntregaEpi.Dano, "SUBSTITUIÇÃO",
+            1, new DateTime(2026, 10, n), true, true, new DateTime(2026, 10, n, 8, 40, 0), new DateTime(2026, 10, n, 8, 39, 0),
+            AAHBRANT.SST.Domain.Enums.MetodoAutenticacaoAssinatura.Biometria, AAHBRANT.SST.Domain.Enums.MetodoAutenticacaoAssinatura.SessaoLogada, foto,
+            new SeloAssinaturaPdf("Hamilton Costa Gomes", "Armador · CBO 7153-15", "D122AB22ED"),
+            new SeloAssinaturaPdf("Gabriel Gonçalves de Lima", "MTE-0023483/CE", "C8ECAE09"))).ToList();
+        var modelo = Modelo(FotoSintetica(640, 480)) with { TrabalhadorFuncaoCbo = "7153-15", Entregas = entregas };
+
+        var pdf = new EntregaEpiPdfService().Gerar(modelo);
+        SalvarSeSolicitado(pdf, "varias-entregas-nome-longo");
+
+        using var doc = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        Assert.True(doc.NumberOfPages <= 3, $"Ficha com 12 entregas gerou {doc.NumberOfPages} páginas.");
+    }
+
     private static void SalvarSeSolicitado(byte[] pdf, string nome)
     {
         var pasta = Environment.GetEnvironmentVariable("FICHA_PDF_SAIDA");
