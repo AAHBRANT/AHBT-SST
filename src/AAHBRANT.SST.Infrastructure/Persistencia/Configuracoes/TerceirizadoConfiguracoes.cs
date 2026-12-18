@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Domain.Enums;
 using AAHBRANT.SST.Domain.Entidades;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,6 +16,11 @@ public class EmpresaConfiguracao : IEntityTypeConfiguration<Empresa>
         builder.Property(e => e.ContatoNome).HasMaxLength(200);
         builder.Property(e => e.ContatoTelefone).HasMaxLength(30);
         builder.Property(e => e.ContatoEmail).HasMaxLength(200);
+        builder.Property(e => e.Tipo).HasDefaultValue(TipoEmpresaTerceirizada.Empreiteira);
+        builder.Property(e => e.ParecerResumo).HasMaxLength(2000);
+        builder.Property(e => e.LiberacaoExcecaoMotivo).HasMaxLength(1000);
+        builder.Property(e => e.LiberacaoExcecaoPor).HasMaxLength(200);
+        builder.Ignore(e => e.Bloqueada);
         builder.HasIndex(e => e.Cnpj).IsUnique();
         builder.HasQueryFilter(e => e.Ativo);
         builder.Property(e => e.RowVersion).IsRowVersion();

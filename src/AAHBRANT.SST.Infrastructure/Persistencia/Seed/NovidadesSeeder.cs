@@ -3924,6 +3924,21 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.234.0",
+            Titulo: "Analista de Documentação nos Terceirizados",
+            DataPublicacao: new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Parecer Apta / Não apta da empresa",
+                    "Para saber se uma terceirizada podia trabalhar era preciso abrir a empresa e conferir item por item.",
+                    "Em Terceirizados › Empresas, o botão Analisar chama o Analista de Documentação (IA), que confere os documentos da empresa e o ASO, os treinamentos e o EPI de cada pessoa. O resultado é Apta ou Não apta, com a lista do que bloqueia e do que é só aviso. Empresa Não apta fica bloqueada; o Administrador pode liberar por exceção, com motivo e prazo."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Empreiteira ou Prestador PJ",
+                    "Não havia como separar empreiteira de prestador PJ.",
+                    "Cada empresa agora tem o tipo (Empreiteira ou Prestador PJ) e a lista ganhou o filtro Todas, Empreiteiras, Prestador PJ e Não aptas. No prestador PJ, o próprio dono precisa ter ASO."),
+            }),
+        new(
+            Versao: "5.236.0",
             Titulo: "Certificados sem número: a IA lê e sugere",
             DataPublicacao: new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]

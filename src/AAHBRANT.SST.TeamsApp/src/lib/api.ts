@@ -384,8 +384,47 @@ export interface Empresa {
   contatoTelefone?: string | null;
   contatoEmail?: string | null;
   status: 'Ativa' | 'Inativa';
+  // Analista de Documentação (17/12/2026): tipo da empresa e parecer da empresa inteira.
+  tipo: TipoEmpresaTerceirizada;
+  parecer: ParecerEmpresaSituacao;
+  parecerResumo: string | null;
+  parecerEm: string | null;
+  liberadaPorExcecao: boolean;
+  liberacaoExcecaoAte: string | null;
+  bloqueada: boolean;
 }
-export type NovaEmpresa = Omit<Empresa, 'id' | 'status'>;
+export type TipoEmpresaTerceirizada = 'Empreiteira' | 'PrestadorPj';
+export type ParecerEmpresaSituacao = 'NaoAnalisada' | 'Apta' | 'NaoApta';
+// Enum numérico no backend (sem JsonStringEnumConverter): Empreiteira=1, PrestadorPj=2.
+export const TIPO_EMPRESA_NUMERO: Record<TipoEmpresaTerceirizada, 1 | 2> = { Empreiteira: 1, PrestadorPj: 2 };
+export type NovaEmpresa = Pick<Empresa, 'razaoSocial' | 'nomeFantasia' | 'cnpj' | 'tipoServicoPrestado' | 'contatoNome' | 'contatoTelefone' | 'contatoEmail'> & {
+  tipo?: 1 | 2;
+};
+
+export interface PendenciaAnalise {
+  nivel: 'BLOQUEIA' | 'AVISO';
+  alvo: 'empresa' | 'pessoa';
+  pessoa: string | null;
+  cpf: string | null;
+  documento: string;
+  problema: string;
+  referencia: string | null;
+  origem: string;
+  conferenciaHumana: boolean;
+}
+
+export interface ParecerEmpresa {
+  empresaId: string;
+  parecer: ParecerEmpresaSituacao;
+  resumo: string | null;
+  parecerEm: string | null;
+  bloqueada: boolean;
+  liberadaPorExcecao: boolean;
+  liberacaoExcecaoMotivo: string | null;
+  liberacaoExcecaoPor: string | null;
+  liberacaoExcecaoAte: string | null;
+  pendencias: PendenciaAnalise[];
+}
 
 // Checklist e percentual de adequação da empresa terceirizada (21/10/2026). Situação do item: ok,
 // vence (atende, mas vence em até 30 dias), vencido ou pendente. Faixa: apta (100%), quase (80–99%),
@@ -445,6 +484,7 @@ export interface DocumentoExigidoEmpresa {
 export type DadosDocumentoExigidoEmpresa = Pick<DocumentoExigidoEmpresa, 'nome' | 'descricao' | 'exigeValidade' | 'ativo'>;
 export type AtualizarEmpresa = Pick<Empresa, 'id' | 'razaoSocial' | 'nomeFantasia' | 'cnpj' | 'tipoServicoPrestado' | 'contatoNome' | 'contatoTelefone' | 'contatoEmail'> & {
   status: 1 | 2; // StatusEmpresa: Ativa=1, Inativa=2 (backend não tem JsonStringEnumConverter)
+  tipo?: 1 | 2;
 };
 
 export interface Contrato {
@@ -9349,6 +9389,12 @@ export const api = {
       excluir: (id: string) => request<void>(`/api/empresas/${id}`, { method: 'DELETE' }),
       listarConformidade: () => request<ResumoConformidadeEmpresa[]>('/api/empresas/conformidade'),
       obterConformidade: (id: string) => request<ConformidadeEmpresa>(`/api/empresas/${id}/conformidade`),
+      obterParecer: (id: string) => request<ParecerEmpresa>(`/api/empresas/${id}/parecer`),
+      analisar: (id: string) => request<ParecerEmpresa>(`/api/empresas/${id}/analisar`, { method: 'POST' }),
+      liberarPorExcecao: (id: string, motivo: string, ate: string | null) =>
+        request<ParecerEmpresa>(`/api/empresas/${id}/liberar-excecao`, { method: 'POST', body: JSON.stringify({ motivo, ate }) }),
+      cancelarLiberacaoExcecao: (id: string) =>
+        request<ParecerEmpresa>(`/api/empresas/${id}/liberar-excecao`, { method: 'DELETE' }),
       // Envia (ou substitui) o documento da empresa para um item exigido; validade em yyyy-MM-dd.
       enviarDocumento: (empresaId: string, documentoExigidoId: string, dataValidade: string | null, arquivo: File) => {
         const formData = new FormData();

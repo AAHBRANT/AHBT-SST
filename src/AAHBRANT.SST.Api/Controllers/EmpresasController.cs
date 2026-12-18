@@ -1,6 +1,7 @@
 using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Empresas.Commands;
 using AAHBRANT.SST.Application.Empresas.Queries;
+using AAHBRANT.SST.Application.Terceirizados.Analista;
 using AAHBRANT.SST.Application.Terceirizados.Conformidade;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -68,6 +69,31 @@ public class EmpresasController : ControllerBase
         return conformidade is null ? NotFound() : Ok(conformidade);
     }
 
+    // Analista de Documentação (17/12/2026): parecer Apta / Não apta da empresa inteira.
+    [Authorize(Policy = "terceirizado:ver")]
+    [HttpGet("{id:guid}/parecer")]
+    public async Task<IActionResult> ObterParecer(Guid id, CancellationToken ct)
+    {
+        var parecer = await _mediator.Send(new ObterParecerEmpresaQuery(id), ct);
+        return parecer is null ? NotFound() : Ok(parecer);
+    }
+
+    [Authorize(Policy = "terceirizado:editar")]
+    [HttpPost("{id:guid}/analisar")]
+    public async Task<IActionResult> Analisar(Guid id, CancellationToken ct) =>
+        Ok(await _mediator.Send(new AnalisarEmpresaCommand(id), ct));
+
+    // Liberar empresa Não apta por exceção: só administrador (decisão provisória, a confirmar com o usuário).
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
+    [HttpPost("{id:guid}/liberar-excecao")]
+    public async Task<IActionResult> LiberarPorExcecao(Guid id, [FromBody] LiberarExcecaoRequest body, CancellationToken ct) =>
+        Ok(await _mediator.Send(new LiberarEmpresaPorExcecaoCommand(id, body.Motivo, body.Ate), ct));
+
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
+    [HttpDelete("{id:guid}/liberar-excecao")]
+    public async Task<IActionResult> CancelarLiberacaoExcecao(Guid id, CancellationToken ct) =>
+        Ok(await _mediator.Send(new CancelarLiberacaoExcecaoCommand(id), ct));
+
     [Authorize(Policy = "terceirizado:ver")]
     [HttpGet("documentos-exigidos")]
     public async Task<IActionResult> ListarDocumentosExigidos(CancellationToken ct)
@@ -114,6 +140,8 @@ public class EmpresasController : ControllerBase
         return NoContent();
     }
 }
+
+public record LiberarExcecaoRequest(string Motivo, DateOnly? Ate);
 
 public class EnviarDocumentoEmpresaRequest
 {

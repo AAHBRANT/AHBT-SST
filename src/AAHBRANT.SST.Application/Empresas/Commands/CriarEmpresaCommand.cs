@@ -1,5 +1,6 @@
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Entidades;
+using AAHBRANT.SST.Domain.Enums;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,8 @@ public record CriarEmpresaCommand(
     string? TipoServicoPrestado,
     string? ContatoNome,
     string? ContatoTelefone,
-    string? ContatoEmail) : IRequest<Guid>;
+    string? ContatoEmail,
+    TipoEmpresaTerceirizada Tipo = TipoEmpresaTerceirizada.Empreiteira) : IRequest<Guid>;
 
 public class CriarEmpresaCommandValidator : AbstractValidator<CriarEmpresaCommand>
 {
@@ -44,6 +46,7 @@ public class CriarEmpresaCommandHandler : IRequestHandler<CriarEmpresaCommand, G
             ContatoNome = request.ContatoNome,
             ContatoTelefone = request.ContatoTelefone,
             ContatoEmail = request.ContatoEmail,
+            Tipo = request.Tipo,
         };
         _db.Empresas.Add(empresa);
         await _db.SaveChangesAsync(ct);
