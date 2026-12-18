@@ -8,8 +8,8 @@ namespace AAHBRANT.SST.Application.Assinatura.Queries;
 
 // Situação das duas assinaturas de cada entrega de EPI da lista (14/12, pedido do usuário): a tela mostra
 // "Falta técnico" / "Falta funcionário" lado a lado e o selo "Assinado" quando as duas existem. Mesma regra do
-// AssinaturaEntregaEpiLoteDialog: técnico (entregador) = assinatura por SessaoLogada; funcionário (recebedor) =
-// qualquer outro método (digital, facial...). Uma consulta só para a lista inteira.
+// AssinaturaEntregaEpiLoteDialog: técnico (entregador) = assinatura do responsável (facial/digital com papel ResponsavelSst,
+// ou a sessão logada antiga — ver AssinaturaDoResponsavel); funcionário (recebedor) = qualquer outra. Uma consulta só para a lista inteira.
 public record ListarSituacaoAssinaturaEntregasEpiQuery(List<Guid> Ids) : IRequest<List<SituacaoAssinaturaEntregaEpiDto>>;
 
 public record AssinanteResumoDto(string Nome, DateTime AssinadoEm);
@@ -47,7 +47,7 @@ public class ListarSituacaoAssinaturaEntregasEpiQueryHandler
             .Join(_db.DocumentosAssinatura.IgnoreQueryFilters()
                     .Where(d => d.EntidadeTipo == "EntregaEpi" && ids.Contains(d.EntidadeId)),
                 s => s.DocumentoAssinaturaId, d => d.Id,
-                (s, d) => new { d.EntidadeId, s.TrabalhadorId, s.MetodoAutenticacao, s.AssinadoEm })
+                (s, d) => new { d.EntidadeId, s.TrabalhadorId, s.MetodoAutenticacao, s.Papel, s.AssinadoEm })
             .ToListAsync(ct);
 
         var trabalhadorIds = assinaturas.Select(a => a.TrabalhadorId).Distinct().ToList();
@@ -60,7 +60,7 @@ public class ListarSituacaoAssinaturaEntregasEpiQueryHandler
         {
             var a = assinaturas
                 .Where(x => x.EntidadeId == entregaId
-                    && (x.MetodoAutenticacao == MetodoAutenticacaoAssinatura.SessaoLogada) == tecnico)
+                    && AssinaturaDoResponsavel.Eh(x.MetodoAutenticacao, x.Papel) == tecnico)
                 .OrderBy(x => x.AssinadoEm)
                 .FirstOrDefault();
             return a is null ? null : new AssinanteResumoDto(nomes.GetValueOrDefault(a.TrabalhadorId) ?? "—", a.AssinadoEm);
