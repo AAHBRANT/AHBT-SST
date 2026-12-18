@@ -4641,12 +4641,42 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateOnly?>("LiberacaoExcecaoAte")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("LiberacaoExcecaoEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LiberacaoExcecaoMotivo")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LiberacaoExcecaoPor")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("LiberadaPorExcecao")
+                        .HasColumnType("bit");
+
                     b.Property<string>("NomeFantasia")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("Origem")
                         .HasColumnType("int");
+
+                    b.Property<int>("Parecer")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ParecerEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ParecerPendenciasJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ParecerResumo")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("RazaoSocial")
                         .IsRequired()
@@ -4660,6 +4690,11 @@ namespace AAHBRANT.SST.Infrastructure.Persistencia.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<int>("Tipo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<string>("TipoServicoPrestado")
                         .HasMaxLength(200)

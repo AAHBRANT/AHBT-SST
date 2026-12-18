@@ -16,6 +16,8 @@ public class ObterEmpresaPorIdQueryHandler : IRequestHandler<ObterEmpresaPorIdQu
             .Where(e => e.Id == request.Id)
             .Select(e => new EmpresaDto(
                 e.Id, e.RazaoSocial, e.NomeFantasia, e.Cnpj, e.TipoServicoPrestado,
-                e.ContatoNome, e.ContatoTelefone, e.ContatoEmail, e.Status.ToString()))
+                e.ContatoNome, e.ContatoTelefone, e.ContatoEmail, e.Status.ToString(),
+                e.Tipo.ToString(), e.Parecer.ToString(), e.ParecerResumo, e.ParecerEm,
+                e.LiberadaPorExcecao, e.LiberacaoExcecaoAte))
             .FirstOrDefaultAsync(ct);
 }

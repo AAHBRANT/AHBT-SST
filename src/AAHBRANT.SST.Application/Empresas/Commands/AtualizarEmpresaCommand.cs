@@ -14,7 +14,8 @@ public record AtualizarEmpresaCommand(
     string? ContatoNome,
     string? ContatoTelefone,
     string? ContatoEmail,
-    StatusEmpresa Status) : IRequest;
+    StatusEmpresa Status,
+    TipoEmpresaTerceirizada? Tipo = null) : IRequest;
 
 public class AtualizarEmpresaCommandValidator : AbstractValidator<AtualizarEmpresaCommand>
 {
@@ -42,6 +43,7 @@ public class AtualizarEmpresaCommandHandler : IRequestHandler<AtualizarEmpresaCo
         empresa.ContatoTelefone = request.ContatoTelefone;
         empresa.ContatoEmail = request.ContatoEmail;
         empresa.Status = request.Status;
+        if (request.Tipo is { } tipo) empresa.Tipo = tipo;
 
         await _db.SaveChangesAsync(ct);
     }
