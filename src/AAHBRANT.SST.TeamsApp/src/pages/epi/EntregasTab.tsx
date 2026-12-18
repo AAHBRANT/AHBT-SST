@@ -33,6 +33,7 @@ import { salvarBlob, useVisualizadorPdf } from '../../components/useVisualizador
 import { AssinaturaEntregaEpiLoteDialog, type ItemLoteAssinaturaEpi } from '../../components/assinatura/AssinaturaEntregaEpiLoteDialog';
 import { TermoCompromissoEpiDialog } from '../../components/assinatura/TermoCompromissoEpiDialog';
 import { AssinaturaDevolucaoEpiDialog } from '../../components/assinatura/AssinaturaDevolucaoEpiDialog';
+import { AssinaturaFacialResponsavel } from '../../components/assinatura/AssinaturaFacialResponsavel';
 import { FotoCatalogoEpi } from './FotoCatalogoEpi';
 import { SeletorItensEpi, type ItemCarrinhoEpi } from './SeletorItensEpi';
 import { useRegistrosTravados } from '../../hooks/useRegistrosTravados';
@@ -165,11 +166,13 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
   const [entregas, setEntregas] = useState<EntregaEpi[]>([]);
   // Entregas já assinadas não podem ser excluídas (o servidor recusa): o botão some delas.
   const travadas = useRegistrosTravados('EntregaEpi', entregas.map((e) => e.id));
-  // Quem já assinou cada entrega (14/12, pedido do usuário): técnico (entregador, sessão logada) e
+  // Quem já assinou cada entrega (14/12, pedido do usuário): técnico (entregador: facial/digital com papel ResponsavelSst
+  // ou a sessão logada antiga) e
   // funcionário (recebedor, digital/facial). A coluna "Assinaturas" mostra o que falta lado a lado.
   const [situacaoAssinaturas, setSituacaoAssinaturas] = useState<Map<string, SituacaoAssinaturaEntregaEpi>>(new Map());
   const [recargaAssinaturas, setRecargaAssinaturas] = useState(0);
-  const [assinandoTecnicoId, setAssinandoTecnicoId] = useState<string | null>(null);
+  // Entrega cuja assinatura do técnico está aberta (facial do responsável, desde o fim do login em 10/12).
+  const [entregaTecnicoFacial, setEntregaTecnicoFacial] = useState<EntregaEpi | null>(null);
   const chaveIdsEntregas = useMemo(() => entregas.map((e) => e.id).sort().join(','), [entregas]);
   useEffect(() => {
     let cancelado = false;
@@ -401,22 +404,14 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
     return !!s && (!s.tecnico || !s.funcionario);
   }
 
-  // Técnico (entregador) assina com a própria sessão, num clique, sem sair da lista — mesmo caminho do
-  // AssinaturaEntregaEpiLoteDialog (criar é idempotente: devolve o documento que já existir).
-  async function assinarComoTecnico(e: EntregaEpi) {
-    try {
-      setAssinandoTecnicoId(e.id);
-      setErro(null);
-      await api.assinatura.criar('EntregaEpi', e.id);
-      const doc = await api.assinatura.obter('EntregaEpi', e.id);
-      if (!doc) throw new Error('Documento de assinatura não encontrado.');
-      await api.assinatura.assinarComSessao(doc.id);
-      setRecargaAssinaturas((n) => n + 1);
-    } catch (err) {
-      setErro(err instanceof Error ? err.message : 'Falha ao assinar como técnico.');
-    } finally {
-      setAssinandoTecnicoId(null);
-    }
+  // Técnico (entregador) assina por reconhecimento facial com o papel ResponsavelSst (o login foi desativado em
+  // 10/12/2026). O documento é criado na hora da foto, se ainda não existir (criar é idempotente).
+  async function prepararDocumentoTecnico(): Promise<string | null> {
+    if (!entregaTecnicoFacial) return null;
+    await api.assinatura.criar('EntregaEpi', entregaTecnicoFacial.id);
+    const doc = await api.assinatura.obter('EntregaEpi', entregaTecnicoFacial.id);
+    if (!doc) throw new Error('Documento de assinatura não encontrado.');
+    return doc.id;
   }
 
   const [filtroSituacao, setFiltroSituacao] = useState<FiltroSituacao>('todas');
@@ -872,11 +867,10 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
                 shape="circular"
                 icon={<Signature16Regular />}
                 style={estiloFalta}
-                disabled={assinandoTecnicoId === e.id}
-                onClick={() => assinarComoTecnico(e)}
-                title="Falta a assinatura do técnico (entregador): assina com o seu usuário, em um clique"
+                onClick={() => setEntregaTecnicoFacial(e)}
+                title="Falta a assinatura do técnico (entregador): abre o reconhecimento facial"
               >
-                {assinandoTecnicoId === e.id ? 'Assinando...' : 'Falta técnico'}
+                Falta técnico
               </Button>
             )}
             {s.funcionario ? (
@@ -1258,6 +1252,33 @@ export function EntregasTab({ aoNavegarParaMatriz }: EntregasTabProps) {
           numeroListaPresencaNr6={loteParaAssinar.numeroListaPresencaNr6}
           dataTreinamentoNr6={loteParaAssinar.dataTreinamentoNr6}
         />
+      )}
+
+      {entregaTecnicoFacial && (
+        <Dialog open onOpenChange={(_, d) => { if (!d.open) setEntregaTecnicoFacial(null); }}>
+          <DialogSurface style={{ maxWidth: 460 }}>
+            <DialogBody>
+              <DialogTitle>Assinatura do técnico</DialogTitle>
+              <DialogContent>
+                <div style={{ marginBottom: 12, color: '#424242' }}>
+                  {nomeEpi(entregaTecnicoFacial.catalogoEpiId)} · {nomeTrabalhador(entregaTecnicoFacial.trabalhadorId)} ·{' '}
+                  {formatarDataBr(entregaTecnicoFacial.dataEntrega)}
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  Técnico ou engenheiro de segurança: assine por reconhecimento facial.
+                </div>
+                <AssinaturaFacialResponsavel
+                  documentoIds={[]}
+                  prepararDocumentoId={prepararDocumentoTecnico}
+                  aoAssinar={() => { setEntregaTecnicoFacial(null); setRecargaAssinaturas((n) => n + 1); }}
+                />
+              </DialogContent>
+              <DialogActions>
+                <Button appearance="secondary" onClick={() => setEntregaTecnicoFacial(null)}>Fechar</Button>
+              </DialogActions>
+            </DialogBody>
+          </DialogSurface>
+        </Dialog>
       )}
 
       {termoDoTrabalhadorId && (
