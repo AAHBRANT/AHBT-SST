@@ -117,6 +117,8 @@ public static class DependencyInjection
         // registrado só na Api.
         services.AddSingleton<LeituraIa.FilaLeituraIa>();
         services.AddSingleton<AAHBRANT.SST.Application.LeituraIa.IFilaLeituraIa>(sp => sp.GetRequiredService<LeituraIa.FilaLeituraIa>());
+        services.AddSingleton<LeituraIa.FilaReleituraCertificado>();
+        services.AddSingleton<AAHBRANT.SST.Application.Treinamentos.NumeroCertificadoIa.IFilaReleituraCertificado>(sp => sp.GetRequiredService<LeituraIa.FilaReleituraCertificado>());
         services.AddScoped<AAHBRANT.SST.Application.LeituraIa.IExtratorTextoPdf, LeituraIa.PdfPigExtratorTexto>();
         services.AddScoped<AAHBRANT.SST.Application.LeituraIa.IOcrPaginasPdf, LeituraIa.AzureOpenAiOcrPaginasPdf>();
         services.AddScoped<AAHBRANT.SST.Application.LeituraIa.ILeitorDocumentoSstIa, LeituraIa.AzureOpenAiLeitorDocumentoSst>();

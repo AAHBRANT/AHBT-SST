@@ -82,6 +82,24 @@ public class ArquivoCertificadoTreinamentoConfiguracao : IEntityTypeConfiguratio
     }
 }
 
+// Releitura com IA do nº do certificado (18/12/2026): uma leitura por treinamento, apagada junto com ele.
+public class LeituraNumeroCertificadoConfiguracao : IEntityTypeConfiguration<LeituraNumeroCertificado>
+{
+    public void Configure(EntityTypeBuilder<LeituraNumeroCertificado> builder)
+    {
+        builder.Property(l => l.NumeroLido).HasMaxLength(100);
+        builder.Property(l => l.NumeroConfirmado).HasMaxLength(100);
+        builder.Property(l => l.NomeLido).HasMaxLength(200);
+        builder.Property(l => l.CursoLido).HasMaxLength(200);
+        builder.Property(l => l.Mensagem).HasMaxLength(500);
+        builder.HasOne(l => l.Treinamento).WithMany()
+            .HasForeignKey(l => l.TreinamentoId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(l => l.TreinamentoId).IsUnique();
+        builder.HasQueryFilter(l => l.Ativo);
+    }
+}
+
 public class ArquivoAsoConfiguracao : IEntityTypeConfiguration<ArquivoAso>
 {
     public void Configure(EntityTypeBuilder<ArquivoAso> builder)

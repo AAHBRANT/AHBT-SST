@@ -3922,6 +3922,21 @@ public static class NovidadesSeeder
                     "Na lista de entregas não dava para ver quem ainda precisava assinar.",
                     "A nova coluna Assinaturas mostra, lado a lado, Falta técnico (assina em um clique) e Falta funcionário (abre a digital ou o rosto). Com as duas feitas, aparece o selo verde Assinado. O filtro Falta assinatura junta as pendências."),
             }),
+        new(
+            Versao: "5.234.0",
+            Titulo: "Certificados sem número: a IA lê e sugere",
+            DataPublicacao: new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Certificados sem número",
+                    "Certificado lançado à mão ficava sem número, e a Ficha de EPI saía com o nº da lista de NR-06 em branco.",
+                    "Em Treinamentos, um aviso mostra quantos certificados estão sem número. A IA lê o arquivo anexado, sugere o número e confere nome, curso e data com o cadastro. Você confirma um a um ou, nos confiáveis, todos de uma vez. Nada é gravado sem confirmação e fica registrado quem confirmou."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Leitura automática ao anexar",
+                    "Era preciso lembrar de digitar o número de cada certificado anexado.",
+                    "Ao anexar um certificado sem número, a IA já lê sozinha e deixa a sugestão pronta para conferir. Dá para desligar na própria tela."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

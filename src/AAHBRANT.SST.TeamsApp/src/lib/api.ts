@@ -830,6 +830,55 @@ export interface Treinamento {
   temArquivo?: boolean;
 }
 
+// Releitura do nº do certificado com IA (18/12/2026).
+export type SituacaoLeituraNumero = 'lido' | 'sem-numero' | 'falhou' | 'confirmado' | 'deixado-sem-numero';
+
+export interface LeituraNumeroCertificado {
+  situacao: SituacaoLeituraNumero;
+  confiavel: boolean;
+  numeroLido?: string | null;
+  nomeLido?: string | null;
+  cursoLido?: string | null;
+  dataLida?: string | null;
+  nomeConfere?: boolean | null;
+  cursoConfere?: boolean | null;
+  dataConfere?: boolean | null;
+  mensagem?: string | null;
+  lidoEmUtc: string;
+  numeroConfirmado?: string | null;
+  confirmadoPorNome?: string | null;
+  confirmadoEmUtc?: string | null;
+}
+
+export interface CertificadoSemNumero {
+  treinamentoId: string;
+  trabalhadorId: string;
+  trabalhadorNome: string;
+  obraId: string;
+  obraNome: string;
+  cursoTreinamentoId: string;
+  cursoNome: string;
+  atendeNr6: boolean;
+  dataRealizacao: string;
+  origem: 'turma' | 'externo' | 'lancado-a-mao';
+  temArquivo: boolean;
+  arquivoContentType?: string | null;
+  arquivoAnexadoPorNome?: string | null;
+  arquivoAnexadoEmUtc?: string | null;
+  leitura?: LeituraNumeroCertificado | null;
+}
+
+export interface CertificadosSemNumero {
+  releituraAutomatica: boolean;
+  pendentes: CertificadoSemNumero[];
+  concluidos: CertificadoSemNumero[];
+}
+
+export interface ResumoCertificadosSemNumero {
+  semNumero: number;
+  paraLerComIa: number;
+}
+
 // Certificado lido pela IA (07/11/2026): dados para o técnico conferir e quanto girar o arquivo.
 export interface CertificadoLido {
   rotacao: 0 | 90 | 180 | 270;
@@ -7011,6 +7060,26 @@ export const api = {
     // Endireita um certificado já anexado. Devolve os graus girados (0 = já estava em pé).
     corrigirArquivoCertificado: (id: string) =>
       request<{ rotacao: number }>(`/api/treinamentos/${id}/certificado/arquivo/corrigir`, { method: 'POST' }),
+    // Certificados sem número (18/12/2026): a IA relê o arquivo e sugere; o número só grava ao confirmar.
+    // Leitura sem o cache offline: depois de confirmar, a lista precisa vir atualizada na hora.
+    certificadosSemNumero: (obraId?: string) =>
+      requestOnline<CertificadosSemNumero>(`/api/treinamentos/certificados-sem-numero${obraId ? `?obraId=${obraId}` : ''}`),
+    resumoCertificadosSemNumero: () =>
+      requestOnline<ResumoCertificadosSemNumero>('/api/treinamentos/certificados-sem-numero/resumo'),
+    lerNumeroCertificado: (id: string) =>
+      requestOnline<LeituraNumeroCertificado | undefined>(`/api/treinamentos/${id}/certificado/numero/ler`, { method: 'POST' }),
+    confirmarNumerosCertificado: (itens: { treinamentoId: string; numero: string }[]) =>
+      requestOnline<{ gravados: number }>('/api/treinamentos/certificados-sem-numero/confirmar', {
+        method: 'POST',
+        body: JSON.stringify({ itens }),
+      }),
+    deixarCertificadoSemNumero: (id: string) =>
+      requestOnline<void>(`/api/treinamentos/${id}/certificado/numero/deixar-sem`, { method: 'POST' }),
+    definirReleituraAutomatica: (ligada: boolean) =>
+      requestOnline<void>('/api/treinamentos/certificados-sem-numero/releitura-automatica', {
+        method: 'PUT',
+        body: JSON.stringify({ ligada }),
+      }),
   },
   termosCompromissoEpi: {
     obter: (trabalhadorId: string) => request<TermoCompromissoEpi>(`/api/termoscompromissoepi/${trabalhadorId}`),
