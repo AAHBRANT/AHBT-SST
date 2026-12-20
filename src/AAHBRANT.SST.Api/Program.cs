@@ -17,6 +17,8 @@ ConfiguracaoAutenticacao.Validar(builder.Configuration, builder.Environment.IsDe
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<AAHBRANT.SST.Infrastructure.LeituraIa.LeituraIaBackgroundService>();
+// Releitura com IA do nº do certificado anexado sem número (18/12/2026).
+builder.Services.AddHostedService<AAHBRANT.SST.Infrastructure.LeituraIa.ReleituraCertificadoBackgroundService>();
 builder.Services.AddHostedService<AAHBRANT.SST.Infrastructure.LeituraIa.ParecerImpactoPcmsoBackgroundService>();
 // Conferência noturna dos grupos do reconhecimento facial (modelo, grupo ausente e vínculos quebrados).
 builder.Services.AddHostedService<AAHBRANT.SST.Infrastructure.Assinatura.MigracaoModeloFacialBackgroundService>();

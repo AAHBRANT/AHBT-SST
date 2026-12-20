@@ -50,6 +50,8 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<CursoTreinamento> CursosTreinamento => Set<CursoTreinamento>();
     public DbSet<Treinamento> Treinamentos => Set<Treinamento>();
     public DbSet<ArquivoCertificadoTreinamento> ArquivosCertificadoTreinamento => Set<ArquivoCertificadoTreinamento>();
+    public DbSet<LeituraNumeroCertificado> LeiturasNumeroCertificado => Set<LeituraNumeroCertificado>();
+    public DbSet<ConfiguracaoReleituraCertificado> ConfiguracoesReleituraCertificado => Set<ConfiguracaoReleituraCertificado>();
     public DbSet<ArquivoAso> ArquivosAso => Set<ArquivoAso>();
     public DbSet<TermoCompromissoEpiManual> TermosCompromissoEpiManual => Set<TermoCompromissoEpiManual>();
     public DbSet<MatrizTreinamentoFuncao> MatrizTreinamentoFuncoes => Set<MatrizTreinamentoFuncao>();

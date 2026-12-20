@@ -3953,6 +3953,21 @@ public static class NovidadesSeeder
                     "Quando o certificado não tem número próprio, a ficha usa o número da turma em que o funcionário fez o treinamento."),
             }),
         new(
+            Versao: "5.236.0",
+            Titulo: "Certificados sem número: a IA lê e sugere",
+            DataPublicacao: new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Certificados sem número",
+                    "Certificado lançado à mão ficava sem número, e a Ficha de EPI saía com o nº da lista de NR-06 em branco.",
+                    "Em Treinamentos, um aviso mostra quantos certificados estão sem número. A IA lê o arquivo anexado, sugere o número e confere nome, curso e data com o cadastro. Você confirma um a um ou, nos confiáveis, todos de uma vez. Nada é gravado sem confirmação e fica registrado quem confirmou."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Leitura automática ao anexar",
+                    "Era preciso lembrar de digitar o número de cada certificado anexado.",
+                    "Ao anexar um certificado sem número, a IA já lê sozinha e deixa a sugestão pronta para conferir. Dá para desligar na própria tela."),
+            }),
+        new(
             Versao: "5.237.0",
             Titulo: "Obra paralisada fica fora dos indicadores",
             DataPublicacao: new DateTime(2026, 12, 20, 0, 0, 0, DateTimeKind.Utc),
