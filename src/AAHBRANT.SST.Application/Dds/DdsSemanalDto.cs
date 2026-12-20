@@ -46,6 +46,9 @@ public class DdsSemanalDiaDto
     public int TotalParticipantes { get; set; }
     public bool SemExpediente { get; set; }
     public string? MotivoSemExpediente { get; set; }
+    // Obra paralisada neste dia e sem registro (20/12/2026): o dia não cobra DDS.
+    public bool ObraParalisada { get; set; }
+    public string? MotivoParalisacao { get; set; }
 }
 
 // Quem assinou um dos dois campos do documento semanal e quando (AssinadoEm em UTC).

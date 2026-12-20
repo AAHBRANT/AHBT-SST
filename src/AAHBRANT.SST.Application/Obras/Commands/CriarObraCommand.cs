@@ -35,6 +35,7 @@ public class CriarObraCommandValidator : AbstractValidator<CriarObraCommand>
     public CriarObraCommandValidator()
     {
         RuleFor(x => x.Codigo).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.Status).NotEqual(StatusObra.Paralisada).WithMessage("Cadastre a obra e depois use Paralisar obra.");
         RuleFor(x => x.Nome).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Uf).MaximumLength(2);
         RuleFor(x => x.Cep).MaximumLength(10);

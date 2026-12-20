@@ -34,7 +34,10 @@ public class ExportarDdsSemanalPdfQueryHandler : IRequestHandler<ExportarDdsSema
             .FirstOrDefaultAsync(ct);
 
         var dias = detalhe.Dias
-            .Select(d => new DdsSemanalPdfDiaModelo(d.DiaSemana, d.Data, d.AtividadesNomes, d.TemaLivreNome, d.SemExpediente, d.MotivoSemExpediente))
+            .Select(d => d.ObraParalisada
+                // Obra paralisada no dia (20/12/2026): reusa a linha de dia sem atividade com o texto próprio.
+                ? new DdsSemanalPdfDiaModelo(d.DiaSemana, d.Data, d.AtividadesNomes, d.TemaLivreNome, true, null, $"Obra paralisada — {d.MotivoParalisacao}")
+                : new DdsSemanalPdfDiaModelo(d.DiaSemana, d.Data, d.AtividadesNomes, d.TemaLivreNome, d.SemExpediente, d.MotivoSemExpediente))
             .ToList();
 
         // Presença: união de todos os trabalhadores que participaram de QUALQUER dia da semana,

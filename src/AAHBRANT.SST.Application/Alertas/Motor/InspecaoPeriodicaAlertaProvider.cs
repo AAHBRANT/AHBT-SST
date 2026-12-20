@@ -44,11 +44,25 @@ public class InspecaoPeriodicaAlertaProvider : IAlertaOrigemProvider
         var ultimaPorItem = ultimas.Where(u => u.ItemInspecionavelId != null)
             .GroupBy(u => u.ItemInspecionavelId!.Value).ToDictionary(g => g.Key, g => g.Max(x => x.Data));
 
+        // Obra paralisada (20/12/2026): o prazo é estendido pelos dias parados desde a última inspeção.
+        var obraIds = veiculos.Select(v => (Guid?)v.ObraId).Concat(itens.Select(i => (Guid?)i.ObraId))
+            .Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList();
+        var periodos = await Obras.Paralisacao.CalendarioObraAtiva.PeriodosAsync(_db, obraIds, ct);
+        (DateTime Vencimento, bool Estendido) Empurrar(Guid? obraId, DateTime desde, DateTime vencimento)
+        {
+            if (obraId is not { } id || !periodos.TryGetValue(id, out var p)) return (vencimento, false);
+            var novo = p.EmpurrarVencimento(desde, vencimento);
+            return (novo, novo.Date != vencimento.Date);
+        }
+        const string SufixoEstendido = " (prazo estendido pelos dias de paralisação)";
+
         var resultado = new List<AlertaOrigemItem>();
         foreach (var v in veiculos)
         {
             var vencimento = Inspecoes.PeriodicidadeInspecao.ProximaEm(
                 v.PeriodicidadeInspecaoDias, ultimaPorVeiculo.GetValueOrDefault(v.Id, default) is var u && u != default ? u : null, v.CreatedAtUtc)!.Value;
+            var desdev = ultimaPorVeiculo.TryGetValue(v.Id, out var ultv) ? ultv : v.CreatedAtUtc;
+            (vencimento, var estendidov) = Empurrar(v.ObraId, desdev, vencimento);
             resultado.Add(new AlertaOrigemItem
             {
                 EntidadeOrigemTipo = nameof(Veiculo),
@@ -56,7 +70,7 @@ public class InspecaoPeriodicaAlertaProvider : IAlertaOrigemProvider
                 DataVencimento = vencimento,
                 TipoAlertaVencendo = TipoAlerta.InspecaoPendente,
                 Titulo = $"Inspeção do veículo {v.PlacaPrefixo}",
-                Descricao = $"Inspeção a cada {v.PeriodicidadeInspecaoDias} dia(s); vence em {vencimento:dd/MM/yyyy}.",
+                Descricao = $"Inspeção a cada {v.PeriodicidadeInspecaoDias} dia(s); vence em {vencimento:dd/MM/yyyy}{(estendidov ? SufixoEstendido : "")}.",
                 ObraId = v.ObraId,
                 DestinatarioUsuarioId = v.ResponsavelInspecaoUsuarioId,
             });
@@ -65,6 +79,8 @@ public class InspecaoPeriodicaAlertaProvider : IAlertaOrigemProvider
         {
             var vencimento = Inspecoes.PeriodicidadeInspecao.ProximaEm(
                 i.PeriodicidadeInspecaoDias, ultimaPorItem.GetValueOrDefault(i.Id, default) is var u && u != default ? u : null, i.CreatedAtUtc)!.Value;
+            var desdei = ultimaPorItem.TryGetValue(i.Id, out var ulti) ? ulti : i.CreatedAtUtc;
+            (vencimento, var estendidoi) = Empurrar(i.ObraId, desdei, vencimento);
             resultado.Add(new AlertaOrigemItem
             {
                 EntidadeOrigemTipo = nameof(ItemInspecionavel),
@@ -72,7 +88,7 @@ public class InspecaoPeriodicaAlertaProvider : IAlertaOrigemProvider
                 DataVencimento = vencimento,
                 TipoAlertaVencendo = TipoAlerta.InspecaoPendente,
                 Titulo = $"Inspeção de {i.Tema}: {i.Identificacao}",
-                Descricao = $"Inspeção a cada {i.PeriodicidadeInspecaoDias} dia(s); vence em {vencimento:dd/MM/yyyy}.",
+                Descricao = $"Inspeção a cada {i.PeriodicidadeInspecaoDias} dia(s); vence em {vencimento:dd/MM/yyyy}{(estendidoi ? SufixoEstendido : "")}.",
                 ObraId = i.ObraId,
                 DestinatarioUsuarioId = i.ResponsavelInspecaoUsuarioId,
             });

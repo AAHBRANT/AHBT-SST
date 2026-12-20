@@ -43,11 +43,17 @@ public class EncerrarDdsSemanalCommandHandler : IRequestHandler<EncerrarDdsSeman
             throw new InvalidOperationException("Esta semana já foi encerrada.");
 
         var dias = semanal.RegistrosDiarios.Where(d => d.Ativo).ToList();
-        if (dias.Count < 5)
-            throw new InvalidOperationException($"Faltam {5 - dias.Count} dia(s) da semana sem registro de DDS.");
+        // Dia útil com a obra paralisada e sem registro conta como coberto (20/12/2026).
+        var paralisados = await Obras.Paralisacao.CalendarioObraAtiva.MotivosPorDiaAsync(
+            _db, semanal.ObraId, semanal.DataInicioSemana, semanal.DataInicioSemana.AddDays(4), ct);
+        var diasComRegistro = dias.Select(d => d.Data.Date).ToHashSet();
+        var paralisadosSemRegistro = paralisados.Keys.Count(d => !diasComRegistro.Contains(d));
+        var cobertos = dias.Count + paralisadosSemRegistro;
+        if (cobertos < 5)
+            throw new InvalidOperationException($"Faltam {5 - cobertos} dia(s) da semana sem registro de DDS.");
         if (dias.Any(d => d.Status != StatusDds.Concluido))
             throw new InvalidOperationException(
-                "Todos os 5 dias precisam estar encerrados (checklist, 3 fotos de evidência e presenças) antes de encerrar a semana.");
+                "Todos os dias registrados precisam estar encerrados (checklist, 3 fotos de evidência e presenças) antes de encerrar a semana.");
 
         if (semanal.Tipo.IncluiTerceirizados())
         {
