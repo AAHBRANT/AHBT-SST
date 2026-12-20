@@ -424,6 +424,8 @@ export function DashboardPage() {
     nomesAguardandoDds.length === 0
       ? obraFiltradaParalisada
         ? 'obra paralisada — fora da contagem'
+        : obrasOperando.length === 0
+        ? 'nenhuma obra operando hoje'
         : obraSelecionadaId
         ? 'DDS do dia registrado'
         : 'todas as obras com DDS hoje'
