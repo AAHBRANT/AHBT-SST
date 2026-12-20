@@ -110,7 +110,7 @@ public class LerCertificadoTreinamentoQueryHandler : IRequestHandler<LerCertific
 
     internal static string Normalizar(string? s) => FuncaoSstClassifier.Normalizar(s ?? string.Empty);
 
-    private static int? NumeroNr(string? s)
+    internal static int? NumeroNr(string? s)
     {
         var m = s is null ? null : System.Text.RegularExpressions.Regex.Match(s, @"NR\s*-?\s*0*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         return m is { Success: true } ? int.Parse(m.Groups[1].Value) : null;

@@ -45,12 +45,15 @@ public class AnexarArquivoCertificadoTreinamentoCommandHandler : IRequestHandler
 {
     private readonly IAppDbContext _db;
     private readonly AAHBRANT.SST.Application.Treinamentos.LeituraCertificado.IProcessadorArquivoCertificado? _processador;
+    private readonly AAHBRANT.SST.Application.Treinamentos.NumeroCertificadoIa.IFilaReleituraCertificado? _releitura;
 
     public AnexarArquivoCertificadoTreinamentoCommandHandler(IAppDbContext db,
-        AAHBRANT.SST.Application.Treinamentos.LeituraCertificado.IProcessadorArquivoCertificado? processador = null)
+        AAHBRANT.SST.Application.Treinamentos.LeituraCertificado.IProcessadorArquivoCertificado? processador = null,
+        AAHBRANT.SST.Application.Treinamentos.NumeroCertificadoIa.IFilaReleituraCertificado? releitura = null)
     {
         _db = db;
         _processador = processador;
+        _releitura = releitura;
     }
 
     public async Task<Guid> Handle(AnexarArquivoCertificadoTreinamentoCommand original, CancellationToken ct)
@@ -64,7 +67,7 @@ public class AnexarArquivoCertificadoTreinamentoCommandHandler : IRequestHandler
         }
         var treinamento = await _db.Treinamentos.NoEscopoDoTrabalhador(_db, t => t.TrabalhadorId)
             .Where(t => t.Id == request.TreinamentoId)
-            .Select(t => new { t.OrigemCertificado, t.SessaoTreinamentoId })
+            .Select(t => new { t.OrigemCertificado, t.SessaoTreinamentoId, t.NumeroCertificado })
             .FirstOrDefaultAsync(ct)
             ?? throw new KeyNotFoundException($"Treinamento {request.TreinamentoId} não encontrado.");
         // Certificado de terceiro não pode ficar marcado como AAHBRANT (09/11/2026): o sistema geraria o modelo da empresa
@@ -85,6 +88,7 @@ public class AnexarArquivoCertificadoTreinamentoCommandHandler : IRequestHandler
             arquivoExistente.Conteudo = request.Conteudo;
             arquivoExistente.TamanhoBytes = request.Conteudo.LongLength;
             await _db.SaveChangesAsync(ct);
+            await PedirReleituraAsync(request.TreinamentoId, treinamento.NumeroCertificado, ct);
             return arquivoExistente.Id;
         }
 
@@ -98,6 +102,16 @@ public class AnexarArquivoCertificadoTreinamentoCommandHandler : IRequestHandler
         };
         _db.ArquivosCertificadoTreinamento.Add(arquivo);
         await _db.SaveChangesAsync(ct);
+        await PedirReleituraAsync(request.TreinamentoId, treinamento.NumeroCertificado, ct);
         return arquivo.Id;
+    }
+
+    // Releitura automática (18/12/2026): certificado sem número anexado → a IA lê em segundo plano e sugere o
+    // número na tela "Certificados sem número". Desligável lá mesmo; sem linha de configuração vale ligada.
+    private async Task PedirReleituraAsync(Guid treinamentoId, string? numeroAtual, CancellationToken ct)
+    {
+        if (_releitura is null || !string.IsNullOrWhiteSpace(numeroAtual)) return;
+        var ligada = await _db.ConfiguracoesReleituraCertificado.Select(c => (bool?)c.ReleituraAutomatica).FirstOrDefaultAsync(ct) ?? true;
+        if (ligada) await _releitura.EnfileirarAsync(treinamentoId, ct);
     }
 }

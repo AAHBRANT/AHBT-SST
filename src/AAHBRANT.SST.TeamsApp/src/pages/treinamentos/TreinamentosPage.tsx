@@ -1,6 +1,9 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Abas, PageHeader, useAbaNaUrl } from '@ui';
+import { api, type ResumoCertificadosSemNumero } from '../../lib/api';
+import { AvisoCertificadosSemNumero } from './AvisoCertificadosSemNumero';
+import { CertificadosSemNumeroTab } from './CertificadosSemNumeroTab';
 import { CursosTreinamentoTab } from '../pessoas/CursosTreinamentoTab';
 import { MatrizTreinamentoTab } from '../pessoas/MatrizTreinamentoTab';
 import { TurmasTab } from './TurmasTab';
@@ -11,10 +14,10 @@ import { RegrasCursoObrigatorioTab } from './RegrasCursoObrigatorioTab';
 import { useSouAdministrador } from '../../lib/UsuarioLogadoContext';
 
 // 'certificados' saiu em 07/11/2026: certificado é dado de cada funcionário e fica no perfil (aba Treinamentos).
-type AbaTreinamentos = 'turmas' | 'integracao' | 'obrigatorios' | 'configuracoes';
+type AbaTreinamentos = 'turmas' | 'integracao' | 'obrigatorios' | 'sem-numero' | 'configuracoes';
 type AbaConfiguracao = 'cursos' | 'regras' | 'matriz';
 
-const ABAS: AbaTreinamentos[] = ['turmas', 'integracao', 'obrigatorios', 'configuracoes'];
+const ABAS: AbaTreinamentos[] = ['turmas', 'integracao', 'obrigatorios', 'sem-numero', 'configuracoes'];
 const CONFIGURACOES: AbaConfiguracao[] = ['cursos', 'regras', 'matriz'];
 
 // Item "Treinamentos" da sidebar (02/09): módulo próprio. Aba "Turmas" (04/09): turma com
@@ -58,9 +61,36 @@ export function TreinamentosPage({ mostrarTitulo = true }: { mostrarTitulo?: boo
 
   const [aba, setAba] = useAbaNaUrl<AbaTreinamentos>('aba', ABAS, 'turmas');
 
+  // Certificados sem número (18/12/2026): aviso no topo e aba própria, que só aparece quando há o que resolver
+  // (ou quando já se está nela).
+  const [resumo, setResumo] = useState<ResumoCertificadosSemNumero | null>(null);
+  const carregarResumo = useCallback(() => {
+    api.treinamentos.resumoCertificadosSemNumero().then(setResumo).catch(() => setResumo(null));
+  }, []);
+  useEffect(carregarResumo, [carregarResumo]);
+  const mostrarSemNumero = aba === 'sem-numero' || (resumo?.semNumero ?? 0) > 0;
+
   return (
     <div>
       {mostrarTitulo && <PageHeader titulo="Treinamentos" />}
+
+      {aba !== 'sem-numero' && resumo && resumo.semNumero > 0 && (
+        <AvisoCertificadosSemNumero
+          resumo={resumo}
+          aoVerLista={() => setAba('sem-numero')}
+          aoLerComIa={() =>
+            setSearchParams(
+              (p) => {
+                const novo = new URLSearchParams(p);
+                novo.set('aba', 'sem-numero');
+                novo.set('ler', '1');
+                return novo;
+              },
+              { replace: false },
+            )
+          }
+        />
+      )}
 
       <Abas
         nivel={mostrarTitulo ? 'pilar' : 'modulo'}
@@ -71,6 +101,9 @@ export function TreinamentosPage({ mostrarTitulo = true }: { mostrarTitulo?: boo
           { valor: 'turmas', rotulo: 'Turmas' },
           ...(integracaoLigada ? [{ valor: 'integracao' as const, rotulo: 'Integração' }] : []),
           { valor: 'obrigatorios', rotulo: 'Cursos obrigatórios por obra' },
+          ...(mostrarSemNumero
+            ? [{ valor: 'sem-numero' as const, rotulo: `Certificados sem número${resumo?.semNumero ? ` (${resumo.semNumero})` : ''}` }]
+            : []),
           ...(souAdmin ? [{ valor: 'configuracoes' as const, rotulo: 'Configurações' }] : []),
         ]}
       />
@@ -78,6 +111,7 @@ export function TreinamentosPage({ mostrarTitulo = true }: { mostrarTitulo?: boo
       {aba === 'turmas' && <TurmasTab />}
       {aba === 'integracao' && integracaoLigada && <IntegracoesTab />}
       {aba === 'obrigatorios' && <CursosObrigatoriosObraTab />}
+      {aba === 'sem-numero' && <CertificadosSemNumeroTab aoMudarResumo={carregarResumo} />}
       {aba === 'configuracoes' && souAdmin && (
         <>
           <Abas
