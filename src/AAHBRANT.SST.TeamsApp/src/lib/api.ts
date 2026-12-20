@@ -43,6 +43,77 @@ export interface Obra {
   temLogo: boolean;
   // Flags de MetodoAutenticacaoObra (ver MetodoAssinaturaObra abaixo).
   metodosAssinatura: number;
+  // Paralisação (20/12) — opcionais por causa do cache offline: sempre ler com `?? null` / `?? []`.
+  paralisacaoAtual?: ParalisacaoObra | null;
+  periodosParalisacao?: PeriodoParalisacao[];
+}
+
+// Paralisação de obra (20/12): obra parada sai dos indicadores (DDS, ranking, tendência).
+export const MotivoParalisacaoObra = {
+  RecessoFeriasColetivas: 1,
+  ChuvaClima: 2,
+  EmbargoInterdicao: 3,
+  FaltaMaterial: 4,
+  DecisaoCliente: 5,
+  Outro: 6,
+} as const;
+
+export const motivoParalisacaoObraLabel: Record<number, string> = {
+  1: 'Recesso/férias coletivas',
+  2: 'Chuva/clima',
+  3: 'Embargo/interdição',
+  4: 'Falta de material',
+  5: 'Decisão do cliente',
+  6: 'Outro',
+};
+
+export type SituacaoParalisacaoObra = 'Agendada' | 'EmCurso' | 'Encerrada';
+
+export interface ParalisacaoObra {
+  id: string;
+  obraId: string;
+  dataInicio: string;
+  dataRetornoPrevista: string | null;
+  retomarAutomaticamente: boolean;
+  dataRetorno: string | null;
+  motivo: number;
+  motivoDescricao: string;
+  observacao: string | null;
+  statusAnterior: number;
+  situacao: SituacaoParalisacaoObra;
+  diasParalisados: number;
+  registradaPorNome: string | null;
+  registradaEmUtc: string;
+  retomadaPorNome: string | null;
+  retomadaEmUtc: string | null;
+  retomadaAutomaticamente: boolean;
+}
+
+export interface PeriodoParalisacao {
+  inicio: string;
+  retorno: string | null;
+}
+
+export interface NovaParalisacaoObra {
+  motivo: number;
+  dataInicio: string;
+  dataRetornoPrevista?: string | null;
+  retomarAutomaticamente: boolean;
+  observacao?: string | null;
+}
+
+export interface RetomadaObra {
+  dataRetorno?: string | null;
+  observacao?: string | null;
+}
+
+export interface AtualizacaoParalisacaoObra {
+  motivo: number;
+  dataInicio: string;
+  dataRetornoPrevista: string | null;
+  retomarAutomaticamente: boolean;
+  dataRetorno: string | null;
+  observacao: string | null;
 }
 
 export interface FotoCadastroFacial {
@@ -3994,6 +4065,9 @@ export interface DdsSemanalDia {
   totalParticipantes: number;
   semExpediente: boolean;
   motivoSemExpediente?: string | null;
+  // Paralisação da obra (20/12): dia paralisado não conta como falta de DDS. Opcional (cache offline).
+  obraParalisada?: boolean;
+  motivoParalisacao?: string | null;
 }
 
 // Quem assinou um dos dois campos do documento semanal e quando (null = ainda não assinado).
@@ -6589,6 +6663,15 @@ export const api = {
           cno: obra.cno ?? null,
         }),
       }),
+    listarParalisacoes: (id: string) => request<ParalisacaoObra[]>(`/api/obras/${id}/paralisacoes`),
+    paralisar: (id: string, dados: NovaParalisacaoObra) =>
+      request<ParalisacaoObra>(`/api/obras/${id}/paralisacoes`, { method: 'POST', body: JSON.stringify(dados) }),
+    retomar: (id: string, dados: RetomadaObra = {}) =>
+      request<ParalisacaoObra>(`/api/obras/${id}/paralisacoes/retomar`, { method: 'POST', body: JSON.stringify(dados) }),
+    atualizarParalisacao: (id: string, paralisacaoId: string, dados: AtualizacaoParalisacaoObra) =>
+      request<ParalisacaoObra>(`/api/obras/${id}/paralisacoes/${paralisacaoId}`, { method: 'PUT', body: JSON.stringify(dados) }),
+    excluirParalisacao: (id: string, paralisacaoId: string) =>
+      request<void>(`/api/obras/${id}/paralisacoes/${paralisacaoId}`, { method: 'DELETE' }),
     anexarLogo: async (id: string, arquivo: File) => {
       const formData = new FormData();
       formData.append('Logo', arquivo);
