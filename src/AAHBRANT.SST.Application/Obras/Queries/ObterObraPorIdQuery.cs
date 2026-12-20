@@ -1,4 +1,5 @@
 using AAHBRANT.SST.Application.Common.Interfaces;
+using AAHBRANT.SST.Application.Obras.Paralisacao;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,7 @@ public class ObterObraPorIdQueryHandler : IRequestHandler<ObterObraPorIdQuery, O
 
     public async Task<ObraDto?> Handle(ObterObraPorIdQuery request, CancellationToken ct)
     {
-        return await _db.Obras
+        var obra = await _db.Obras
             .Where(o => o.Id == request.Id)
             .Select(o => new ObraDto
             {
@@ -38,5 +39,7 @@ public class ObterObraPorIdQueryHandler : IRequestHandler<ObterObraPorIdQuery, O
                 MetodosAssinatura = o.MetodosAutenticacaoHabilitados
             })
             .FirstOrDefaultAsync(ct);
+        if (obra is not null) await PreenchimentoParalisacaoObra.PreencherAsync(_db, new[] { obra }, ct);
+        return obra;
     }
 }

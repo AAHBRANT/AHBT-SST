@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Common;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Enums;
 using FluentValidation;
@@ -55,6 +56,37 @@ public class AtualizarObraCommandHandler : IRequestHandler<AtualizarObraCommand>
         obra.Nome = request.Nome;
         if (request.Cliente is not null)
             obra.Cliente = string.IsNullOrWhiteSpace(request.Cliente) ? null : request.Cliente.Trim();
+        // Paralisação (20/12/2026): o status Paralisada só entra e sai pelos botões Paralisar/Retomar, que
+        // registram motivo e período. Paralisada -> Concluída/Encerrada fecha o período aberto.
+        if (request.Status != obra.Status)
+        {
+            if (request.Status == StatusObra.Paralisada)
+                throw new InvalidOperationException("Para paralisar a obra, use o botão Paralisar obra: ele registra o motivo e o período.");
+            if (obra.Status == StatusObra.Paralisada && request.Status is StatusObra.EmAndamento or StatusObra.Planejada)
+                throw new InvalidOperationException("Para retomar, use o botão Retomar obra.");
+            if (request.Status is StatusObra.Concluida or StatusObra.Encerrada)
+            {
+                var hoje = FusoBrasilia.Hoje();
+                var abertas = await _db.ParalisacoesObra.Where(p => p.ObraId == obra.Id && p.DataRetorno == null).ToListAsync(ct);
+                foreach (var p in abertas)
+                {
+                    var termino = request.DataTerminoReal?.Date ?? hoje;
+                    var retorno = termino > hoje ? hoje : termino;
+                    if (retorno <= p.DataInicio.Date)
+                    {
+                        // Agendada (ou começou no próprio dia): não chegou a contar.
+                        p.DataRetorno = p.DataInicio.Date;
+                        p.Ativo = false;
+                    }
+                    else
+                    {
+                        p.DataRetorno = retorno;
+                    }
+                    p.RetomadaPorNome = "Obra concluída";
+                    p.RetomadaEmUtc = FusoBrasilia.UtcAgora();
+                }
+            }
+        }
         obra.Status = request.Status;
         obra.DataInicio = request.DataInicio;
         obra.DataPrevisaoTermino = request.DataPrevisaoTermino;

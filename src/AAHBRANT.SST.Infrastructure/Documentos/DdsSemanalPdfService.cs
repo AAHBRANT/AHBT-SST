@@ -188,6 +188,8 @@ public class DdsSemanalPdfService : IDdsSemanalPdfService
     private static string TextoResumoTema(DdsSemanalPdfDiaModelo? dia)
     {
         if (dia is null) return "—";
+        if (!string.IsNullOrWhiteSpace(dia.TextoParalisacao))
+            return dia.TextoParalisacao;
         if (dia.SemExpediente)
             return $"SEM EXPEDIENTE — {dia.MotivoSemExpediente}";
         var partes = new List<string>(dia.AtividadesNomes);

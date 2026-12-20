@@ -43,6 +43,8 @@ import {
 import { asoLiberado, asoVigentePorTrabalhador, situacaoDoVigente } from '../lib/aso';
 import { Button, Card, FeedbackInline, KpiCard, Legenda, type KpiCardProps, Select, designTokens, usePaletaGraficos, type Tom } from '@ui';
 import { AptidaoTreinamentosCard } from '../components/dashboard/AptidaoTreinamentosCard';
+import { obraParalisadaNoDia } from '../lib/paralisacaoObra';
+import { SeloObraParalisada } from '../components/obras/SeloObraParalisada';
 import { ConformidadePorObraCard, type ConformidadeObra } from '../components/dashboard/ConformidadePorObraCard';
 import { PiramideOcorrenciasCard, type NivelPiramide } from '../components/dashboard/PiramideOcorrenciasCard';
 import { DiasSemAcidente } from '../components/dashboard/DiasSemAcidente';
@@ -297,6 +299,16 @@ export function DashboardPage() {
     [obrasFiltradas],
   );
   const obrasEmAndamento = obrasAtivas.filter((o) => o.status === StatusObra.EmAndamento).length;
+  // Paralisação (20/12): obra paralisada hoje não conta como falta de DDS nem entra no ranking.
+  const obrasParalisadasHoje = useMemo(
+    () => obrasAtivas.filter((o) => obraParalisadaNoDia(o, hojeLocal)),
+    [obrasAtivas, hojeLocal],
+  );
+  const obrasOperando = useMemo(
+    () => obrasAtivas.filter((o) => !obraParalisadaNoDia(o, hojeLocal)),
+    [obrasAtivas, hojeLocal],
+  );
+  const obraFiltradaParalisada = !!obraSelecionadaId && obrasParalisadasHoje.some((o) => o.id === obraSelecionadaId);
 
   // Prestador PJ (04/11/2026) usa o sistema mas não é efetivo: fora de funcionários ativos e da rosca de ASO.
   const trabalhadoresAtivos = useMemo(
@@ -343,9 +355,9 @@ export function DashboardPage() {
     const doDia = ddsFiltrados.filter((d) => d.data?.slice(0, 10) === hojeLocal);
     const obrasComDds = new Set(doDia.map((d) => d.obraId));
     const concluidas = new Set(doDia.filter((d) => d.status === StatusDds.Concluido).map((d) => d.obraId));
-    const aguardando = obrasAtivas.filter((o) => !obrasComDds.has(o.id));
-    return { feitas: obrasAtivas.filter((o) => obrasComDds.has(o.id)).length, emAndamento: obrasComDds.size - concluidas.size, aguardando };
-  }, [ddsFiltrados, obrasAtivas, hojeLocal]);
+    const aguardando = obrasOperando.filter((o) => !obrasComDds.has(o.id));
+    return { feitas: obrasOperando.filter((o) => obrasComDds.has(o.id)).length, emAndamento: obrasComDds.size - concluidas.size, aguardando };
+  }, [ddsFiltrados, obrasOperando, hojeLocal]);
 
   // Tendências dos últimos 14 dias (Início, 10/12/2026): minigráfico no lugar do ícone dos cards.
   // Calculadas com o que a tela já carrega (datas de obra, admissão/desligamento, entregas e DDS).
@@ -381,12 +393,18 @@ export function DashboardPage() {
       if (!ddsPorDia.has(dia)) ddsPorDia.set(dia, new Set());
       ddsPorDia.get(dia)!.add(d.obraId);
     }
-    const dds = dias.map((dia) => {
-      const ativas = obrasAtivas.filter((o) => ativaNoDia(o, dia));
-      if (ativas.length === 0) return 0;
-      return Math.round((100 * ativas.filter((o) => ddsPorDia.get(dia)?.has(o.id)).length) / ativas.length);
-    });
-    return { rotulos, obras, funcionarios, epis, dds };
+    // DDS: só obras operando no dia; dia sem nenhuma obra operando (ex.: recesso) sai da série.
+    const ddsDias = dias
+      .map((dia, i) => {
+        const operando = obrasAtivas.filter((o) => ativaNoDia(o, dia) && !obraParalisadaNoDia(o, dia));
+        if (operando.length === 0) return null;
+        const pct = Math.round((100 * operando.filter((o) => ddsPorDia.get(dia)?.has(o.id)).length) / operando.length);
+        return { pct, rotulo: rotulos[i] };
+      })
+      .filter((x): x is { pct: number; rotulo: string } => x !== null);
+    const dds = ddsDias.map((x) => x.pct);
+    const rotulosDds = ddsDias.map((x) => x.rotulo);
+    return { rotulos, obras, funcionarios, epis, dds, rotulosDds };
   }, [obrasAtivas, trabalhadoresFiltrados, entregasEpiFiltradas, ddsFiltrados]);
 
   // Chips do "Aptos para o campo" em linguagem positiva (28/10/2026): "a renovar", "aguardando".
@@ -404,7 +422,11 @@ export function DashboardPage() {
   const nomesAguardandoDds = ddsHoje.aguardando.map((o) => o.nome);
   const textoAguardandoDds =
     nomesAguardandoDds.length === 0
-      ? obraSelecionadaId
+      ? obraFiltradaParalisada
+        ? 'obra paralisada — fora da contagem'
+        : obrasOperando.length === 0
+        ? 'nenhuma obra operando hoje'
+        : obraSelecionadaId
         ? 'DDS do dia registrado'
         : 'todas as obras com DDS hoje'
       : nomesAguardandoDds.length === 1
@@ -429,7 +451,12 @@ export function DashboardPage() {
       valor: String(obrasAtivas.length),
       icone: <BuildingBank24Regular />,
       tom: 'info',
-      deltas: [{ texto: `${obrasEmAndamento} em andamento`, tom: 'neutro' }],
+      deltas: [
+        { texto: `${obrasEmAndamento} em andamento`, tom: 'neutro' },
+        ...(obrasParalisadasHoje.length > 0
+          ? [{ texto: `${obrasParalisadasHoje.length} paralisada${obrasParalisadasHoje.length > 1 ? 's' : ''}`, tom: 'neutro' as const }]
+          : []),
+      ],
       destino: '/administracao?aba=obras',
       tendencia: { serie: tendencias.obras, rotulos: tendencias.rotulos, melhorQuando: 'neutro' },
     },
@@ -460,16 +487,24 @@ export function DashboardPage() {
     },
     {
       rotulo: 'DDS de hoje',
-      valor: String(ddsHoje.feitas),
-      total: obrasAtivas.length,
+      valor: obraFiltradaParalisada || obrasOperando.length === 0 ? '—' : String(ddsHoje.feitas),
+      total: obraFiltradaParalisada || obrasOperando.length === 0 ? undefined : obrasOperando.length,
       icone: <ClipboardTaskListLtr24Regular />,
-      tom: ddsHoje.aguardando.length === 0 ? 'ok' : 'atencao',
+      tom: obraFiltradaParalisada || obrasOperando.length === 0 ? 'neutro' : ddsHoje.aguardando.length === 0 ? 'ok' : 'atencao',
       deltas: [
         { texto: textoAguardandoDds, tom: 'neutro' },
+        ...(obrasParalisadasHoje.length > 0 && !obraFiltradaParalisada
+          ? [
+              {
+                texto: `${obrasParalisadasHoje.length} paralisada${obrasParalisadasHoje.length > 1 ? 's' : ''} — fora da contagem`,
+                tom: 'neutro' as const,
+              },
+            ]
+          : []),
         ...(ddsHoje.emAndamento > 0 ? [{ texto: `${ddsHoje.emAndamento} em andamento`, tom: 'info' as const }] : []),
       ],
       destino: '/operacao?secao=dds',
-      tendencia: { serie: tendencias.dds, rotulos: tendencias.rotulos, melhorQuando: 'sobe', sufixo: '%' },
+      tendencia: { serie: tendencias.dds, rotulos: tendencias.rotulosDds, melhorQuando: 'sobe', sufixo: '%' },
     },
   ];
 
@@ -516,7 +551,7 @@ export function DashboardPage() {
     const pct = (ok: number, total: number) => (total > 0 ? Math.round((ok / total) * 100) : null);
     const asoMaisRecente = asoVigentePorTrabalhador(asos);
     const linhas: ConformidadeObra[] = [];
-    for (const obra of obrasAtivas) {
+    for (const obra of obrasOperando) {
       const ativos = trabalhadores.filter(
         (t) => t.obraId === obra.id && !t.dataDemissao && t.vinculo !== TipoVinculo.PrestadorServico,
       );
@@ -540,7 +575,7 @@ export function DashboardPage() {
     }
     // Da obra mais em dia para a menos ("Obras em dia", decisão do usuário em 28/10/2026).
     return linhas.sort((a, b) => b.geral - a.geral);
-  }, [obraSelecionadaId, obrasAtivas, trabalhadores, entregasEpi, treinamentos, asos, hojeISO]);
+  }, [obraSelecionadaId, obrasOperando, trabalhadores, entregasEpi, treinamentos, asos, hojeISO]);
 
   // ---------- Ocorrências: totais do período por tipo e evolução em 6 meses ----------
 
@@ -714,6 +749,24 @@ export function DashboardPage() {
         </FeedbackInline>
       )}
 
+      {obraFiltradaParalisada && obraSelecionada?.paralisacaoAtual ? (
+        <SeloObraParalisada
+          variante="banner"
+          paralisacao={obraSelecionada.paralisacaoAtual}
+          hoje={hojeLocal}
+          detalhe="Os indicadores de DDS e o ranking não cobram esta obra enquanto ela estiver paralisada."
+        />
+      ) : (
+        !obraSelecionadaId &&
+        obrasParalisadasHoje.length > 0 && (
+          <Legenda>
+            {obrasParalisadasHoje.length === 1
+              ? `A obra ${obrasParalisadasHoje[0].nome} está paralisada hoje e fica fora da contagem de DDS e do ranking.`
+              : `${obrasParalisadasHoje.length} obras estão paralisadas hoje e ficam fora da contagem de DDS e do ranking: ${obrasParalisadasHoje.map((o) => o.nome).join(', ')}.`}
+          </Legenda>
+        )
+      )}
+
       <div className={dashEstilos.barraFiltrosDashboard}>
         <h1 className={dashEstilos.tituloPagina}>Início</h1>
         <div className={dashEstilos.filtrosDireita}>
@@ -852,7 +905,7 @@ export function DashboardPage() {
         </div>
         {!obraSelecionadaId && (
           <div className={`${dashEstilos.celula} ${dashEstilos.coluna4}`}>
-            <ConformidadePorObraCard linhas={conformidadePorObra} aoAbrirObra={(obra) => setObraSelecionadaId(obra.id)} />
+            <ConformidadePorObraCard linhas={conformidadePorObra} paralisadas={obrasParalisadasHoje} aoAbrirObra={(obra) => setObraSelecionadaId(obra.id)} />
           </div>
         )}
 

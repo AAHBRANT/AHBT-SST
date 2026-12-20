@@ -1,6 +1,7 @@
 using AAHBRANT.SST.Api.Autorizacao;
 using AAHBRANT.SST.Application.Assinatura;
 using AAHBRANT.SST.Application.Obras.Commands;
+using AAHBRANT.SST.Application.Obras.Paralisacao;
 using AAHBRANT.SST.Application.Obras.Queries;
 using AAHBRANT.SST.Domain.Enums;
 using MediatR;
@@ -148,6 +149,48 @@ public class ObrasController : ControllerBase
     [HttpGet("{id:guid}/facial/diagnostico-vinculos")]
     public async Task<IActionResult> DiagnosticarVinculosFaciais(Guid id, [FromServices] IAutenticacaoFacialService facial, CancellationToken ct)
         => Ok(await facial.DiagnosticarVinculosAsync(id, ct));
+
+    // ---------- Paralisação da obra (20/12/2026) ----------
+    private string? NomeUsuario() => User.FindFirst("name")?.Value;
+
+    public record ParalisarObraRequestBody(MotivoParalisacaoObra Motivo, DateTime DataInicio, DateTime? DataRetornoPrevista,
+        bool RetomarAutomaticamente, string? Observacao);
+    public record RetomarObraRequestBody(DateTime? DataRetorno, string? Observacao);
+    public record AtualizarParalisacaoRequestBody(MotivoParalisacaoObra Motivo, DateTime DataInicio, DateTime? DataRetornoPrevista,
+        bool RetomarAutomaticamente, DateTime? DataRetorno, string? Observacao);
+
+    [Authorize(Policy = "organizacional:ver")]
+    [HttpGet("{id:guid}/paralisacoes")]
+    public async Task<IActionResult> ListarParalisacoes(Guid id, CancellationToken ct)
+        => Ok(await _mediator.Send(new ListarParalisacoesObraQuery(id), ct));
+
+    [Authorize(Policy = "organizacional:editar")]
+    [HttpPost("{id:guid}/paralisacoes")]
+    public async Task<IActionResult> Paralisar(Guid id, [FromBody] ParalisarObraRequestBody body, CancellationToken ct)
+    {
+        var dto = await _mediator.Send(new ParalisarObraCommand(id, body.Motivo, body.DataInicio, body.DataRetornoPrevista,
+            body.RetomarAutomaticamente, body.Observacao, NomeUsuario()), ct);
+        return StatusCode(StatusCodes.Status201Created, dto);
+    }
+
+    [Authorize(Policy = "organizacional:editar")]
+    [HttpPost("{id:guid}/paralisacoes/retomar")]
+    public async Task<IActionResult> Retomar(Guid id, [FromBody] RetomarObraRequestBody? body, CancellationToken ct)
+        => Ok(await _mediator.Send(new RetomarObraCommand(id, body?.DataRetorno, body?.Observacao, NomeUsuario()), ct));
+
+    [Authorize(Policy = "organizacional:editar")]
+    [HttpPut("{id:guid}/paralisacoes/{paralisacaoId:guid}")]
+    public async Task<IActionResult> AtualizarParalisacao(Guid id, Guid paralisacaoId, [FromBody] AtualizarParalisacaoRequestBody body, CancellationToken ct)
+        => Ok(await _mediator.Send(new AtualizarParalisacaoObraCommand(id, paralisacaoId, body.Motivo, body.DataInicio,
+            body.DataRetornoPrevista, body.RetomarAutomaticamente, body.DataRetorno, body.Observacao), ct));
+
+    [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
+    [HttpDelete("{id:guid}/paralisacoes/{paralisacaoId:guid}")]
+    public async Task<IActionResult> ExcluirParalisacao(Guid id, Guid paralisacaoId, CancellationToken ct)
+    {
+        await _mediator.Send(new ExcluirParalisacaoObraCommand(id, paralisacaoId), ct);
+        return NoContent();
+    }
 
     [Authorize(Policy = "organizacional:ver")]
     [HttpGet("{id:guid}/logo")]

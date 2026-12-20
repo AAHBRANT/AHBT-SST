@@ -10,7 +10,9 @@ public record DdsSemanalPdfDiaModelo(
     IReadOnlyList<string> AtividadesNomes,
     string? TemaLivreNome,
     bool SemExpediente,
-    string? MotivoSemExpediente);
+    string? MotivoSemExpediente,
+    // Texto fixo da linha quando a obra estava paralisada no dia (20/12/2026); nulo nos demais.
+    string? TextoParalisacao = null);
 
 public record DdsSemanalPdfLinhaPresenca(
     string Nome,

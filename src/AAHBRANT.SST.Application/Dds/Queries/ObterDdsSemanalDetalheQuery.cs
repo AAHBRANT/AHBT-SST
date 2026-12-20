@@ -35,6 +35,8 @@ public class ObterDdsSemanalDetalheQueryHandler : IRequestHandler<ObterDdsSemana
             .Select(g => new { DdsId = g.Key, Total = g.Count() })
             .ToDictionaryAsync(g => g.DdsId, g => g.Total, ct);
 
+        var paralisados = await Obras.Paralisacao.CalendarioObraAtiva.MotivosPorDiaAsync(
+            _db, semanal.ObraId, semanal.DataInicioSemana, semanal.DataInicioSemana.AddDays(4), ct);
         var dias = new List<DdsSemanalDiaDto>();
         for (var i = 0; i < 5; i++)
         {
@@ -52,6 +54,9 @@ public class ObterDdsSemanalDetalheQueryHandler : IRequestHandler<ObterDdsSemana
                 TotalParticipantes = registroDoDia is null ? 0 : participantesPorDia.GetValueOrDefault(registroDoDia.Id),
                 SemExpediente = registroDoDia?.SemExpediente ?? false,
                 MotivoSemExpediente = registroDoDia?.MotivoSemExpediente,
+                ObraParalisada = registroDoDia is null && paralisados.ContainsKey(data.Date),
+                MotivoParalisacao = registroDoDia is null && paralisados.TryGetValue(data.Date, out var motivo)
+                    ? Obras.Paralisacao.ParalisacaoObraMapeamento.DescricaoMotivo(motivo) : null,
             });
         }
 

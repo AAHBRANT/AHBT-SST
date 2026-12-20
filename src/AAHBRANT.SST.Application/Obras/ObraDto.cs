@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Obras.Paralisacao;
 using AAHBRANT.SST.Domain.Enums;
 
 namespace AAHBRANT.SST.Application.Obras;
@@ -24,4 +25,9 @@ public class ObraDto
 
     // Flags de MetodoAutenticacaoObra: quais métodos de assinatura eletrônica a obra aceita.
     public MetodoAutenticacaoObra MetodosAssinatura { get; set; }
+
+    // Paralisação (20/12/2026): período aberto (em curso ou agendado) e todos os períodos ativos, para a UI
+    // descontar os dias parados das médias.
+    public ParalisacaoObraDto? ParalisacaoAtual { get; set; }
+    public List<PeriodoParalisacaoDto> PeriodosParalisacao { get; set; } = new();
 }

@@ -252,7 +252,8 @@ export function DdsSemanalDetalhePage() {
   const podeEncerrar =
     !somenteLeitura &&
     detalhe.dias.length === 5 &&
-    detalhe.dias.every((d) => d.status === StatusDds.Concluido) &&
+    // Dia em que a obra estava paralisada e sem registro não trava o encerramento (20/12).
+    detalhe.dias.every((d) => d.status === StatusDds.Concluido || (!d.ddsId && d.obraParalisada === true)) &&
     (!tipoDdsSemanalIncluiTerceirizados(semanal.tipo) || (responsavelTerceirizadaNome.trim() && responsavelTerceirizadaFuncao.trim()));
 
   return (
@@ -341,7 +342,7 @@ export function DdsSemanalDetalhePage() {
                 </FormGrid>
               </FormSection>
             )}
-            <FormRodape info="Só é possível encerrar quando os 5 dias úteis estiverem registrados e concluídos.">
+            <FormRodape info="Só é possível encerrar quando os 5 dias úteis estiverem registrados e concluídos. Dias em que a obra estava paralisada não precisam de registro.">
               <Button appearance="primary" icon={<LockClosed24Regular />} onClick={encerrarSemana} disabled={processando || !podeEncerrar}>
                 Encerrar semana
               </Button>
@@ -361,6 +362,17 @@ export function DdsSemanalDetalhePage() {
                   </StatusChip>
                 </div>
                 <Legenda>{dia.motivoSemExpediente}</Legenda>
+              </>
+            ) : !dia.ddsId && dia.obraParalisada ? (
+              <>
+                <div style={{ marginBottom: 8 }}>
+                  <StatusChip tom="neutro" icone={<CalendarCancel24Regular />}>
+                    Obra paralisada
+                  </StatusChip>
+                </div>
+                <Legenda>
+                  {dia.motivoParalisacao ? `${dia.motivoParalisacao}. ` : ''}Dia fora da contagem — não é preciso registrar DDS.
+                </Legenda>
               </>
             ) : dia.ddsId ? (
               <>

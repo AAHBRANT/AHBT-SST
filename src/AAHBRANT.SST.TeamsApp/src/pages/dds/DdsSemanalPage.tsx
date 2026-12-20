@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { hojeIso, obraParalisadaNoDia } from '../../lib/paralisacaoObra';
 import { useNavigate } from 'react-router-dom';
 import {
   BotaoAcao,
@@ -231,8 +232,10 @@ export function DdsSemanalPage() {
   const segundaAtual = segundaFeiraAtualIso();
   const sextaData = new Date(diaLocal(segundaAtual).getTime() + 4 * MS_DIA);
   const sextaAtual = `${sextaData.getFullYear()}-${String(sextaData.getMonth() + 1).padStart(2, '0')}-${String(sextaData.getDate()).padStart(2, '0')}`;
+  // Obra paralisada hoje não entra no aviso (20/12): ninguém precisa abrir semana de obra parada.
+  const hojeAviso = hojeIso();
   const obrasSemSemanaAtual = obrasParaCriar.filter(
-    (o) => (!obraFiltro || o.id === obraFiltro) && !registros.some((r) => r.obraId === o.id && r.dataInicioSemana.slice(0, 10) === segundaAtual),
+    (o) => (!obraFiltro || o.id === obraFiltro) && !obraParalisadaNoDia(o, hojeAviso) && !registros.some((r) => r.obraId === o.id && r.dataInicioSemana.slice(0, 10) === segundaAtual),
   );
   function abrirSemanaAtual() {
     setNova({ ...semanalVazia(), obraId: obrasSemSemanaAtual.length === 1 ? obrasSemSemanaAtual[0].id : '' });

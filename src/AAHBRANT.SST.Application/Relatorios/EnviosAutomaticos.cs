@@ -94,10 +94,15 @@ public static class DestinatariosEnvio
     public static async Task<List<Guid>> DaObraAsync(IAppDbContext db, TipoRelatorio tipo, Guid? obraId, CancellationToken ct) =>
         (await LinhasAsync(db, tipo, ct)).Where(l => l.ObraId == null || l.ObraId == obraId).Select(l => l.UsuarioId).Distinct().ToList();
 
-    public static async Task<HashSet<Guid>> ObrasPausadasAsync(IAppDbContext db, TipoRelatorio tipo, DateTime hoje, CancellationToken ct) =>
-        (await db.PausasEnvioObra.IgnoreQueryFilters().AsNoTracking()
+    // Pausa do envio na obra + obra paralisada hoje (20/12/2026): obra parada não recebe envio automático.
+    public static async Task<HashSet<Guid>> ObrasPausadasAsync(IAppDbContext db, TipoRelatorio tipo, DateTime hoje, CancellationToken ct)
+    {
+        var pausadas = (await db.PausasEnvioObra.IgnoreQueryFilters().AsNoTracking()
             .Where(p => p.Ativo && p.Tipo == tipo && p.PausadoDe <= hoje.Date && p.PausadoAte >= hoje.Date)
             .Select(p => p.ObraId).ToListAsync(ct)).ToHashSet();
+        pausadas.UnionWith(await Obras.Paralisacao.CalendarioObraAtiva.ObrasParalisadasEmAsync(db, hoje, ct));
+        return pausadas;
+    }
 
     public static async Task<bool> ObraPausadaAsync(IAppDbContext db, TipoRelatorio tipo, Guid? obraId, DateTime hoje, CancellationToken ct) =>
         obraId is { } id && (await ObrasPausadasAsync(db, tipo, hoje, ct)).Contains(id);

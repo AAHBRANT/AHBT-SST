@@ -13,6 +13,8 @@ export interface ConformidadeObra {
 }
 
 interface ConformidadePorObraCardProps {
+  /** Obras paralisadas hoje (20/12): ficam fora do ranking e aparecem só como nota no rodapé. */
+  paralisadas?: { id: string; nome: string }[];
   linhas: ConformidadeObra[];
   /** Clique numa obra (28/10/2026): cada linha é clicável sozinha. */
   aoAbrirObra?: (obra: ConformidadeObra) => void;
@@ -84,7 +86,7 @@ function indicadoresDaObra(obra: ConformidadeObra) {
 // "Obras em dia" (28/10/2026, antes "Conformidade por obra"): média de EPI, treinamentos e ASO em dia.
 // Nome positivo e ordem da obra mais em dia para a menos, por decisão do usuário; o pior indicador
 // de cada obra continua aparecendo embaixo dela. Cada obra é clicável.
-export function ConformidadePorObraCard({ linhas, aoAbrirObra }: ConformidadePorObraCardProps) {
+export function ConformidadePorObraCard({ linhas, aoAbrirObra, paralisadas = [] }: ConformidadePorObraCardProps) {
   const estilos = useStyles();
   const paleta = usePaletaGraficos();
   const corDaFaixa = (pct: number) => (pct >= 85 ? paleta.ok : pct >= 70 ? paleta.atencao : paleta.alerta);
@@ -155,6 +157,11 @@ export function ConformidadePorObraCard({ linhas, aoAbrirObra }: ConformidadePor
             </div>
           ))}
         </div>
+      )}
+      {paralisadas.length > 0 && (
+        <Legenda>
+          Fora do ranking por estarem paralisadas: {paralisadas.map((o) => o.nome).join(', ')}.
+        </Legenda>
       )}
     </Card>
   );

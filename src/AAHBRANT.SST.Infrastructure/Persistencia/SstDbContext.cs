@@ -227,6 +227,7 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<ConfiguracaoPendenciaAutomatica> ConfiguracoesPendenciaAutomatica => Set<ConfiguracaoPendenciaAutomatica>();
     public DbSet<ConfiguracaoEnvioAgendado> ConfiguracoesEnvioAgendado => Set<ConfiguracaoEnvioAgendado>();
     public DbSet<PausaEnvioObra> PausasEnvioObra => Set<PausaEnvioObra>();
+    public DbSet<ParalisacaoObra> ParalisacoesObra => Set<ParalisacaoObra>();
     public DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi => Set<ConfiguracaoEstoqueEpi>();
     public DbSet<NovidadeVersaoItem> NovidadesVersaoItens => Set<NovidadeVersaoItem>();
     public DbSet<NovidadeVisualizacao> NovidadesVisualizacao => Set<NovidadeVisualizacao>();
@@ -297,6 +298,8 @@ public class SstDbContext : DbContext, IAppDbContext
             c.Ativo && (c.ObraId == null || _usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId.Value)));
         modelBuilder.Entity<ContatoObra>().HasQueryFilter(c =>
             c.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId)));
+        modelBuilder.Entity<ParalisacaoObra>().HasQueryFilter(p =>
+            p.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(p.ObraId)));
         modelBuilder.Entity<RastreioEnvioWhatsApp>().HasQueryFilter(r =>
             r.Ativo && (r.ObraId == null || _usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(r.ObraId.Value)));
         modelBuilder.Entity<EnvioDocumento>().HasQueryFilter(e =>

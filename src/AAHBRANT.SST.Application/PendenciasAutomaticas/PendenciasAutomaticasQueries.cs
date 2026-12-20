@@ -61,7 +61,9 @@ public class ListarPendenciasAutomaticasQueryHandler : IRequestHandler<ListarPen
         var ligadas = (await PadraoPendenciaAutomatica.ListarConfiguracoesAsync(_db, ct)).Where(c => c.Ligada).ToList();
         if (ligadas.Count == 0) return new List<PendenciaAutomaticaDto>();
 
-        var situacao = await SituacaoBiometricaAsync(_db, ct);
+        // Obra paralisada hoje (20/12/2026) não cobra pendência no pop-up.
+        var paralisadas = await Obras.Paralisacao.CalendarioObraAtiva.ObrasParalisadasEmAsync(_db, Common.FusoBrasilia.Hoje(), ct);
+        var situacao = (await SituacaoBiometricaAsync(_db, ct)).Where(t => !paralisadas.Contains(t.ObraId)).ToList();
         var resultado = new List<PendenciaAutomaticaDto>();
         foreach (var config in ligadas)
         {

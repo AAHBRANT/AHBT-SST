@@ -45,6 +45,17 @@ public enum StatusObra
     Encerrada = 5
 }
 
+// Motivo de um período de obra paralisada (20/12/2026): enquanto parada, a obra sai das médias e indicadores.
+public enum MotivoParalisacaoObra
+{
+    RecessoFeriasColetivas = 1,
+    ChuvaClima = 2,
+    EmbargoInterdicao = 3,
+    FaltaMaterial = 4,
+    DecisaoCliente = 5,
+    Outro = 6
+}
+
 public enum TipoVinculo
 {
     Clt = 1,

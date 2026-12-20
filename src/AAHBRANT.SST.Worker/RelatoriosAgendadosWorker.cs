@@ -31,6 +31,25 @@ public class RelatoriosAgendadosWorker : BackgroundService
     {
         while (!stoppingToken.IsCancellationRequested)
         {
+            // Paralisações de obra (20/12/2026): aplica as agendadas e a retomada automática antes dos envios,
+            // para que obra parada hoje fique fora deles. Escopo próprio: uma falha aqui não afeta os envios.
+            try
+            {
+                using var escopoParalisacao = _services.CreateScope();
+                var alteradas = await escopoParalisacao.ServiceProvider.GetRequiredService<IMediator>()
+                    .Send(new AAHBRANT.SST.Application.Obras.Paralisacao.SincronizarParalisacoesObraCommand(), stoppingToken);
+                if (alteradas > 0)
+                    _logger.LogInformation("Paralisações de obra: {Quantidade} alteração(ões) aplicada(s).", alteradas);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Falha ao sincronizar as paralisações de obra.");
+            }
+
             try
             {
                 using var escopo = _services.CreateScope();

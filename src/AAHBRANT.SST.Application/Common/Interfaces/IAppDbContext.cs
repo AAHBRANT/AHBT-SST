@@ -217,6 +217,7 @@ public interface IAppDbContext
     DbSet<ConfiguracaoPendenciaAutomatica> ConfiguracoesPendenciaAutomatica { get; }
     DbSet<ConfiguracaoEnvioAgendado> ConfiguracoesEnvioAgendado { get; }
     DbSet<PausaEnvioObra> PausasEnvioObra { get; }
+    DbSet<ParalisacaoObra> ParalisacoesObra { get; }
     DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi { get; }
     DbSet<NovidadeVersaoItem> NovidadesVersaoItens { get; }
     DbSet<NovidadeVisualizacao> NovidadesVisualizacao { get; }

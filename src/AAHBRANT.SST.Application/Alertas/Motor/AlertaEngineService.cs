@@ -25,13 +25,16 @@ public class AlertaEngineService : IAlertaEngineService
     private readonly IEnumerable<IAlertaOrigemProvider> _providers;
     private readonly IFilaNotificacaoTeams _filaNotificacaoTeams;
     private readonly IFilaCalendarioTeams _filaCalendarioTeams;
+    private readonly Obras.Paralisacao.ICalendarioObraAtiva _calendario;
 
     public AlertaEngineService(
         IAppDbContext db,
         IEnumerable<IAlertaOrigemProvider> providers,
         IFilaNotificacaoTeams filaNotificacaoTeams,
-        IFilaCalendarioTeams filaCalendarioTeams)
+        IFilaCalendarioTeams filaCalendarioTeams,
+        Obras.Paralisacao.ICalendarioObraAtiva? calendario = null)
     {
+        _calendario = calendario ?? new Obras.Paralisacao.CalendarioObraAtiva(db);
         _db = db;
         _providers = providers;
         _filaNotificacaoTeams = filaNotificacaoTeams;
@@ -71,6 +74,10 @@ public class AlertaEngineService : IAlertaEngineService
 
         var hoje = FusoBrasilia.Hoje();
 
+        // Obra paralisada hoje (20/12/2026): os alertas dela ficam congelados — não cria, não atualiza e não
+        // resolve. Exceção: Acidente (prazos legais da CAT/investigação correm mesmo com a obra parada).
+        var obrasParalisadas = await _calendario.ObrasParalisadasEmAsync(hoje, ct);
+
         foreach (var provider in _providers)
         {
             var itens = await provider.ObterItensAsync(ct);
@@ -79,6 +86,9 @@ public class AlertaEngineService : IAlertaEngineService
 
             foreach (var item in itens)
             {
+                if (provider.Modulo != TipoModuloAlerta.Acidente && item.ObraId is { } obraItem && obrasParalisadas.Contains(obraItem))
+                    continue;
+
                 var diasRestantes = (item.DataVencimento.Date - hoje).Days;
                 var vencido = diasRestantes < 0;
 

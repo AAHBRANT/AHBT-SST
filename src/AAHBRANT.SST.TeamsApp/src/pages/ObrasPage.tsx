@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Add24Regular, Delete24Regular, Edit24Regular } from '@fluentui/react-icons';
+import { Add24Regular, Delete24Regular, Edit24Regular, Pause24Regular, Play24Regular } from '@fluentui/react-icons';
 import { api, MetodoAssinaturaObra, statusObraLabel, StatusObra, type NovaObra, type Obra } from '../lib/api';
 import { SeletorFotoCamera } from '../components/SeletorFotoCamera';
 import { SlotFotoRemota } from '../components/camera/SlotFotoRemota';
 import { useSucessoToast } from '../hooks/useSucessoToast';
-import { useSouAdministrador } from '../lib/UsuarioLogadoContext';
+import { usePodeNaObra, useSouAdministrador } from '../lib/UsuarioLogadoContext';
+import { SeloObraParalisada } from '../components/obras/SeloObraParalisada';
+import { ParalisarObraDialog } from '../components/obras/ParalisarObraDialog';
+import { RetomarObraDialog } from '../components/obras/RetomarObraDialog';
+import { HistoricoParalisacoesObra } from '../components/obras/HistoricoParalisacoesObra';
 import {
   BotaoAcao,
   Button,
@@ -42,6 +46,21 @@ const obraVazia: NovaObra = {
   cno: '',
 };
 
+// Paralisada não é escolhida no formulário (20/12): usa "Paralisar obra", que registra motivo e período
+// e tira a obra dos indicadores. Com a obra paralisada, o formulário só permite encerrá-la.
+const statusFormulario = Object.entries(statusObraLabel).filter(([v]) => Number(v) !== StatusObra.Paralisada);
+
+function opcoesStatusEdicao(statusAtual: number): [string, string][] {
+  if (statusAtual !== StatusObra.Paralisada) return statusFormulario;
+  return Object.entries(statusObraLabel).filter(([v]) =>
+    [StatusObra.Paralisada, StatusObra.Concluida, StatusObra.Encerrada].includes(Number(v) as 3 | 4 | 5),
+  );
+}
+
+function podeParalisar(o: Obra): boolean {
+  return !o.paralisacaoAtual && o.status !== StatusObra.Concluida && o.status !== StatusObra.Encerrada;
+}
+
 function resumirCnaeGrau(obra: Obra): string {
   const codigoCnae = obra.cnae ? obra.cnae.split(/\s+[—–-]\s+/)[0].trim() : '';
   const partes = [codigoCnae, obra.grauRisco != null ? `GR ${obra.grauRisco}` : ''].filter(Boolean);
@@ -50,6 +69,10 @@ function resumirCnaeGrau(obra: Obra): string {
 
 export function ObrasPage() {
   const souAdmin = useSouAdministrador();
+  const podeNaObra = usePodeNaObra();
+  const [paralisando, setParalisando] = useState<Obra | null>(null);
+  const [retomando, setRetomando] = useState<Obra | null>(null);
+  const [versaoParalisacoes, setVersaoParalisacoes] = useState(0);
   const [obras, setObras] = useState<Obra[]>([]);
   const [painelAberto, setPainelAberto] = useState(false);
   const [novaObra, setNovaObra] = useState<NovaObra>(obraVazia);
@@ -67,7 +90,9 @@ export function ObrasPage() {
   async function carregar() {
     try {
       setErroLista(null);
-      setObras(await api.obras.listar());
+      const lista = await api.obras.listar();
+      setObras(lista);
+      return lista;
     } catch (e) {
       setErroLista(e instanceof Error ? e.message : 'Falha ao carregar obras.');
     } finally {
@@ -78,6 +103,35 @@ export function ObrasPage() {
   useEffect(() => {
     carregar();
   }, []);
+
+  async function cancelarAgendamento(obra: Obra) {
+    if (!(await confirmar('Cancelar a paralisação agendada desta obra?'))) return;
+    try {
+      await api.obras.retomar(obra.id, { dataRetorno: null, observacao: 'Agendamento cancelado' });
+      await aposParalisacao('Paralisação agendada cancelada.');
+    } catch (e) {
+      setErroEdicao(e instanceof Error ? e.message : 'Falha ao cancelar o agendamento.');
+    }
+  }
+
+  // Depois de paralisar/retomar: recarrega a lista e atualiza o painel de edição aberto (status e selo).
+  async function aposParalisacao(mensagem: string) {
+    setParalisando(null);
+    setRetomando(null);
+    setVersaoParalisacoes((v) => v + 1);
+    const lista = await carregar();
+    if (lista && obraEditando) {
+      const atual = lista.find((o) => o.id === obraEditando.id);
+      if (atual)
+        setObraEditando({
+          ...obraEditando,
+          status: atual.status,
+          paralisacaoAtual: atual.paralisacaoAtual ?? null,
+          periodosParalisacao: atual.periodosParalisacao ?? [],
+        });
+    }
+    if (mensagem) sucessoToast(mensagem);
+  }
 
   async function enviarLogo(obraId: string, arquivo: File) {
     try {
@@ -188,7 +242,16 @@ export function ObrasPage() {
   const colunas: Coluna<Obra>[] = [
     { chave: 'codigo', rotulo: 'Código' },
     { chave: 'nome', rotulo: 'Nome' },
-    { chave: 'status', rotulo: 'Status', render: (o) => statusObraLabel[o.status] },
+    {
+      chave: 'status',
+      rotulo: 'Status',
+      render: (o) =>
+        o.paralisacaoAtual ? (
+          <SeloObraParalisada paralisacao={o.paralisacaoAtual} />
+        ) : (
+          statusObraLabel[o.status]
+        ),
+    },
     { chave: 'cidadeUf', rotulo: 'Cidade/UF', render: (o) => `${o.cidade ?? ''}${o.uf ? `/${o.uf}` : ''}` || '—' },
     { chave: 'cnpj', rotulo: 'CNPJ', render: (o) => o.cnpj || '—' },
     { chave: 'cnaeGrau', rotulo: 'CNAE / Grau', render: resumirCnaeGrau },
@@ -261,7 +324,7 @@ export function ObrasPage() {
                     value={novaObra.status}
                     onChange={(_, d) => setNovaObra({ ...novaObra, status: Number(d.value) })}
                   >
-                    {Object.entries(statusObraLabel).map(([valor, rotulo]) => (
+                    {statusFormulario.map(([valor, rotulo]) => (
                       <option key={valor} value={valor}>
                         {rotulo}
                       </option>
@@ -395,6 +458,25 @@ export function ObrasPage() {
           {obraEditando && (
             <>
               <>
+              {obraEditando.paralisacaoAtual && (
+                <SeloObraParalisada
+                  variante="banner"
+                  paralisacao={obraEditando.paralisacaoAtual}
+                  acoes={
+                    obraEditando.paralisacaoAtual.situacao === 'EmCurso' &&
+                    podeNaObra('organizacional:editar', obraEditando.id) ? (
+                      <Button appearance="primary" icon={<Play24Regular />} onClick={() => setRetomando(obraEditando)}>
+                        Retomar obra
+                      </Button>
+                    ) : obraEditando.paralisacaoAtual.situacao === 'Agendada' &&
+                      podeNaObra('organizacional:editar', obraEditando.id) ? (
+                      <Button appearance="secondary" onClick={() => cancelarAgendamento(obraEditando)}>
+                        Cancelar agendamento
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              )}
               <FormSection titulo="Dados Gerais da Obra" numero={1} primeira>
                 {erroEdicao && (
                   <FeedbackInline tom="erro" aoFechar={() => setErroEdicao(null)}>
@@ -424,8 +506,8 @@ export function ObrasPage() {
                         value={obraEditando.status}
                         onChange={(_, d) => setObraEditando({ ...obraEditando, status: Number(d.value) })}
                       >
-                        {Object.entries(statusObraLabel).map(([valor, rotulo]) => (
-                          <option key={valor} value={valor}>
+                        {opcoesStatusEdicao(obraEditando.status).map(([valor, rotulo]) => (
+                          <option key={valor} value={valor} disabled={Number(valor) === StatusObra.Paralisada}>
                             {rotulo}
                           </option>
                         ))}
@@ -549,6 +631,23 @@ export function ObrasPage() {
                     onChange={(_, d) => alternarMetodo(MetodoAssinaturaObra.ReconhecimentoFacial, !!d.checked)}
                   />
                 </div>
+              </FormSection>
+
+              <FormSection titulo="Paralisações" numero={4}>
+                {podeParalisar(obraEditando) && podeNaObra('organizacional:editar', obraEditando.id) && (
+                  <div style={{ marginBottom: 12 }}>
+                    <Button icon={<Pause24Regular />} onClick={() => setParalisando(obraEditando)}>
+                      Paralisar obra
+                    </Button>
+                  </div>
+                )}
+                <HistoricoParalisacoesObra
+                  obra={obraEditando}
+                  podeEditar={podeNaObra('organizacional:editar', obraEditando.id)}
+                  souAdmin={souAdmin}
+                  versao={versaoParalisacoes}
+                  aoAlterar={() => void aposParalisacao('')}
+                />
                 <FormRodape>
                   <Button appearance="secondary" onClick={fecharEdicao}>
                     Cancelar
@@ -577,6 +676,30 @@ export function ObrasPage() {
           }}
           acoesLinha={(o) => (
             <>
+              {podeNaObra('organizacional:editar', o.id) && o.paralisacaoAtual?.situacao === 'EmCurso' && (
+                <BotaoAcao
+                  tom="atencao"
+                  icon={<Play24Regular />}
+                  title="Retomar obra"
+                  onClick={(evento) => {
+                    evento.stopPropagation();
+                    setRetomando(o);
+                  }}
+                  aria-label="Retomar obra"
+                />
+              )}
+              {podeNaObra('organizacional:editar', o.id) && podeParalisar(o) && (
+                <BotaoAcao
+                  tom="atencao"
+                  icon={<Pause24Regular />}
+                  title="Paralisar obra"
+                  onClick={(evento) => {
+                    evento.stopPropagation();
+                    setParalisando(o);
+                  }}
+                  aria-label="Paralisar obra"
+                />
+              )}
               <BotaoAcao
                 tom="ver"
                 icon={<Edit24Regular />}
@@ -601,6 +724,28 @@ export function ObrasPage() {
           )}
         />
       </Card>
+
+      {paralisando && (
+        <ParalisarObraDialog
+          obra={paralisando}
+          aberto
+          aoFechar={() => setParalisando(null)}
+          aoConcluir={(p) =>
+            void aposParalisacao(
+              p?.situacao === 'Agendada' ? 'Paralisação agendada.' : 'Obra paralisada. Ela saiu dos indicadores a partir do início.',
+            )
+          }
+        />
+      )}
+      {retomando?.paralisacaoAtual && (
+        <RetomarObraDialog
+          obra={retomando}
+          paralisacao={retomando.paralisacaoAtual}
+          aberto
+          aoFechar={() => setRetomando(null)}
+          aoConcluir={() => void aposParalisacao('Obra retomada. Ela volta a contar nos indicadores.')}
+        />
+      )}
     </div>
   );
 }

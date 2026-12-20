@@ -3967,6 +3967,21 @@ public static class NovidadesSeeder
                     "Era preciso lembrar de digitar o número de cada certificado anexado.",
                     "Ao anexar um certificado sem número, a IA já lê sozinha e deixa a sugestão pronta para conferir. Dá para desligar na própria tela."),
             }),
+        new(
+            Versao: "5.237.0",
+            Titulo: "Obra paralisada fica fora dos indicadores",
+            DataPublicacao: new DateTime(2026, 12, 20, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Paralisar e retomar obra",
+                    "Para marcar uma obra como parada (recesso, chuva, embargo) bastava trocar o status, sem motivo nem período.",
+                    "Na tela de Obras há os botões Paralisar obra e Retomar obra: você informa o motivo, o início e o retorno previsto (com retomada automática, se quiser). O histórico de paralisações fica guardado na obra."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Indicadores sem falsa falta",
+                    "Com a obra parada, o sistema continuava cobrando DDS, alertas, pendências e envios como se ela estivesse trabalhando.",
+                    "Os dias de obra paralisada saem das médias e indicadores: não contam como falta de DDS, a semana pode ser encerrada, os alertas da obra ficam congelados (exceto ocorrências) e os envios automáticos não saem para ela."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

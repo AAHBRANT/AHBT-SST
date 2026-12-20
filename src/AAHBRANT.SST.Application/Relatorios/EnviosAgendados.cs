@@ -97,7 +97,8 @@ public record RegraEnvio(bool Ligado, TimeSpan Horario, int DiasSemana, Configur
 }
 
 public record PessoaEnvioDto(Guid UsuarioId, string Nome, bool WhatsAppOk, string? TelefoneFinal);
-public record ObraEnvioDto(Guid? ObraId, string Obra, DateTime? PausadoAte, List<PessoaEnvioDto> Pessoas);
+// ObraParalisada (20/12/2026): obra parada hoje não recebe envio automático.
+public record ObraEnvioDto(Guid? ObraId, string Obra, DateTime? PausadoAte, List<PessoaEnvioDto> Pessoas, bool ObraParalisada = false);
 public record EntregaPessoaDto(string Nome, string Status, string? Erro);
 
 public record EnvioAgendadoDto(
@@ -157,6 +158,7 @@ public class ListarEnviosAgendadosQueryHandler : IRequestHandler<ListarEnviosAge
             .Where(o => obraIds.Contains(o.Id)).Select(o => new { o.Id, o.Nome }).ToDictionaryAsync(o => o.Id, o => o.Nome, ct);
 
         var ultimos = await UltimoEnvioPorPessoaAsync(ct);
+        var paralisadas = await Obras.Paralisacao.CalendarioObraAtiva.ObrasParalisadasEmAsync(_db, hoje, ct);
 
         return EnviosAgendados.Tipos.Select(t =>
         {
@@ -176,7 +178,7 @@ public class ListarEnviosAgendadosQueryHandler : IRequestHandler<ListarEnviosAge
             {
                 if (!obras.TryGetValue(obraId, out var nome)) continue;
                 var pausa = pausas.FirstOrDefault(p => p.Tipo == t && p.ObraId == obraId);
-                grupos.Add(new(obraId, nome, pausa?.PausadoAte, Pessoas(linhas.Where(d => d.ObraId == obraId))));
+                grupos.Add(new(obraId, nome, pausa?.PausadoAte, Pessoas(linhas.Where(d => d.ObraId == obraId)), paralisadas.Contains(obraId)));
             }
             grupos = grupos.Take(1).Concat(grupos.Skip(1).OrderBy(g => g.Obra)).ToList();
 
