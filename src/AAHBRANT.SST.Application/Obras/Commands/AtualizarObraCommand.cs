@@ -70,7 +70,8 @@ public class AtualizarObraCommandHandler : IRequestHandler<AtualizarObraCommand>
                 var abertas = await _db.ParalisacoesObra.Where(p => p.ObraId == obra.Id && p.DataRetorno == null).ToListAsync(ct);
                 foreach (var p in abertas)
                 {
-                    var retorno = (request.DataTerminoReal?.Date ?? hoje);
+                    var termino = request.DataTerminoReal?.Date ?? hoje;
+                    var retorno = termino > hoje ? hoje : termino;
                     if (retorno <= p.DataInicio.Date)
                     {
                         // Agendada (ou começou no próprio dia): não chegou a contar.

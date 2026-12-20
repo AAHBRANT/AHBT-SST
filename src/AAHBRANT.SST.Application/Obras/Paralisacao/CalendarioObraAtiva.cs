@@ -37,13 +37,15 @@ public sealed class PeriodosParalisacao
         ateInclusivo.Date < de.Date ? 0 : (int)(ateInclusivo.Date - de.Date).TotalDays + 1 - DiasParalisados(de, ateInclusivo);
 
     // Estende um vencimento pelos dias parados entre "desde" e o vencimento. Os dias acrescentados podem cair
-    // num novo período parado, por isso repete até estabilizar. Período aberto que cobre o prazo: devolve o
-    // vencimento estendido até hoje+dias já contados (sem fim conhecido, o limite é a própria checagem diária).
+    // num novo período parado, por isso repete até estabilizar. Período aberto: não empurra (fim desconhecido).
     public DateTime EmpurrarVencimento(DateTime desde, DateTime vencimento)
     {
         var inicio = desde.Date;
         var venc = vencimento.Date;
         if (_periodos.Count == 0 || venc < inicio) return vencimento;
+        // Período aberto (sem retorno) que começa até o vencimento: fim desconhecido, não empurra.
+        // Enquanto a obra estiver parada o motor já pula o item; ao retomar, o período fecha e o cálculo vale.
+        if (_periodos.Any(p => p.Retorno == null && p.Inicio <= venc)) return vencimento;
         var extra = 0;
         for (var i = 0; i < 50; i++)
         {

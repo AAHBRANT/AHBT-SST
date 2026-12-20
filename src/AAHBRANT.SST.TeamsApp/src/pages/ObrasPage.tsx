@@ -104,6 +104,16 @@ export function ObrasPage() {
     carregar();
   }, []);
 
+  async function cancelarAgendamento(obra: Obra) {
+    if (!(await confirmar('Cancelar a paralisação agendada desta obra?'))) return;
+    try {
+      await api.obras.retomar(obra.id, { dataRetorno: null, observacao: 'Agendamento cancelado' });
+      await aposParalisacao('Paralisação agendada cancelada.');
+    } catch (e) {
+      setErroEdicao(e instanceof Error ? e.message : 'Falha ao cancelar o agendamento.');
+    }
+  }
+
   // Depois de paralisar/retomar: recarrega a lista e atualiza o painel de edição aberto (status e selo).
   async function aposParalisacao(mensagem: string) {
     setParalisando(null);
@@ -457,6 +467,11 @@ export function ObrasPage() {
                     podeNaObra('organizacional:editar', obraEditando.id) ? (
                       <Button appearance="primary" icon={<Play24Regular />} onClick={() => setRetomando(obraEditando)}>
                         Retomar obra
+                      </Button>
+                    ) : obraEditando.paralisacaoAtual.situacao === 'Agendada' &&
+                      podeNaObra('organizacional:editar', obraEditando.id) ? (
+                      <Button appearance="secondary" onClick={() => cancelarAgendamento(obraEditando)}>
+                        Cancelar agendamento
                       </Button>
                     ) : undefined
                   }

@@ -60,7 +60,7 @@ function validarParalisacao(f: Form): string | null {
     return 'O retorno previsto precisa ser depois da data de início.';
   if (f.retomarAutomaticamente && !f.dataRetornoPrevista)
     return 'Para retomar automaticamente, informe o retorno previsto.';
-  if (f.dataRetorno && f.dataRetorno < f.dataInicio) return 'A data de retorno não pode ser antes do início.';
+  if (f.dataRetorno && f.dataRetorno <= f.dataInicio) return 'A data de retorno precisa ser depois do início.';
   if (f.motivo === MotivoParalisacaoObra.Outro && !f.observacao.trim())
     return 'Descreva o motivo na observação quando escolher "Outro".';
   if (f.observacao.length > 500) return 'A observação aceita até 500 caracteres.';

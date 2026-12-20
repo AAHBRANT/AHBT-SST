@@ -485,10 +485,10 @@ export function DashboardPage() {
     },
     {
       rotulo: 'DDS de hoje',
-      valor: obraFiltradaParalisada ? '—' : String(ddsHoje.feitas),
-      total: obraFiltradaParalisada ? undefined : obrasOperando.length,
+      valor: obraFiltradaParalisada || obrasOperando.length === 0 ? '—' : String(ddsHoje.feitas),
+      total: obraFiltradaParalisada || obrasOperando.length === 0 ? undefined : obrasOperando.length,
       icone: <ClipboardTaskListLtr24Regular />,
-      tom: obraFiltradaParalisada ? 'neutro' : ddsHoje.aguardando.length === 0 ? 'ok' : 'atencao',
+      tom: obraFiltradaParalisada || obrasOperando.length === 0 ? 'neutro' : ddsHoje.aguardando.length === 0 ? 'ok' : 'atencao',
       deltas: [
         { texto: textoAguardandoDds, tom: 'neutro' },
         ...(obrasParalisadasHoje.length > 0 && !obraFiltradaParalisada

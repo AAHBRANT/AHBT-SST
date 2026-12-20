@@ -66,6 +66,14 @@ public class ParalisacaoObraTests
         Assert.Equal(new DateTime(2026, 12, 5), p.EmpurrarVencimento(new DateTime(2026, 12, 1), new DateTime(2026, 12, 5)));
     }
 
+    [Fact]
+    public void EmpurrarVencimento_PeriodoAberto_NaoEmpurra()
+    {
+        // Paralisação agendada/aberta (sem retorno) antes do vencimento: fim desconhecido, vencimento fica igual.
+        var p = new PeriodosParalisacao(new[] { (new DateTime(2026, 12, 20), (DateTime?)null) });
+        Assert.Equal(new DateTime(2026, 12, 25), p.EmpurrarVencimento(new DateTime(2026, 12, 1), new DateTime(2026, 12, 25)));
+    }
+
     [Theory]
     [InlineData(StatusObra.EmAndamento, true, StatusObra.Paralisada)]
     [InlineData(StatusObra.Paralisada, false, StatusObra.EmAndamento)]
