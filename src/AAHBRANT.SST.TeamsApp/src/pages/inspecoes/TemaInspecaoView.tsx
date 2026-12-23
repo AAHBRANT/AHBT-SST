@@ -291,7 +291,7 @@ export function TemaInspecaoView({
       />
 
       {tema.aguardandoAprovacao && (
-        <FeedbackInline tom="atencao">
+        <FeedbackInline tom="aviso">
           Checklist aguardando aprovação: a InterCement cita este formulário, mas ainda não o enviou. Monte os itens e aprove para liberar as inspeções.
         </FeedbackInline>
       )}
