@@ -50,4 +50,5 @@ public record ContextoRiscosAtividade(
     IReadOnlyList<string> Funcoes,
     int MaxProbabilidade,
     int MaxSeveridade,
-    IReadOnlyList<string> RequisitosLegais);
+    IReadOnlyList<string> RequisitosLegais,
+    string? Detalhe = null);

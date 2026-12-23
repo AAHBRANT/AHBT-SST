@@ -21,6 +21,10 @@ public class EstruturaGeracaoPgr
     public List<string> PlanoAcao { get; set; } = new();
     // Revisão do PGR (07/11/2026, mockup pgr-nova-revisao_2026-11-07_v1). Nulo = geração do zero.
     public RevisaoGeracaoPgr? Revisao { get; set; }
+    // Conferência de escopo (ConferenciaEscopo.cs). Vazias em rascunhos anteriores a 22/12/2026.
+    public List<LacunaEscopo> Lacunas { get; set; } = new();
+    public List<ForaDoEscopo> ForaDoEscopo { get; set; } = new();
+    public List<string> DocumentosConferidos { get; set; } = new();
 
     public EstruturaGeracaoPgr Normalizar()
     {
@@ -198,6 +202,11 @@ public class ItemEapGerado
     public bool Manual { get; set; }
     // Veio da revisão anterior já aprovada (07/11/2026): não passa de novo pela IA.
     public bool Herdado { get; set; }
+    // O que o documento de escopo diz que está dentro deste item (ex.: "impermeabilização, rede de gás"). Vai para a IA
+    // montar GHE e riscos; o nome do item não muda.
+    public string? Detalhe { get; set; }
+    // Funções que o item incluído pela conferência de escopo precisa ter no GHE.
+    public List<string>? FuncoesPrevistas { get; set; }
 }
 
 // Dados da revisão: "Mudanca" parte da revisão anterior e só acrescenta; "Periodica" não muda o inventário e exige a

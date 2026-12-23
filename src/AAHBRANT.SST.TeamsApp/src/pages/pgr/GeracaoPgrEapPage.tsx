@@ -11,6 +11,7 @@ import {
 } from '../../lib/api';
 import { rotuloStatusGeracao } from './GeracoesPgrEapCard';
 import { QuemAssinaPgr } from './QuemAssinaPgr';
+import { ConferenciaEscopoCard } from './ConferenciaEscopoCard';
 import { ExposicaoRiscoEditor, SeletorEpi } from './ExposicaoRiscoEditor';
 import { InventarioPorPerigo } from './InventarioPorPerigo';
 import { ResumoPorFuncao } from './ResumoPorFuncao';
@@ -215,6 +216,26 @@ function Assistente({ id }: { id: string }) {
 
   const salvar = (p: number) => api.geracoesPgrEap.salvar(id, p, e);
 
+  // Mesma regra do servidor (AtividadesDaEap): título com subitens marcados não vira atividade.
+  const codigosUsados = e.itens.filter((i) => i.usar).map((i) => i.codigo.trim()).filter(Boolean);
+  const ehTitulo = (i: ItemEapGerado) => !i.manual && !!i.codigo.trim() && codigosUsados.some((c) => c.startsWith(`${i.codigo.trim()}.`));
+  const perguntasAbertas = (e.lacunas ?? []).filter((l) => l.decisao === 'Pendente').length;
+  const doEscopo = new Set((e.lacunas ?? []).map((l) => l.codigoItem).filter(Boolean));
+
+  async function conferirEscopo(arquivo: File) {
+    let certo = false;
+    await executar('Comparando o documento com a EAP…', async () => {
+      await salvar(Math.max(2, g!.passo));
+      const r = await api.geracoesPgrEap.conferirEscopo(id, arquivo);
+      await carregar(2);
+      setAviso(r.novas > 0
+        ? `${r.novas} ponto(s) do documento não estão na EAP. Responda se entram no PGR.`
+        : 'Nenhum serviço novo encontrado neste documento.');
+      certo = true;
+    });
+    return certo;
+  }
+
   // Prévia do PGR como vai sair (29/10/2026): salva o que está na tela e abre a minuta no visualizador do app.
   // Enquanto é rascunho sai carimbada RASCUNHO; na fila do engenheiro, MINUTA.
   const previsualizar = () => void visualizar({
@@ -307,23 +328,34 @@ function Assistente({ id }: { id: string }) {
       {aviso && <FeedbackInline tom="sucesso" aoFechar={() => setAviso(null)}>{aviso}</FeedbackInline>}
 
       {passo === 2 && (
-        <Card titulo={`Estrutura lida da EAP · ${e.itens.length} itens · ${e.itens.filter((i) => i.usar).length} entram no PGR`}>
+        <ConferenciaEscopoCard e={e} editavel={editavel} ocupado={!!ocupado} conferir={conferirEscopo}
+          responder={(ids, decisao) => void executar('Salvando a resposta…', async () => {
+            setAviso(null);
+            const c = copiar(e);
+            c.lacunas?.forEach((l) => { if (ids.includes(l.id)) l.decisao = decisao; });
+            await api.geracoesPgrEap.salvar(id, Math.max(2, g.passo), c);
+            await carregar(2);
+          })} />
+      )}
+      {passo === 2 && (
+        <Card titulo={`Estrutura lida da EAP · ${e.itens.length} itens · ${e.itens.filter((i) => i.usar && !ehTitulo(i)).length} atividades entram no PGR`}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {e.itens.map((item, i) => (
               <div key={i} style={{
                 display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--colorNeutralStroke2)',
                 paddingLeft: (item.nivel - 1) * 22, background: item.conferir ? 'var(--colorPaletteYellowBackground1)' : undefined,
               }}>
-                <Checkbox checked={item.usar} disabled={!editavel} onChange={(_, d) => alterar((x) => { x.itens[i].usar = !!d.checked; })} />
+                <Checkbox checked={item.usar} disabled={!editavel || doEscopo.has(item.codigo)} onChange={(_, d) => alterar((x) => { x.itens[i].usar = !!d.checked; })} />
                 <Text weight={item.nivel === 1 ? 'semibold' : 'regular'} style={{ minWidth: 48 }}>{item.codigo}</Text>
                 <Input value={item.nome} disabled={!editavel} style={{ flex: 1 }} onChange={(_, d) => alterar((x) => { x.itens[i].nome = d.value; x.itens[i].conferir = false; })} />
                 <Text size={200} style={{ minWidth: 110 }}>{item.periodo ?? ''}</Text>
+                {item.detalhe && <Text size={200} style={{ flex: '0 1 260px' }}>Inclui: {item.detalhe}</Text>}
                 {item.conferir && <StatusChip tom="atencao">conferir</StatusChip>}
                 {item.codigo === 'ADM' && <StatusChip tom="info">padrão em toda obra</StatusChip>}
-                {item.manual && <StatusChip tom="neutro">incluído à mão</StatusChip>}
+                {item.manual && <StatusChip tom="neutro">{doEscopo.has(item.codigo) ? 'da conferência' : 'incluído à mão'}</StatusChip>}
                 {item.herdado && <StatusChip tom="neutro">Mantido</StatusChip>}
                 {e.revisao?.tipo === 'Mudanca' && !item.herdado && <StatusChip tom="ok">Novo</StatusChip>}
-                {item.manual && editavel && (
+                {item.manual && editavel && !doEscopo.has(item.codigo) && (
                   <Button size="small" onClick={() => alterar((x) => { x.itens.splice(i, 1); })}>Remover</Button>
                 )}
               </div>
@@ -332,12 +364,16 @@ function Assistente({ id }: { id: string }) {
           <Text size={200} style={{ display: 'block', marginTop: 8 }}>
             Itens sem frente de trabalho (orçamento, compras, medições) vêm desmarcados. Itens em amarelo a IA não leu com segurança: confira o nome.
             {' '}Administrativo / Canteiro entra em toda obra e vira o GHE Administrativo; desmarque se a obra não tiver essa área.
+            {' '}Título com subitens marcados serve só para organizar: quem entra no GHE são os subitens.
           </Text>
+          {editavel && perguntasAbertas > 0 && (
+            <FeedbackInline tom="aviso">Responda as {perguntasAbertas} pergunta(s) de “Falta algo da obra?” para montar os GHEs.</FeedbackInline>
+          )}
           {editavel && <NovoItemEap aoAdicionar={(item) => alterar((x) => { x.itens.push(item); })} />}
           {editavel && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
               <Button disabled={!!ocupado} onClick={() => void executar('Salvando…', async () => { await salvar(2); setSalvo(true); })}>Salvar</Button>
-              <Button appearance="primary" disabled={!!ocupado} onClick={() => void executar('A IA está montando os GHEs e as funções…', async () => {
+              <Button appearance="primary" disabled={!!ocupado || perguntasAbertas > 0} onClick={() => void executar('A IA está montando os GHEs e as funções…', async () => {
                 await salvar(3);
                 await api.geracoesPgrEap.sugerirGhes(id);
                 await carregar(3);
@@ -353,6 +389,11 @@ function Assistente({ id }: { id: string }) {
       {passo === 3 && (
         <>
           {e.ghes.length === 0 && <FeedbackInline tom="aviso">Nenhum GHE ainda. Volte ao passo 2 e confirme a estrutura.</FeedbackInline>}
+          {(g.funcoesPrevistasSemGhe ?? []).length > 0 && (
+            <FeedbackInline tom="aviso">
+              Funções previstas que não apareceram no GHE: {g.funcoesPrevistasSemGhe!.join('; ')}. Inclua ou confirme que outra função já cobre.
+            </FeedbackInline>
+          )}
           <ResumoCbo ghes={e.ghes} />
           {e.ghes.map((gh, gi) => (
             <GheEditor key={gh.numero} ghe={gh} todos={e.ghes} funcoesCadastradas={g.funcoesCadastradas} editavel={editavel}
