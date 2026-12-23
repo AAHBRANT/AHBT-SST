@@ -4018,7 +4018,26 @@ public static class NovidadesSeeder
                 new NovidadeSeedItem(CategoriaNovidade.Novidade,
                     "Itens de inspeção por setor e sala, com QR Code",
                     "O setor e a sala do item iam escritos à mão no nome, sem filtro, e a validade do extintor não tinha onde ser registrada.",
-                    "Cada item tem setor e sala e a lista fica separada por setor. O extintor tem cilindro, tipo, capacidade, validade da carga e do teste hidrostático, com aviso antes de vencer. Dá para cadastrar todos por planilha e imprimir etiquetas: ao ler o QR Code com o celular, abre aquele item para inspecionar."),
+                    "Cada item tem setor e sala e a lista fica separada por setor. O extintor tem cilindro, tipo, capacidade, validade da carga e do teste hidrostático, com aviso antes de vencer. Dá para imprimir etiquetas: ao ler o QR Code com o celular, abre aquele item para inspecionar."),
+            }),
+        new(
+            Versao: "5.241.0",
+            Titulo: "Selo de inspeção com QR Code público",
+            DataPublicacao: new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Selo Liberado, Inspecionado ou Não liberado",
+                    "A inspeção concluída não gerava nada para colar no item.",
+                    "Depois de assinada, toda inspeção gera o selo para imprimir, em folha A4 adesiva ou etiqueta avulsa, com a logo da obra, o inspetor, o protocolo e a próxima inspeção. Qualquer item não conforme gera Não liberado."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "QR Code abre sem login",
+                    "O QR Code da etiqueta pedia login e só servia para quem usa o sistema.",
+                    "Etiqueta e selo usam o mesmo QR Code. Qualquer pessoa vê a situação atual, as datas e o documento da inspeção, com as fotos e sem a assinatura. O botão Realizar inspeção aparece só para o Técnico de Segurança da obra."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Cadastro de itens só na tela",
+                    "O tema de inspeção tinha um botão para cadastrar itens por planilha.",
+                    "O item é cadastrado direto na tela e a inspeção segue no checklist digital, com foto."),
             }),
     };
 

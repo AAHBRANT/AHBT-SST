@@ -172,6 +172,7 @@ public static class DependencyInjection
         services.AddScoped<IAtaSessaoTreinamentoPdfService, AtaSessaoTreinamentoPdfService>();
         services.AddScoped<IRelatorioFiscalizacaoPdfService, RelatorioFiscalizacaoPdfService>();
         services.AddScoped<IInspecaoPdfService, InspecaoPdfService>();
+        services.AddScoped<AAHBRANT.SST.Application.Inspecoes.Adesivo.IAdesivoInspecaoPdfService, AdesivoInspecaoPdfService>();
         services.AddScoped<AAHBRANT.SST.Application.OrdensServico.IOrdemServicoPdfService, OrdemServicoPdfService>();
         services.AddScoped<IInvestigacaoOcorrenciaPdfService, InvestigacaoOcorrenciaPdfService>();
         services.AddScoped<IGeradorNumeroDocumentoService, GeradorNumeroDocumentoService>();
@@ -200,7 +201,6 @@ public static class DependencyInjection
         services.AddScoped<IQrCodeDocumentoService, QrCodeDocumentoService>();
         services.AddScoped<IQrCodePerfilPublicoService, QrCodePerfilPublicoService>();
         services.AddScoped<Application.Inspecoes.Temas.IEtiquetaItemPdfService, Documentos.EtiquetaItemPdfService>();
-        services.AddSingleton<Application.Inspecoes.Temas.IPlanilhaItensInspecao, Documentos.PlanilhaItensInspecao>();
         services.AddScoped<IRegistradorAssinaturaService, RegistradorAssinaturaService>();
         services.AddScoped<IRegistradorRastreabilidadeService, RegistradorRastreabilidadeService>();
 

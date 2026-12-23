@@ -2,7 +2,7 @@ import { pendenciasFoto } from '../../lib/dadosFoto';
 import { EnvioEmailInspecaoCard } from './EnvioEmailInspecaoCard';
 import { TrilhaAssinaturaBotao } from '../../components/assinatura/TrilhaAssinaturaBotao';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   BotaoAcao,
   Button,
@@ -38,9 +38,11 @@ import {
   TipoInspecao,
   tipoInspecaoLabel,
   tipoVeiculoLabel,
+  type AdesivoInspecaoInfo,
   type InspecaoDetalhe,
   type Usuario,
 } from '../../lib/api';
+import { BotaoImprimirAdesivo, ImprimirAdesivoDialog } from '../../components/inspecoes/ImprimirAdesivoDialog';
 import { SlotFoto } from '../../components/camera/SlotFoto';
 import { SeletorStatusItemChecklist } from '../../components/inspecoes/SeletorStatusItemChecklist';
 import { useRegistrosTravados } from '../../hooks/useRegistrosTravados';
@@ -121,6 +123,13 @@ export function InspecaoDetalhePage() {
   const [processando, setProcessando] = useState(false);
   const [gerandoOcorrenciaId, setGerandoOcorrenciaId] = useState<string | null>(null);
   const { visualizar, dialogoVisualizador } = useVisualizadorPdf();
+  // Adesivo de inspeção: só existe com a inspeção Concluída e depende do servidor dizer que está disponível.
+  const [adesivo, setAdesivo] = useState<AdesivoInspecaoInfo | null>(null);
+  const [adesivoAberto, setAdesivoAberto] = useState(false);
+  // ?adesivo=imprimir: veio da assinatura (AssinarInspecaoPage) e o diálogo abre sozinho assim que o adesivo
+  // estiver disponível; o parâmetro sai da URL para não reabrir ao recarregar.
+  const [parametros, setParametros] = useSearchParams();
+  const abrirAdesivoAoCarregar = parametros.get('adesivo') === 'imprimir';
   const [fotoUrls, setFotoUrls] = useState<Record<string, string>>({});
   const [fotoDepoisUrls, setFotoDepoisUrls] = useState<Record<string, string>>({});
   const [fotoAdicionalUrls, setFotoAdicionalUrls] = useState<Record<string, string>>({});
@@ -162,6 +171,21 @@ export function InspecaoDetalhePage() {
     const cancelar = assinarMudancasSync(() => void carregar());
     return () => { cancelar(); versaoCarga.current += 1; };
   }, [carregar]);
+
+  const statusDaInspecao = detalhe?.inspecao.status;
+  useEffect(() => {
+    if (!id || statusDaInspecao !== StatusInspecao.Concluida || !estaOnline()) {
+      setAdesivo(null);
+      return;
+    }
+    let cancelado = false;
+    api.inspecoes
+      .obterAdesivo(id)
+      .then((info) => { if (!cancelado) setAdesivo(info.disponivel ? info : null); })
+      // Sem o adesivo (API fora, objeto sem adesivo) o botão simplesmente não aparece.
+      .catch(() => { if (!cancelado) setAdesivo(null); });
+    return () => { cancelado = true; };
+  }, [id, statusDaInspecao]);
 
   // Miniaturas das evidências (antes/depois) são baixadas sob demanda (só para respostas com
   // temFoto/temFotoDepois) e mantidas como object URL até a página ser desmontada — mesmo padrão de
@@ -392,6 +416,25 @@ export function InspecaoDetalhePage() {
     void visualizar({ titulo: 'PDF da inspeção', nomeArquivo: nomeArquivoPdf(detalhe), obter: () => api.inspecoes.baixarPdf(id) });
   }
 
+  useEffect(() => {
+    if (!abrirAdesivoAoCarregar || !adesivo) return;
+    setAdesivoAberto(true);
+    const proximos = new URLSearchParams(parametros);
+    proximos.delete('adesivo');
+    setParametros(proximos, { replace: true });
+  }, [abrirAdesivoAoCarregar, adesivo, parametros, setParametros]);
+
+  // O PDF do adesivo abre no mesmo visualizador do "Visualizar PDF" (o Teams bloqueia window.open).
+  function abrirAdesivoNoVisualizador(pdf: Blob) {
+    if (!detalhe) return;
+    setAdesivoAberto(false);
+    void visualizar({
+      titulo: 'Adesivo de inspeção',
+      nomeArquivo: `adesivo-${detalhe.inspecao.numeroDocumento ?? detalhe.inspecao.data?.slice(0, 10)}.pdf`,
+      obter: async () => pdf,
+    });
+  }
+
   if (!id) return <FeedbackInline tom="erro">Inspeção não encontrada.</FeedbackInline>;
 
   // Erro na carga inicial precisa aparecer aqui: sem isso o skeleton ficaria para sempre e a falha
@@ -517,9 +560,22 @@ export function InspecaoDetalhePage() {
             <BotaoAcao tom="ver" icon={<Eye24Regular />} onClick={visualizarPdf} aria-label="Ver e baixar PDF">
               PDF
             </BotaoAcao>
+            {adesivo && <BotaoImprimirAdesivo onClick={() => setAdesivoAberto(true)} />}
             {dialogoVisualizador}
             {(inspecao.status === StatusInspecao.AguardandoAssinatura || inspecao.status === StatusInspecao.Concluida) &&
               !sync.criacaoPendente && <TrilhaAssinaturaBotao entidadeTipo="Inspecao" entidadeId={id} />}
+            {adesivo && adesivoAberto && (
+              <ImprimirAdesivoDialog
+                aberto={true}
+                onFechar={() => setAdesivoAberto(false)}
+                inspecaoId={id}
+                adesivo={adesivo}
+                protocolo={inspecao.numeroDocumento}
+                dataInspecao={inspecao.data}
+                inspetorNome={inspecao.responsavelUsuarioNome}
+                onGerado={abrirAdesivoNoVisualizador}
+              />
+            )}
             {inspecao.status === StatusInspecao.AguardandoAssinatura && (
               <BotaoAcao
                 tom="assinar"

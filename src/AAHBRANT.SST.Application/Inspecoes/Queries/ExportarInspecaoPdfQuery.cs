@@ -8,7 +8,9 @@ using Microsoft.Extensions.Logging;
 
 namespace AAHBRANT.SST.Application.Inspecoes.Queries;
 
-public record ExportarInspecaoPdfQuery(Guid Id) : IRequest<byte[]?>;
+// Publico = versão aberta pelo QR sem login: com as fotos, sem assinatura nem link de validação (que mostra quem
+// assinou), decisão do usuário em 23/12/2026. Só lê: não finaliza, não registra e não troca o arquivo oficial.
+public record ExportarInspecaoPdfQuery(Guid Id, bool Publico = false) : IRequest<byte[]?>;
 
 public class ExportarInspecaoPdfQueryHandler : IRequestHandler<ExportarInspecaoPdfQuery, byte[]?>
 {
@@ -40,7 +42,8 @@ public class ExportarInspecaoPdfQueryHandler : IRequestHandler<ExportarInspecaoP
         // Inspeção assinada cujo documento não fechou (finalização falhava até 30/10): fecha agora, para o PDF
         // sair com o selo e a validação. A própria finalização chama esta query de novo com o documento já
         // finalizado, então não entra em laço.
-        await FinalizacaoAutomaticaDocumento.TentarAsync(_db, _mediator, _logger, nameof(Inspecao), request.Id, ct);
+        if (!request.Publico)
+            await FinalizacaoAutomaticaDocumento.TentarAsync(_db, _mediator, _logger, nameof(Inspecao), request.Id, ct);
 
         // O DTO de detalhe só carrega TemFoto/TemFotoDepois (booleans) — os bytes das fotos são
         // buscados à parte aqui, só para o PDF, mesmo raciocínio de ExportarFichaEpiTrabalhadorQuery.
@@ -78,8 +81,8 @@ public class ExportarInspecaoPdfQueryHandler : IRequestHandler<ExportarInspecaoP
         }).ToList();
 
         var inspecao = await _db.Inspecoes.FirstAsync(i => i.Id == request.Id, ct);
-        var rastreio = await _rastreabilidade.GarantirAsync(nameof(Inspecao), request.Id, ct);
-        var assinatura = await ObterAssinaturaFinalizada(request.Id, ct);
+        var rastreio = request.Publico ? null : await _rastreabilidade.GarantirAsync(nameof(Inspecao), request.Id, ct);
+        var assinatura = request.Publico ? null : await ObterAssinaturaFinalizada(request.Id, ct);
 
         List<string>? identificacaoVeiculo = null;
         if (detalhe.Inspecao.VeiculoId is not null)
@@ -105,7 +108,7 @@ public class ExportarInspecaoPdfQueryHandler : IRequestHandler<ExportarInspecaoP
         }
 
         var tipoDescricao = DescreverTipoInspecao(detalhe.Inspecao.TipoInspecao);
-        var docAssinatura = await _db.DocumentosAssinatura.AsNoTracking()
+        var docAssinatura = request.Publico ? null : await _db.DocumentosAssinatura.AsNoTracking()
             .Include(d => d.Signatarios)
             .Where(d => d.EntidadeTipo == nameof(Inspecao) && d.EntidadeId == request.Id && d.Status != StatusDocumentoAssinatura.Cancelado)
             .OrderByDescending(d => d.CreatedAtUtc)
@@ -124,7 +127,7 @@ public class ExportarInspecaoPdfQueryHandler : IRequestHandler<ExportarInspecaoP
                 new("Responsável", detalhe.Inspecao.ResponsavelUsuarioNome),
             }),
         });
-        var certificado = docAssinatura is null || assinaturasAtivas.Count == 0
+        var certificado = docAssinatura is null || rastreio is null || assinaturasAtivas.Count == 0
             ? null
             : await MontadorCertificadoAssinaturas.MontarAsync(
                 _db, _cripto, _qrCode, docAssinatura, assinaturasAtivas, dadosSignatarios,
@@ -149,19 +152,21 @@ public class ExportarInspecaoPdfQueryHandler : IRequestHandler<ExportarInspecaoP
             },
             itens,
             inspecao.NumeroDocumento,
-            assinatura?.ConteudoHash ?? rastreio.ConteudoHash,
-            assinatura?.UrlValidacaoPublica ?? rastreio.UrlValidacaoPublica,
-            assinatura?.QrCodePng ?? rastreio.QrCodePng,
-            assinatura is not null || rastreio.TemAssinatura,
+            assinatura?.ConteudoHash ?? rastreio?.ConteudoHash ?? string.Empty,
+            assinatura?.UrlValidacaoPublica ?? rastreio?.UrlValidacaoPublica ?? string.Empty,
+            assinatura?.QrCodePng ?? rastreio?.QrCodePng ?? Array.Empty<byte>(),
+            assinatura is not null || rastreio is { TemAssinatura: true },
             assinatura,
             identificacaoVeiculo,
             detalhe.Inspecao.TipoInspecao is TipoInspecao.Veiculo or TipoInspecao.Tema,
-            certificado);
+            certificado,
+            request.Publico);
 
         var pdf = _pdf.Gerar(modelo);
         // Guarda a cópia exata emitida e o SHA-256 dela — é o que permite conferir, depois,
         // que o arquivo em mãos não foi adulterado (ver HashArquivoCalculador).
-        await _rastreabilidade.RegistrarArquivoAsync(rastreio.DocumentoId, pdf, ct);
+        if (rastreio is not null)
+            await _rastreabilidade.RegistrarArquivoAsync(rastreio.DocumentoId, pdf, ct);
         return pdf;
     }
 

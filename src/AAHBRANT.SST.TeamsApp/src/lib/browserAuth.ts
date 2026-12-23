@@ -139,3 +139,18 @@ export async function obterTokenAutenticacaoNavegador(): Promise<string | null> 
     throw erro;
   }
 }
+
+// Para páginas públicas: usa a sessão que já existir e nunca leva ao login. Nulo = sem sessão.
+export async function headersAuthSemLogin(): Promise<Record<string, string> | null> {
+  try {
+    const msal = await obterMsal();
+    if (!msal) return import.meta.env.DEV ? {} : null;
+    await processarRedirect(msal);
+    const account = selecionarConta(msal);
+    if (!account) return null;
+    const { accessToken } = await msal.acquireTokenSilent({ scopes: [apiScope], account });
+    return { Authorization: `Bearer ${accessToken}` };
+  } catch {
+    return null;
+  }
+}

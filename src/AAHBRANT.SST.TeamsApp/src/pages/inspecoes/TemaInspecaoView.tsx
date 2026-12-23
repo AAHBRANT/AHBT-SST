@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   BotaoAcao,
   BotaoVoltar,
@@ -22,7 +22,6 @@ import {
 } from '@ui';
 import {
   Add24Regular,
-  ArrowUpload24Regular,
   QrCode24Regular,
   ClipboardTaskListLtr24Regular,
   Delete24Regular,
@@ -43,7 +42,6 @@ import {
 } from '../../lib/api';
 import { CamposPeriodicidadeInspecao, payloadPeriodicidade, pendenciaPeriodicidade, SeloProximaInspecao } from './PeriodicidadeInspecao';
 import { CamposDadosItem, dadosParaEdicao, dadosParaEnvio, dadosVazios, ResumoDadosItem } from './DadosItemTema';
-import { ImportarItensTema } from './ImportarItensTema';
 import { EditorChecklistTema } from './EditorChecklistTema';
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { usePodeNaObra, useSouAdministrador } from '../../lib/UsuarioLogadoContext';
@@ -98,11 +96,7 @@ export function TemaInspecaoView({
   const [carregando, setCarregando] = useState(true);
   const [painelAberto, setPainelAberto] = useState(false);
   const [editandoChecklist, setEditandoChecklist] = useState(false);
-  const [importando, setImportando] = useState(false);
   const [setorFiltro, setSetorFiltro] = useState('');
-  // Veio do QR Code da etiqueta: mostra só o item lido.
-  const [params, setParams] = useSearchParams();
-  const itemLido = params.get('item');
   const extintor = !!tema.controlaExtintor;
   const podeEditarChecklist = usePodeNaObra()('checklist:gerenciar');
   const [formulario, setFormulario] = useState({ obraId: '', identificacao: '', descricao: '', periodicidadeDias: '', responsavelInspecaoId: '', dados: dadosVazios });
@@ -137,12 +131,9 @@ export function TemaInspecaoView({
   const setores = useMemo(() => setoresDe(daObra), [daObra]);
   const setorAtivo = setores.includes(setorFiltro) ? setorFiltro : '';
   const visiveis = useMemo(
-    () => (itemLido && itens.some((i) => i.id === itemLido)
-      ? itens.filter((i) => i.id === itemLido)
-      : setorAtivo ? daObra.filter((i) => i.dados?.setor === setorAtivo) : daObra),
-    [itens, daObra, setorAtivo, itemLido],
+    () => (setorAtivo ? daObra.filter((i) => i.dados?.setor === setorAtivo) : daObra),
+    [daObra, setorAtivo],
   );
-  const lendoEtiqueta = !!itemLido && visiveis.length === 1 && visiveis[0].id === itemLido;
   // Um bloco por setor; sem setor cadastrado, a lista continua como era.
   const grupos = useMemo(() => {
     const nomes = setoresDe(visiveis);
@@ -152,19 +143,6 @@ export function TemaInspecaoView({
   }, [visiveis]);
 
   // No celular o cabeçalho do módulo é longo: a leitura do QR já desce até o item.
-  const avisoEtiqueta = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (lendoEtiqueta) avisoEtiqueta.current?.scrollIntoView({ block: 'start' });
-  }, [lendoEtiqueta]);
-
-  function sairDaEtiqueta() {
-    setParams((atual) => {
-      const novo = new URLSearchParams(atual);
-      novo.delete('item');
-      return novo;
-    }, { replace: true });
-  }
-
   function verEtiquetas(item?: ItemInspecionavelResumo) {
     void visualizar({
       titulo: item ? `Etiqueta — ${item.identificacao}` : `Etiquetas — ${tema.nome}${setorAtivo ? ` — ${setorAtivo}` : ''}`,
@@ -279,9 +257,6 @@ export function TemaInspecaoView({
                 {editandoChecklist ? 'Fechar checklist' : 'Editar checklist'}
               </Button>
             )}
-            <Button icon={<ArrowUpload24Regular />} onClick={() => setImportando((v) => !v)} aria-expanded={importando}>
-              {importando ? 'Fechar planilha' : 'Cadastrar por planilha'}
-            </Button>
             {daObra.length > 0 && <Button icon={<QrCode24Regular />} onClick={() => verEtiquetas()}>Etiquetas com QR</Button>}
             <Button appearance="primary" icon={<Add24Regular />} onClick={painelAberto ? () => setPainelAberto(false) : abrirCadastro}>
               {painelAberto ? 'Fechar' : `Cadastrar ${tema.nome.toLowerCase()}`}
@@ -306,17 +281,6 @@ export function TemaInspecaoView({
       )}
 
       {erro && <FeedbackInline tom="erro" aoFechar={() => setErro(null)}>{erro}</FeedbackInline>}
-
-      {importando && (
-        <ImportarItensTema
-          tema={tema}
-          obras={obras}
-          obraInicial={obraFiltro}
-          usuarios={usuarios}
-          aoConcluir={() => { void carregar(); aoAlterado(); }}
-          aoFechar={() => setImportando(false)}
-        />
-      )}
 
       <PainelCriacaoInline aberto={painelAberto} titulo={editandoId ? `Editar ${tema.nome.toLowerCase()}` : `Cadastrar ${tema.nome.toLowerCase()}`}>
         <FormSection titulo="Dados do item" numero={1} primeira>
@@ -371,14 +335,7 @@ export function TemaInspecaoView({
         </FormSection>
       </PainelCriacaoInline>
 
-      {lendoEtiqueta && (
-        <div ref={avisoEtiqueta} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', scrollMarginTop: 80 }}>
-          <FeedbackInline tom="info">Item da etiqueta lida.</FeedbackInline>
-          <Button onClick={sairDaEtiqueta}>Ver todos os itens</Button>
-        </div>
-      )}
-
-      {!lendoEtiqueta && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 320px))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 320px))', gap: 12 }}>
         <Field label="Filtrar por obra">
           <Select value={obraFiltro} onChange={(_, d) => setObraFiltro(d.value)} aria-label="Filtrar itens por obra">
             <option value="">Todas as obras</option>
@@ -395,7 +352,7 @@ export function TemaInspecaoView({
             </Select>
           </Field>
         )}
-      </div>}
+      </div>
 
       {!carregando && visiveis.length === 0 && (
         <Card>
