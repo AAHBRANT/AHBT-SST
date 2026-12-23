@@ -5,7 +5,7 @@ import { formatarDataFoto, pendenciasFoto, type DadosFoto } from '../../lib/dado
 
 // Em colunas estreitas (2 fotos lado a lado no celular) a etiqueta precisa quebrar linha; sem isso ela
 // passava por baixo da foto vizinha (conferido 19/11/2026).
-const useEstilos = makeStyles({ etiqueta: { whiteSpace: 'normal', maxWidth: '100%', alignSelf: 'flex-start' } });
+const useEstilos = makeStyles({ etiqueta: { whiteSpace: 'normal', maxWidth: '100%', alignSelf: 'flex-start', height: 'auto', lineHeight: '14px', paddingTop: '3px', paddingBottom: '3px' } });
 
 // Foto de arquivo (Ocorrências, 18/11/2026): mostra o que veio gravado na própria foto, sempre como
 // "lido da foto" — nada disso é comprovado pelo sistema, diferente da captura pela câmera.

@@ -4039,6 +4039,21 @@ public static class NovidadesSeeder
                     "O tema de inspeção tinha um botão para cadastrar itens por planilha.",
                     "O item é cadastrado direto na tela e a inspeção segue no checklist digital, com foto."),
             }),
+        new(
+            Versao: "5.242.0",
+            Titulo: "Checklist de inspeção mais fácil no tablet",
+            DataPublicacao: new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Botões coloridos no lugar das bolinhas",
+                    "As respostas eram bolinhas pequenas, difíceis de acertar com o dedo no tablet.",
+                    "Conforme, Não conforme e Não aplicável são botões com cor própria. Ao tocar, o escolhido acende e os outros se apagam. Vale para temas, veículos e alojamentos."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Andamento e próximo item",
+                    "Era preciso rolar a lista inteira para achar o que faltava.",
+                    "A barra no topo mostra quantos itens estão prontos e o botão no rodapé leva ao próximo que falta. No fim, ele abre a finalização."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
