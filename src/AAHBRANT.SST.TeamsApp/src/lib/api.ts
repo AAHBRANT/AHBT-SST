@@ -46,6 +46,8 @@ export interface Obra {
   // Paralisação (20/12) — opcionais por causa do cache offline: sempre ler com `?? null` / `?? []`.
   paralisacaoAtual?: ParalisacaoObra | null;
   periodosParalisacao?: PeriodoParalisacao[];
+  // Exigências de SSMA da InterCement (22/12): nulo = a obra não segue.
+  exigenciasInterCementDesde?: string | null;
 }
 
 // Paralisação de obra (20/12): obra parada sai dos indicadores (DDS, ranking, tendência).
@@ -3437,6 +3439,10 @@ export interface ChecklistModelo {
   versao: number;
   checklistModeloAnteriorId?: string | null;
   quantidadeItens: number;
+  interCement?: boolean;
+  aguardandoAprovacao?: boolean;
+  aprovadoEm?: string | null;
+  aprovadoPorNome?: string | null;
 }
 
 export interface ChecklistModeloItem {
@@ -3626,6 +3632,23 @@ export interface TemaInspecaoResumo {
   // Ponto de prazo no card (25/11/2026): itens vencendo em até 7 dias e itens fora do prazo.
   itensVencendo?: number;
   itensForaDoPrazo?: number;
+  // O checklist que vale na obra escolhida é o da InterCement.
+  modeloInterCement?: boolean;
+  // Tema sem checklist aprovado: ainda não dá para inspecionar.
+  aguardandoAprovacao?: boolean;
+  // Os itens têm cilindro, tipo e validades de extintor.
+  controlaExtintor?: boolean;
+}
+
+// Onde o item fica e, no extintor, o que a inspeção controla. Datas em AAAA-MM-DD.
+export interface DadosItemInspecionavel {
+  setor?: string | null;
+  local?: string | null;
+  numeroCilindro?: string | null;
+  tipoExtintor?: string | null;
+  capacidade?: string | null;
+  validadeCarga?: string | null;
+  validadeTesteHidrostatico?: string | null;
 }
 
 export interface ItemInspecionavelResumo {
@@ -3644,6 +3667,7 @@ export interface ItemInspecionavelResumo {
   responsavelInspecaoUsuarioId?: string | null;
   responsavelInspecaoNome?: string | null;
   proximaInspecaoEm?: string | null;
+  dados?: DadosItemInspecionavel | null;
 }
 
 export interface NovoTemaInspecaoItem {
@@ -5151,6 +5175,8 @@ export const categoriaAlertaLabel: Record<string, string> = {
   Treinamento: 'Treinamentos',
   ItemHigienizacao: 'Higienização',
   AtivoSst: 'Ativos (Extintores/Equipamentos)',
+  ExtintorCarga: 'Extintores (recarga)',
+  ExtintorTesteHidrostatico: 'Extintores (teste hidrostático)',
   NaoConformidade: 'Ocorrências de inspeção',
   AcaoPlano: 'Ações do plano',
   AcidenteObito: 'Ocorrências (óbito)',
@@ -5331,6 +5357,8 @@ export const TipoModuloAlerta = {
   Acidente: 17,
   // Troca de função sem ASO de mudança de risco (TrocaFuncaoSemAsoAlertaProvider).
   TrocaFuncao: 18,
+  // Exigências de SSMA da InterCement (ExigenciaClienteAlertaProvider).
+  ExigenciaCliente: 19,
 } as const;
 
 export const moduloAlertaLabel: Record<number, string> = {
@@ -5352,6 +5380,7 @@ export const moduloAlertaLabel: Record<number, string> = {
   16: 'Documentos de terceirizados',
   17: 'Ocorrências',
   18: 'Troca de função (ASO de mudança de risco)',
+  19: 'Exigências InterCement',
 };
 
 export interface RegraAlerta {
@@ -8057,6 +8086,7 @@ export const api = {
     criar: (checklist: NovoChecklistModelo) =>
       request<{ id: string }>('/api/checklistmodelos', { method: 'POST', body: JSON.stringify(checklist) }),
     excluir: (id: string) => request<void>(`/api/checklistmodelos/${id}`, { method: 'DELETE' }),
+    aprovar: (id: string) => request<void>(`/api/checklistmodelos/${id}/aprovar`, { method: 'POST' }),
     novaVersao: (id: string, itens: NovoChecklistModeloItem[]) =>
       request<{ id: string }>(`/api/checklistmodelos/${id}/novaVersao`, {
         method: 'POST',
@@ -8395,7 +8425,7 @@ export const api = {
   },
   // Temas de inspeção criados pelo usuário (card "+" da aba Inspeções).
   temasInspecao: {
-    listar: () => request<TemaInspecaoResumo[]>('/api/temas-inspecao'),
+    listar: (obraId?: string) => request<TemaInspecaoResumo[]>(`/api/temas-inspecao${obraId ? `?obraId=${obraId}` : ''}`),
     criar: (nome: string, itens: NovoTemaInspecaoItem[], periodicidadeDiasPadrao?: number | null) =>
       request<{ id: string }>('/api/temas-inspecao', { method: 'POST', body: JSON.stringify({ nome, itens, periodicidadeDiasPadrao: periodicidadeDiasPadrao ?? null }) }),
     listarItens: (temaId: string, obraId?: string) =>
@@ -8408,12 +8438,34 @@ export const api = {
         descricao?: string | null;
         periodicidadeInspecaoDias?: number | null;
         responsavelInspecaoUsuarioId?: string | null;
+        dados?: DadosItemInspecionavel | null;
       },
     ) => request<{ id: string }>(`/api/temas-inspecao/${temaId}/itens`, { method: 'POST', body: JSON.stringify(dados) }),
     atualizarItem: (
       itemId: string,
-      dados: { descricao?: string | null; periodicidadeInspecaoDias: number | null; responsavelInspecaoUsuarioId: string | null },
+      dados: { descricao?: string | null; periodicidadeInspecaoDias: number | null; responsavelInspecaoUsuarioId: string | null; dados?: DadosItemInspecionavel | null },
     ) => request<void>(`/api/temas-inspecao/itens/${itemId}`, { method: 'PUT', body: JSON.stringify(dados) }),
+    // Destino do QR Code da etiqueta.
+    obterItem: (itemId: string) => request<{ id: string; temaInspecaoId: string; obraId: string; rotulo: string }>(`/api/temas-inspecao/itens/${itemId}`),
+    baixarEtiquetas: async (temaId: string, filtro: { obraId?: string; setor?: string; itemId?: string }) => {
+      const q = new URLSearchParams(Object.entries(filtro).filter(([, v]) => v) as [string, string][]);
+      const blob = await baixarBlobOuNulo(`/api/temas-inspecao/${temaId}/etiquetas?${q}`);
+      if (!blob) throw new Error('Não foi possível gerar as etiquetas.');
+      return blob;
+    },
+    baixarPlanilhaModelo: async (temaId: string) => {
+      const blob = await baixarBlobOuNulo(`/api/temas-inspecao/${temaId}/planilha-modelo`);
+      if (!blob) throw new Error('Não foi possível baixar o modelo.');
+      return blob;
+    },
+    importarItens: (temaId: string, dados: { obraId: string; arquivo: File; periodicidadeInspecaoDias: number | null; responsavelInspecaoUsuarioId: string | null }) => {
+      const f = new FormData();
+      f.append('obraId', dados.obraId);
+      f.append('arquivo', dados.arquivo);
+      if (dados.periodicidadeInspecaoDias) f.append('periodicidadeInspecaoDias', String(dados.periodicidadeInspecaoDias));
+      if (dados.responsavelInspecaoUsuarioId) f.append('responsavelInspecaoUsuarioId', dados.responsavelInspecaoUsuarioId);
+      return enviarFormulario<{ cadastrados: number; jaExistiam: number }>(`/api/temas-inspecao/${temaId}/itens/importar`, f);
+    },
     // Só Administrador (exclusão lógica; o histórico de inspeções é preservado).
     excluirItem: (itemId: string) => request<void>(`/api/temas-inspecao/itens/${itemId}`, { method: 'DELETE' }),
     obterOuCriarInspecaoAtual: (itemId: string) =>

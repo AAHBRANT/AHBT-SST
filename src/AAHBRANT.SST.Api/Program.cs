@@ -197,6 +197,7 @@ await DocumentoExigidoEmpresaSeeder.ExecutarAsync(app.Services);
 await ChecklistAlojamentoSeeder.ExecutarAsync(app.Services);
 await ChecklistVeiculoSeeder.ExecutarAsync(app.Services);
 await TemasInspecaoPadraoSeeder.ExecutarAsync(app.Services);
+await ModelosInspecaoInterCementSeeder.ExecutarAsync(app.Services);
 await ConfiguracaoAlojamentoSeeder.ExecutarAsync(app.Services);
 await MateriaisApoioSeeder.ExecutarAsync(app.Services);
 await ObraDadosEnquadramentoSeeder.ExecutarAsync(app.Services);

@@ -3982,7 +3982,6 @@ public static class NovidadesSeeder
                     "Com a obra parada, o sistema continuava cobrando DDS, alertas, pendências e envios como se ela estivesse trabalhando.",
                     "Os dias de obra paralisada saem das médias e indicadores: não contam como falta de DDS, a semana pode ser encerrada, os alertas da obra ficam congelados (exceto ocorrências) e os envios automáticos não saem para ela."),
             }),
-        // 5.238.0 está reservada para Exigências da InterCement (ramo feature/caxitu-etapa1-exigencias-cliente).
         new(
             Versao: "5.239.0",
             Titulo: "PGR pela EAP: o sistema aponta o que falta",
@@ -3997,6 +3996,29 @@ public static class NovidadesSeeder
                     "Título não vira atividade",
                     "Títulos da EAP entravam junto com os próprios subitens e sobravam num GHE \"a conferir\".",
                     "Agora só os subitens entram nos GHEs."),
+            }),
+        new(
+            Versao: "5.240.0",
+            Titulo: "Exigências da InterCement por obra",
+            DataPublicacao: new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Envio mensal, documentos e desvios da InterCement",
+                    "Os prazos do BancoDoc, a validade de ART, LTCAT e laudos e os desvios notificados pela InterCement eram controlados fora do sistema.",
+                    "Em Gestão de SST há a aba Exigências InterCement: envio mensal até o dia 25 com atraso e multa estimada, documentos com validade e aviso, e desvios com prazo de defesa, reincidência e autodeclaração. Só vale para a obra com a opção ligada em Administração › Obras › Editar."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Modelos de inspeção da InterCement",
+                    "Todas as obras usavam os mesmos checklists de inspeção, sem os itens que a InterCement pede.",
+                    "Na obra com a opção InterCement ligada, a inspeção já abre com o checklist adaptado do formulário dela (extintores, andaimes, escavações, munck e outros) e aparecem temas novos, como Tirfor e Máquina de Solda. As outras obras continuam com os modelos atuais."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Editar e aprovar o checklist dentro do tema",
+                    "Para mudar um checklist era preciso ir ao catálogo, e os itens só entravam no fim da lista.",
+                    "Em Inspeções, abra o tema e clique em Editar checklist para mudar, incluir, tirar ou reordenar itens. Temas da InterCement sem formulário recebido ficam como Aguardando aprovação e só podem ser inspecionados depois de aprovados."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Itens de inspeção por setor e sala, com QR Code",
+                    "O setor e a sala do item iam escritos à mão no nome, sem filtro, e a validade do extintor não tinha onde ser registrada.",
+                    "Cada item tem setor e sala e a lista fica separada por setor. O extintor tem cilindro, tipo, capacidade, validade da carga e do teste hidrostático, com aviso antes de vencer. Dá para cadastrar todos por planilha e imprimir etiquetas: ao ler o QR Code com o celular, abre aquele item para inspecionar."),
             }),
     };
 

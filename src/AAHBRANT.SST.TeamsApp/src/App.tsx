@@ -19,6 +19,7 @@ import { Carregando } from '@ui';
 // precache do service worker (vite.config.ts). O shell (AppShell) continua no bundle inicial.
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const GestaoSstPage = lazy(() => import('./pages/gestao-sst/GestaoSstPage').then((m) => ({ default: m.GestaoSstPage })));
+const AbrirItemPage = lazy(() => import('./pages/inspecoes/AbrirItemPage').then((m) => ({ default: m.AbrirItemPage })));
 const OperacaoPage = lazy(() => import('./pages/operacao/OperacaoPage').then((m) => ({ default: m.OperacaoPage })));
 const OcorrenciasPage = lazy(() => import('./pages/ocorrencias/OcorrenciasPage').then((m) => ({ default: m.OcorrenciasPage })));
 const PessoasPage = lazy(() => import('./pages/pessoas/PessoasPage').then((m) => ({ default: m.PessoasPage })));
@@ -174,6 +175,8 @@ function AppRoteado() {
             />
             <Route element={<LayoutComTeams />}>
               <Route path="/" element={<DashboardPage />} />
+              {/* QR Code da etiqueta do item de inspeção. Exige login, por isso fica dentro do layout. */}
+              <Route path="/item/:itemId" element={<AbrirItemPage />} />
 
               {/* Galeria da camada ui/ (spec 2026-09-07 §6) — só em desenvolvimento. */}
               {import.meta.env.DEV && <Route path="/ui-galeria" element={<GaleriaPage />} />}

@@ -18,7 +18,12 @@ public class CriarNovaVersaoChecklistModeloCommandValidator : AbstractValidator<
     public CriarNovaVersaoChecklistModeloCommandValidator()
     {
         RuleFor(x => x.ChecklistModeloId).NotEmpty();
-        RuleFor(x => x.Itens).NotEmpty();
+        RuleFor(x => x.Itens).NotEmpty().WithMessage("Adicione ao menos um item ao checklist.");
+        RuleForEach(x => x.Itens).ChildRules(item =>
+        {
+            item.RuleFor(i => i.Descricao).NotEmpty().WithMessage("Todo item do checklist precisa de uma descrição.").MaximumLength(500);
+            item.RuleFor(i => i.Secao).MaximumLength(150);
+        });
     }
 }
 
@@ -40,7 +45,10 @@ public class CriarNovaVersaoChecklistModeloCommandHandler : IRequestHandler<Cria
             TipoVeiculo = anterior.TipoVeiculo,
             // Sem copiar o tema, a nova versão do checklist de um tema deixaria de ser achada por ele.
             TemaInspecaoId = anterior.TemaInspecaoId,
-            Versao = anterior.Versao + 1,
+            InterCement = anterior.InterCement,
+            // Rascunho continua rascunho, na mesma versão, até ser aprovado.
+            AguardandoAprovacao = anterior.AguardandoAprovacao,
+            Versao = anterior.AguardandoAprovacao ? anterior.Versao : anterior.Versao + 1,
             ChecklistModeloAnteriorId = anterior.Id,
         };
 

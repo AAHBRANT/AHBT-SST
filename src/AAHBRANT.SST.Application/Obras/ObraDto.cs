@@ -26,6 +26,9 @@ public class ObraDto
     // Flags de MetodoAutenticacaoObra: quais métodos de assinatura eletrônica a obra aceita.
     public MetodoAutenticacaoObra MetodosAssinatura { get; set; }
 
+    // Nulo = a obra não segue as exigências de SSMA da InterCement.
+    public DateTime? ExigenciasInterCementDesde { get; set; }
+
     // Paralisação (20/12/2026): período aberto (em curso ou agendado) e todos os períodos ativos, para a UI
     // descontar os dias parados das médias.
     public ParalisacaoObraDto? ParalisacaoAtual { get; set; }

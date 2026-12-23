@@ -1,5 +1,6 @@
 import { Abas, useAbaNaUrl } from '@ui';
 import {
+  BuildingFactory24Regular,
   ClipboardTaskListLtr24Regular,
   DocumentCheckmark24Regular,
   DocumentText24Regular,
@@ -11,10 +12,11 @@ import { SaudeOcupacionalPage } from '../saude-ocupacional/SaudeOcupacionalPage'
 import { TreinamentosPage } from '../treinamentos/TreinamentosPage';
 import { RequisitosLegaisPage } from '../requisitoslegais/RequisitosLegaisPage';
 import { MateriaisApoioTab } from './MateriaisApoioTab';
+import { ExigenciasClientePage } from '../exigencias-cliente/ExigenciasClientePage';
 
-type SecaoGestaoSst = 'pgr' | 'pcmso' | 'treinamentos' | 'documentos' | 'requisitos-legais';
+type SecaoGestaoSst = 'pgr' | 'pcmso' | 'treinamentos' | 'documentos' | 'requisitos-legais' | 'exigencias-cliente';
 
-const SECOES_VALIDAS: SecaoGestaoSst[] = ['pgr', 'pcmso', 'treinamentos', 'documentos', 'requisitos-legais'];
+const SECOES_VALIDAS: SecaoGestaoSst[] = ['pgr', 'pcmso', 'treinamentos', 'documentos', 'requisitos-legais', 'exigencias-cliente'];
 
 // Item "Gestão de SST" da sidebar (pedido do usuário, 02/09, réplica de mockup): a gaveta com os
 // itens do grupo virou uma única entrada de menu — os antigos itens (PGR/GRO, PCMSO, Treinamentos,
@@ -42,6 +44,7 @@ export function GestaoSstPage() {
           { valor: 'treinamentos', rotulo: 'Treinamentos', icone: <ClipboardTaskListLtr24Regular /> },
           { valor: 'documentos', rotulo: 'Documentos & Procedimentos', icone: <DocumentText24Regular /> },
           { valor: 'requisitos-legais', rotulo: 'Requisitos Legais', icone: <DocumentCheckmark24Regular /> },
+          { valor: 'exigencias-cliente', rotulo: 'Exigências InterCement', icone: <BuildingFactory24Regular /> },
         ]}
       />
 
@@ -50,6 +53,7 @@ export function GestaoSstPage() {
       {secao === 'treinamentos' && <TreinamentosPage mostrarTitulo={false} />}
       {secao === 'documentos' && <MateriaisApoioTab />}
       {secao === 'requisitos-legais' && <RequisitosLegaisPage mostrarTitulo={false} />}
+      {secao === 'exigencias-cliente' && <ExigenciasClientePage />}
     </div>
   );
 }

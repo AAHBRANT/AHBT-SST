@@ -177,7 +177,10 @@ public enum TipoAlerta
     // nem confirmado "sem impacto" pelo engenheiro (PcmsoAlertaProvider, 30/11/2026).
     PcmsoRevisaoPendente = 41,
     // CAT de acidente com funcionário ainda sem número registrado (AcidenteAlertaProvider, 09/12/2026).
-    CatPendente = 42
+    CatPendente = 42,
+    // Exigências da InterCement (documentos, envio mensal ao BancoDoc e defesa de desvio), 22/12/2026.
+    ExigenciaClienteVencendo = 43,
+    ExigenciaClienteVencida = 44
 }
 
 public enum SeveridadeAlerta
@@ -218,7 +221,54 @@ public enum TipoModuloAlerta
     // Ocorrências (acidentes): providências de óbito e laudo em espera (AcidenteAlertaProvider).
     Acidente = 17,
     // Troca de função sem ASO de mudança de risco (TrocaFuncaoSemAsoAlertaProvider), 12/11/2026.
-    TrocaFuncao = 18
+    TrocaFuncao = 18,
+    // Exigências de SSMA do cliente InterCement (ExigenciaClienteAlertaProvider), 22/12/2026.
+    ExigenciaCliente = 19
+}
+
+// Documentos que a InterCement exige e que não tinham controle próprio no G-SST (Manual de SSMA V.6).
+public enum TipoDocumentoExigencia
+{
+    Art = 1,
+    Ltcat = 2,
+    Ppr = 3,
+    Pca = 4,
+    LaudoInsalubridadePericulosidade = 5,
+    AnaliseErgonomica = 6,
+    // PGR e PCMSO não entram aqui: já têm módulo e validade próprios no G-SST.
+    PlanoDemolicao = 9,
+    TermoCompromisso = 10,
+    Outro = 99
+}
+
+public enum SituacaoBancoDoc
+{
+    NaoEnviado = 1,
+    Enviado = 2,
+    Aprovado = 3,
+    Reprovado = 4
+}
+
+public enum OrigemDesvioCliente
+{
+    Notificacao = 1,
+    Autodeclaracao = 2
+}
+
+// Tabela 1 do anexo de penalidades da InterCement (12/2026).
+public enum NivelDesvioCliente
+{
+    Leve = 1,
+    Media = 2,
+    Grave = 3,
+    Gravissima = 4
+}
+
+public enum ResultadoDesvioCliente
+{
+    EmAnalise = 1,
+    PenalidadeMantida = 2,
+    PenalidadeCancelada = 3
 }
 
 public enum StatusAlerta

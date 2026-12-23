@@ -46,6 +46,14 @@ public class ChecklistModelosController : ControllerBase
     }
 
     [Authorize(Policy = "checklist:gerenciar")]
+    [HttpPost("{id:guid}/aprovar")]
+    public async Task<IActionResult> Aprovar(Guid id, CancellationToken ct)
+    {
+        await _mediator.Send(new AprovarChecklistModeloCommand(id), ct);
+        return NoContent();
+    }
+
+    [Authorize(Policy = "checklist:gerenciar")]
     [HttpPost("{id:guid}/novaVersao")]
     public async Task<IActionResult> NovaVersao(Guid id, NovaVersaoChecklistModeloRequestBody body, CancellationToken ct)
     {

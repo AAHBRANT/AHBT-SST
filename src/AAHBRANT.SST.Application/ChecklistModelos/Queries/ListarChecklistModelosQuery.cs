@@ -31,7 +31,10 @@ public class ListarChecklistModelosQueryHandler : IRequestHandler<ListarChecklis
             TemaInspecaoId = c.TemaInspecaoId,
             Versao = c.Versao,
             ChecklistModeloAnteriorId = c.ChecklistModeloAnteriorId,
-            QuantidadeItens = c.Itens.Count(i => i.Ativo)
+            QuantidadeItens = c.Itens.Count(i => i.Ativo),
+            InterCement = c.InterCement,
+            AguardandoAprovacao = c.AguardandoAprovacao,
+            AprovadoEm = c.AprovadoEm
         }).ToList();
     }
 }

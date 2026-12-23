@@ -37,6 +37,10 @@ public class Obra : AuditableEntity
     // CNPJ e logo da obra aparecem no cabeçalho da ficha consolidada; logo é opcional, com fallback
     // em texto (nome da obra) quando ausente.
     public string? Cnpj { get; set; }
+
+    // Exigências de SSMA da InterCement (22/12/2026): nulo = obra não segue; preenchida = desde quando valem.
+    // É também o primeiro mês do envio mensal ao BancoDoc.
+    public DateTime? ExigenciasInterCementDesde { get; set; }
     public byte[]? LogoConteudo { get; set; }
     public string? LogoContentType { get; set; }
 

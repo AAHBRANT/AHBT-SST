@@ -22,6 +22,13 @@ public class ItemInspecionavelConfiguracao : IEntityTypeConfiguration<ItemInspec
     {
         builder.Property(i => i.Identificacao).IsRequired().HasMaxLength(150);
         builder.Property(i => i.Descricao).HasMaxLength(500);
+        builder.Property(i => i.Setor).HasMaxLength(100);
+        builder.Property(i => i.Local).HasMaxLength(100);
+        builder.Property(i => i.NumeroCilindro).HasMaxLength(50);
+        builder.Property(i => i.TipoExtintor).HasMaxLength(50);
+        builder.Property(i => i.Capacidade).HasMaxLength(30);
+        builder.Property(i => i.ValidadeCarga).HasColumnType("date");
+        builder.Property(i => i.ValidadeTesteHidrostatico).HasColumnType("date");
         builder.HasOne(i => i.TemaInspecao).WithMany()
             .HasForeignKey(i => i.TemaInspecaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(i => i.Obra).WithMany()

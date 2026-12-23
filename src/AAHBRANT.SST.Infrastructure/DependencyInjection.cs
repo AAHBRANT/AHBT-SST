@@ -199,6 +199,8 @@ public static class DependencyInjection
         services.Configure<AssinaturaOptions>(configuration.GetSection("Assinatura"));
         services.AddScoped<IQrCodeDocumentoService, QrCodeDocumentoService>();
         services.AddScoped<IQrCodePerfilPublicoService, QrCodePerfilPublicoService>();
+        services.AddScoped<Application.Inspecoes.Temas.IEtiquetaItemPdfService, Documentos.EtiquetaItemPdfService>();
+        services.AddSingleton<Application.Inspecoes.Temas.IPlanilhaItensInspecao, Documentos.PlanilhaItensInspecao>();
         services.AddScoped<IRegistradorAssinaturaService, RegistradorAssinaturaService>();
         services.AddScoped<IRegistradorRastreabilidadeService, RegistradorRastreabilidadeService>();
 

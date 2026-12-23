@@ -228,6 +228,9 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<ConfiguracaoEnvioAgendado> ConfiguracoesEnvioAgendado => Set<ConfiguracaoEnvioAgendado>();
     public DbSet<PausaEnvioObra> PausasEnvioObra => Set<PausaEnvioObra>();
     public DbSet<ParalisacaoObra> ParalisacoesObra => Set<ParalisacaoObra>();
+    public DbSet<DocumentoExigenciaCliente> DocumentosExigenciaCliente => Set<DocumentoExigenciaCliente>();
+    public DbSet<CompetenciaExigenciaCliente> CompetenciasExigenciaCliente => Set<CompetenciaExigenciaCliente>();
+    public DbSet<DesvioExigenciaCliente> DesviosExigenciaCliente => Set<DesvioExigenciaCliente>();
     public DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi => Set<ConfiguracaoEstoqueEpi>();
     public DbSet<NovidadeVersaoItem> NovidadesVersaoItens => Set<NovidadeVersaoItem>();
     public DbSet<NovidadeVisualizacao> NovidadesVisualizacao => Set<NovidadeVisualizacao>();
@@ -298,6 +301,12 @@ public class SstDbContext : DbContext, IAppDbContext
             c.Ativo && (c.ObraId == null || _usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId.Value)));
         modelBuilder.Entity<ContatoObra>().HasQueryFilter(c =>
             c.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId)));
+        modelBuilder.Entity<DocumentoExigenciaCliente>().HasQueryFilter(x =>
+            x.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(x.ObraId)));
+        modelBuilder.Entity<CompetenciaExigenciaCliente>().HasQueryFilter(x =>
+            x.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(x.ObraId)));
+        modelBuilder.Entity<DesvioExigenciaCliente>().HasQueryFilter(x =>
+            x.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(x.ObraId)));
         modelBuilder.Entity<ParalisacaoObra>().HasQueryFilter(p =>
             p.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(p.ObraId)));
         modelBuilder.Entity<RastreioEnvioWhatsApp>().HasQueryFilter(r =>

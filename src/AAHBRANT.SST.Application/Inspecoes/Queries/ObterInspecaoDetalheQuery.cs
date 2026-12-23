@@ -35,7 +35,7 @@ public class ObterInspecaoDetalheQueryHandler : IRequestHandler<ObterInspecaoDet
         // Mesma razão do veículo: item/tema excluídos (soft delete) não podem derrubar a inspeção histórica.
         var itemTema = inspecao.ItemInspecionavelId is null ? null : await _db.ItensInspecionaveis.IgnoreQueryFilters()
             .Where(i => i.Id == inspecao.ItemInspecionavelId)
-            .Select(i => new { i.Identificacao, i.TemaInspecaoId, TemaNome = i.TemaInspecao != null ? i.TemaInspecao.Nome : null })
+            .Select(i => new { i.Identificacao, i.Setor, i.Local, i.TemaInspecaoId, TemaNome = i.TemaInspecao != null ? i.TemaInspecao.Nome : null })
             .FirstOrDefaultAsync(ct);
         var responsavelNome = await _db.Usuarios.IgnoreQueryFilters()
             .Where(u => u.Id == inspecao.ResponsavelUsuarioId)
@@ -83,7 +83,7 @@ public class ObterInspecaoDetalheQueryHandler : IRequestHandler<ObterInspecaoDet
                 VeiculoMarcaModelo = veiculo?.MarcaModelo,
                 VeiculoEmpresa = veiculo?.Empresa,
                 ItemInspecionavelId = inspecao.ItemInspecionavelId,
-                ItemInspecionavelIdentificacao = itemTema?.Identificacao,
+                ItemInspecionavelIdentificacao = itemTema is null ? null : Temas.LocalItem.Rotulo(itemTema.Identificacao, itemTema.Setor, itemTema.Local),
                 TemaInspecaoId = itemTema?.TemaInspecaoId,
                 TemaInspecaoNome = itemTema?.TemaNome,
                 ChecklistModeloId = inspecao.ChecklistModeloId,

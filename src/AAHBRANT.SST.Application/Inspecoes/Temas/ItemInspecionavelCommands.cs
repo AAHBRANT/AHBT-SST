@@ -11,7 +11,7 @@ namespace AAHBRANT.SST.Application.Inspecoes.Temas;
 // PeriodicidadeInspecaoDias nulo no cadastro herda a periodicidade padrão do tema.
 public record CriarItemInspecionavelCommand(
     Guid TemaInspecaoId, Guid ObraId, string Identificacao, string? Descricao,
-    int? PeriodicidadeInspecaoDias = null, Guid? ResponsavelInspecaoUsuarioId = null) : IRequest<Guid>;
+    int? PeriodicidadeInspecaoDias = null, Guid? ResponsavelInspecaoUsuarioId = null, DadosItemInspecionavel? Dados = null) : IRequest<Guid>;
 
 public class CriarItemInspecionavelCommandValidator : AbstractValidator<CriarItemInspecionavelCommand>
 {
@@ -19,6 +19,7 @@ public class CriarItemInspecionavelCommandValidator : AbstractValidator<CriarIte
     {
         RuleFor(x => x.TemaInspecaoId).NotEmpty();
         RuleFor(x => x.ObraId).NotEmpty().WithMessage("Selecione a obra do item.");
+        RuleFor(x => x.Dados!).SetValidator(new DadosItemInspecionavelValidator()).When(x => x.Dados is not null);
         RuleFor(x => x.Identificacao).NotEmpty().WithMessage("Informe como o item é identificado (ex.: Andaime A-03).").MaximumLength(150);
         RuleFor(x => x.Descricao).MaximumLength(500);
         RuleFor(x => x.PeriodicidadeInspecaoDias)
@@ -39,6 +40,8 @@ public class CriarItemInspecionavelCommandHandler : IRequestHandler<CriarItemIns
             ?? throw new KeyNotFoundException($"Tema {request.TemaInspecaoId} não encontrado.");
         if (!await _db.Obras.AnyAsync(o => o.Id == request.ObraId, ct))
             throw new KeyNotFoundException($"Obra {request.ObraId} não encontrada.");
+        if (tema.SomenteInterCement && !await ModeloInspecaoDaObra.SegueInterCementAsync(_db, request.ObraId, ct))
+            throw new InvalidOperationException($"\"{tema.Nome}\" é um modelo da InterCement e só vale para obra que segue as exigências dela.");
 
         var identificacao = request.Identificacao.Trim();
         var existentes = await _db.ItensInspecionaveis
@@ -63,21 +66,23 @@ public class CriarItemInspecionavelCommandHandler : IRequestHandler<CriarItemIns
             PeriodicidadeInspecaoDias = dias,
             ResponsavelInspecaoUsuarioId = dias.HasValue ? request.ResponsavelInspecaoUsuarioId : null,
         };
+        if (request.Dados is not null) await request.Dados.AplicarAsync(_db, item, tema.Nome, ct);
         _db.ItensInspecionaveis.Add(item);
         await _db.SaveChangesAsync(ct);
         return item.Id;
     }
 }
 
-// Edição da periodicidade e do responsável da inspeção de um item (e da descrição).
+// Edição da periodicidade e do responsável da inspeção de um item, da descrição e da localização. Dados nulo = não mexe.
 public record AtualizarItemInspecionavelCommand(
-    Guid Id, string? Descricao, int? PeriodicidadeInspecaoDias, Guid? ResponsavelInspecaoUsuarioId) : IRequest;
+    Guid Id, string? Descricao, int? PeriodicidadeInspecaoDias, Guid? ResponsavelInspecaoUsuarioId, DadosItemInspecionavel? Dados = null) : IRequest;
 
 public class AtualizarItemInspecionavelCommandValidator : AbstractValidator<AtualizarItemInspecionavelCommand>
 {
     public AtualizarItemInspecionavelCommandValidator()
     {
         RuleFor(x => x.Id).NotEmpty();
+        RuleFor(x => x.Dados!).SetValidator(new DadosItemInspecionavelValidator()).When(x => x.Dados is not null);
         RuleFor(x => x.Descricao).MaximumLength(500);
         RuleFor(x => x.PeriodicidadeInspecaoDias)
             .InclusiveBetween(PeriodicidadeInspecao.MinimoDias, PeriodicidadeInspecao.MaximoDias)
@@ -96,12 +101,13 @@ public class AtualizarItemInspecionavelCommandHandler : IRequestHandler<Atualiza
 
     public async Task Handle(AtualizarItemInspecionavelCommand request, CancellationToken ct)
     {
-        var item = await _db.ItensInspecionaveis.FirstOrDefaultAsync(i => i.Id == request.Id, ct)
+        var item = await _db.ItensInspecionaveis.Include(i => i.TemaInspecao).FirstOrDefaultAsync(i => i.Id == request.Id, ct)
             ?? throw new KeyNotFoundException($"Item {request.Id} não encontrado.");
         if (request.ResponsavelInspecaoUsuarioId is { } responsavelId && !await _db.Usuarios.AnyAsync(u => u.Id == responsavelId, ct))
             throw new KeyNotFoundException($"Usuário {responsavelId} não encontrado.");
 
         item.Descricao = string.IsNullOrWhiteSpace(request.Descricao) ? null : request.Descricao.Trim();
+        if (request.Dados is not null) await request.Dados.AplicarAsync(_db, item, item.TemaInspecao?.Nome ?? string.Empty, ct);
         item.PeriodicidadeInspecaoDias = request.PeriodicidadeInspecaoDias;
         item.ResponsavelInspecaoUsuarioId = request.PeriodicidadeInspecaoDias.HasValue ? request.ResponsavelInspecaoUsuarioId : null;
         await _db.SaveChangesAsync(ct);

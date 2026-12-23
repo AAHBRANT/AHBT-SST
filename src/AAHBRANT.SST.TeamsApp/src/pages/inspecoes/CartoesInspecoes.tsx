@@ -21,6 +21,7 @@ import {
 import { Add24Regular, ChevronRight20Regular, ClipboardTaskListLtr20Regular, Delete24Regular, Home24Regular, VehicleTruckProfile24Regular } from '@fluentui/react-icons';
 import { api, StatusInspecao, TipoInspecao, type TemaInspecaoResumo } from '../../lib/api';
 import type { InspecaoCampo } from '../../lib/offline/inspecoes';
+import { useFiltroObra } from '../../lib/ObraAtivaContext';
 import { useSucessoToast } from '../../hooks/useSucessoToast';
 import { AlojamentoTab } from './AlojamentoTab';
 import { VeiculosTab } from './VeiculosTab';
@@ -119,6 +120,7 @@ function CartaoTema({ tema, aoAbrir }: { tema: TemaInspecaoResumo; aoAbrir: () =
     tema.totalItens === 0 ? 'Nenhum item cadastrado' : `${tema.totalItens} ${tema.totalItens === 1 ? 'item' : 'itens'}`,
     fora > 0 ? `${fora} fora do prazo` : null,
     vencendo > 0 ? `${vencendo} ${vencendo === 1 ? 'vence' : 'vencem'} em até 7 dias` : null,
+    tema.aguardandoAprovacao ? 'aguardando aprovação' : tema.modeloInterCement ? 'modelo InterCement' : null,
     tema.itensComInspecaoEmAndamento > 0 ? `${tema.itensComInspecaoEmAndamento} em andamento` : null,
   ].filter(Boolean);
   const tomPonto = fora > 0 ? 'alerta' : vencendo > 0 ? 'atencao' : null;
@@ -176,6 +178,7 @@ export function CartoesInspecoes() {
   const [params, setParams] = useSearchParams();
   const cartao = params.get('cartao');
   const sucessoToast = useSucessoToast();
+  const [obraId] = useFiltroObra();
   const [temas, setTemas] = useState<TemaInspecaoResumo[]>([]);
   const [inspecoes, setInspecoes] = useState<InspecaoCampo[]>([]);
   const [ocultarSemItens, setOcultarSemItens] = useState(false);
@@ -206,11 +209,11 @@ export function CartoesInspecoes() {
 
   const carregarTemas = useCallback(async () => {
     try {
-      setTemas(await api.temasInspecao.listar());
+      setTemas(await api.temasInspecao.listar(obraId || undefined));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao carregar os temas de inspeção.');
     }
-  }, []);
+  }, [obraId]);
 
   useEffect(() => {
     void carregarTemas();

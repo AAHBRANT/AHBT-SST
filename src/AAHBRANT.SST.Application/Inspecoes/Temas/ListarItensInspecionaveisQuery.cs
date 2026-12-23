@@ -25,7 +25,8 @@ public record ItemInspecionavelResumoDto(
     int? PeriodicidadeInspecaoDias = null,
     Guid? ResponsavelInspecaoUsuarioId = null,
     string? ResponsavelInspecaoNome = null,
-    DateTime? ProximaInspecaoEm = null);
+    DateTime? ProximaInspecaoEm = null,
+    DadosItemInspecionavel? Dados = null);
 
 public record ListarItensInspecionaveisQuery(Guid TemaInspecaoId, Guid? ObraId) : IRequest<List<ItemInspecionavelResumoDto>>;
 
@@ -42,7 +43,7 @@ public class ListarItensInspecionaveisQueryHandler : IRequestHandler<ListarItens
         if (request.ObraId is { } obraId) query = query.Where(i => i.ObraId == obraId);
 
         var itens = await query
-            .OrderBy(i => i.Identificacao)
+            .OrderBy(i => i.Setor).ThenBy(i => i.Local).ThenBy(i => i.Identificacao)
             .Select(i => new
             {
                 i.Id,
@@ -55,6 +56,7 @@ public class ListarItensInspecionaveisQueryHandler : IRequestHandler<ListarItens
                 i.ResponsavelInspecaoUsuarioId,
                 ResponsavelInspecaoNome = i.ResponsavelInspecaoUsuario != null ? i.ResponsavelInspecaoUsuario.Nome : null,
                 i.CreatedAtUtc,
+                i.Setor, i.Local, i.NumeroCilindro, i.TipoExtintor, i.Capacidade, i.ValidadeCarga, i.ValidadeTesteHidrostatico,
                 Inspecoes = _db.Inspecoes
                     .Where(x => x.ItemInspecionavelId == i.Id)
                     .OrderByDescending(x => x.Data)
@@ -87,7 +89,8 @@ public class ListarItensInspecionaveisQueryHandler : IRequestHandler<ListarItens
                 ultimaConcluida is null ? null : (int)(hoje - ultimaConcluida.Data).TotalDays,
                 emAndamento, ultimaConcluida, i.Inspecoes,
                 i.PeriodicidadeInspecaoDias, i.ResponsavelInspecaoUsuarioId, i.ResponsavelInspecaoNome,
-                PeriodicidadeInspecao.ProximaEm(i.PeriodicidadeInspecaoDias, ultimaConcluida?.Data, i.CreatedAtUtc));
+                PeriodicidadeInspecao.ProximaEm(i.PeriodicidadeInspecaoDias, ultimaConcluida?.Data, i.CreatedAtUtc),
+                new DadosItemInspecionavel(i.Setor, i.Local, i.NumeroCilindro, i.TipoExtintor, i.Capacidade, i.ValidadeCarga, i.ValidadeTesteHidrostatico));
         }).ToList();
     }
 }

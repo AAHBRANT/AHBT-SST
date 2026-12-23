@@ -75,7 +75,8 @@ public class AlertaEngineService : IAlertaEngineService
         var hoje = FusoBrasilia.Hoje();
 
         // Obra paralisada hoje (20/12/2026): os alertas dela ficam congelados — não cria, não atualiza e não
-        // resolve. Exceção: Acidente (prazos legais da CAT/investigação correm mesmo com a obra parada).
+        // resolve. Exceção: Acidente (prazos legais da CAT/investigação correm mesmo com a obra parada) e
+        // ExigenciaCliente (o envio mensal e o prazo de defesa do contrato também não param).
         var obrasParalisadas = await _calendario.ObrasParalisadasEmAsync(hoje, ct);
 
         foreach (var provider in _providers)
@@ -86,7 +87,7 @@ public class AlertaEngineService : IAlertaEngineService
 
             foreach (var item in itens)
             {
-                if (provider.Modulo != TipoModuloAlerta.Acidente && item.ObraId is { } obraItem && obrasParalisadas.Contains(obraItem))
+                if (provider.Modulo is not (TipoModuloAlerta.Acidente or TipoModuloAlerta.ExigenciaCliente) && item.ObraId is { } obraItem && obrasParalisadas.Contains(obraItem))
                     continue;
 
                 var diasRestantes = (item.DataVencimento.Date - hoje).Days;

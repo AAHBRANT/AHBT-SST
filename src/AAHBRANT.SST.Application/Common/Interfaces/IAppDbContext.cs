@@ -218,6 +218,9 @@ public interface IAppDbContext
     DbSet<ConfiguracaoEnvioAgendado> ConfiguracoesEnvioAgendado { get; }
     DbSet<PausaEnvioObra> PausasEnvioObra { get; }
     DbSet<ParalisacaoObra> ParalisacoesObra { get; }
+    DbSet<DocumentoExigenciaCliente> DocumentosExigenciaCliente { get; }
+    DbSet<CompetenciaExigenciaCliente> CompetenciasExigenciaCliente { get; }
+    DbSet<DesvioExigenciaCliente> DesviosExigenciaCliente { get; }
     DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi { get; }
     DbSet<NovidadeVersaoItem> NovidadesVersaoItens { get; }
     DbSet<NovidadeVisualizacao> NovidadesVisualizacao { get; }

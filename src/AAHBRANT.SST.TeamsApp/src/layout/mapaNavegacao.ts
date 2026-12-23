@@ -24,6 +24,7 @@ export const modulosNav: Record<string, ModuloNav> = {
       { valor: 'treinamentos', rotulo: 'Treinamentos' },
       { valor: 'documentos', rotulo: 'Documentos & Procedimentos' },
       { valor: 'requisitos-legais', rotulo: 'Requisitos Legais' },
+      { valor: 'exigencias-cliente', rotulo: 'Exigências InterCement' },
     ],
   },
   operacao: {
