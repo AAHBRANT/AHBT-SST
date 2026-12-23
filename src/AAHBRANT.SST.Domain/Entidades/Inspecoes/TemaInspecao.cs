@@ -15,6 +15,10 @@ public class TemaInspecao : AuditableEntity
     // Tema que só existe nos formulários da InterCement (ex.: Tirfor): aparece só nas obras que seguem as
     // exigências dela (Obra.ExigenciasInterCementDesde), 23/12/2026.
     public bool SomenteInterCement { get; set; }
+
+    // Selo do adesivo de inspeção quando o item do tema passa na inspeção (17/11/2026): Liberado (objeto de
+    // uso/operação) ou Inspecionado (local/dispositivo). Com item Não Conforme o adesivo é NÃO LIBERADO.
+    public AAHBRANT.SST.Domain.Enums.ModeloAdesivoInspecao ModeloAdesivo { get; set; } = AAHBRANT.SST.Domain.Enums.ModeloAdesivoInspecao.Liberado;
 }
 
 // Item concreto a inspecionar dentro de um tema (ex.: "Andaime fachada norte"). Mudar de obra é

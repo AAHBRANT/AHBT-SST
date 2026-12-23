@@ -43,7 +43,7 @@ public class ItensPorSetorTests
         // Tela antiga, sem os campos novos, não apaga o que já estava.
         await new AtualizarItemInspecionavelCommandHandler(db).Handle(new(e.Id, "x", null, null), default);
         Assert.Equal("Almoxarifado", (await db.ItensInspecionaveis.SingleAsync(i => i.Id == e.Id)).Setor);
-        Assert.Equal("EXT-1 — Almoxarifado · Sala 2", (await new ObterItemInspecionavelQueryHandler(db).Handle(new(e.Id), default))!.Rotulo);
+        Assert.Equal("EXT-1 — Almoxarifado · Sala 2", LocalItem.Rotulo(e.Identificacao, e.Setor, e.Local));
     }
 
     [Fact]
@@ -68,13 +68,17 @@ public class ItensPorSetorTests
         for (var i = 1; i <= 13; i++)
             db.Add(new ItemInspecionavel { TemaInspecaoId = ext.Id, ObraId = obra.Id, Identificacao = $"EXT-{i}", Setor = i == 13 ? "Escritório" : "Almoxarifado" });
         await db.SaveChangesAsync();
-        var pdf = new EtiquetaItemPdfService(Options.Create(new AssinaturaOptions { UrlBaseValidacaoPublica = "https://sst.exemplo/" }));
-        var h = new GerarEtiquetasItensQueryHandler(db, pdf);
+        var pdf = new EtiquetaItemPdfService();
+        var qr = new QrCodePerfilPublicoService(Options.Create(new AssinaturaOptions { UrlBaseValidacaoPublica = "https://sst.exemplo/" }));
+        var h = new GerarEtiquetasItensQueryHandler(db, pdf, qr);
 
         Assert.NotEmpty(await h.Handle(new(ext.Id, obra.Id, null, null), default));
         Assert.NotEmpty(await h.Handle(new(ext.Id, null, "Escritório", null), default));
         await Assert.ThrowsAsync<InvalidOperationException>(() => h.Handle(new(ext.Id, obra.Id, "Não existe", null), default));
-        var id = Guid.NewGuid();
-        Assert.Equal($"https://sst.exemplo/#/item/{id}", pdf.MontarUrl(id));
+        // Um QR por item, reaproveitado a cada impressão.
+        var tags = await db.TagsIdentificacao.ToListAsync();
+        Assert.Equal(13, tags.Count);
+        Assert.Equal(13, tags.Select(t => t.EntidadeVinculadaId).Distinct().Count());
+        Assert.StartsWith("https://sst.exemplo/#/p/ITM-", qr.MontarUrl(tags[0].Uid));
     }
 }

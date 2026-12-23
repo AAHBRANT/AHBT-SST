@@ -58,12 +58,6 @@ public class TemasInspecaoController : ControllerBase
         return NoContent();
     }
 
-    // Destino do QR Code da etiqueta.
-    [Authorize(Policy = "inspecao:ver")]
-    [HttpGet("itens/{itemId:guid}")]
-    public async Task<IActionResult> ObterItem(Guid itemId, CancellationToken ct)
-        => await _mediator.Send(new ObterItemInspecionavelQuery(itemId), ct) is { } item ? Ok(item) : NotFound();
-
     [Authorize(Policy = "inspecao:ver")]
     [HttpGet("{temaId:guid}/etiquetas")]
     public async Task<IActionResult> Etiquetas(Guid temaId, [FromQuery] Guid? obraId, [FromQuery] string? setor, [FromQuery] Guid? itemId, CancellationToken ct)

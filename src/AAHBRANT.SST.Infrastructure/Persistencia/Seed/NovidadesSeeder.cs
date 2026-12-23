@@ -4022,14 +4022,22 @@ public static class NovidadesSeeder
             }),
         new(
             Versao: "5.241.0",
-            Titulo: "Itens de inspeção cadastrados só na tela",
+            Titulo: "Selo de inspeção com QR Code público",
             DataPublicacao: new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc),
             Itens: new[]
             {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Selo Liberado, Inspecionado ou Não liberado",
+                    "A inspeção concluída não gerava nada para colar no item.",
+                    "Depois de assinada, toda inspeção gera o selo para imprimir, em folha A4 adesiva ou etiqueta avulsa, com a logo da obra, o inspetor, o protocolo e a próxima inspeção. Qualquer item não conforme gera Não liberado."),
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "QR Code abre sem login",
+                    "O QR Code da etiqueta pedia login e só servia para quem usa o sistema.",
+                    "Etiqueta e selo usam o mesmo QR Code. Qualquer pessoa vê a situação atual, as datas e o documento assinado da inspeção. O botão Realizar inspeção aparece só para o Técnico de Segurança da obra."),
                 new NovidadeSeedItem(CategoriaNovidade.Melhoria,
-                    "Cadastro sem planilha",
+                    "Cadastro de itens só na tela",
                     "O tema de inspeção tinha um botão para cadastrar itens por planilha.",
-                    "O item é cadastrado direto na tela e a inspeção segue no checklist digital, com foto. Setor, sala e etiquetas com QR Code continuam iguais."),
+                    "O item é cadastrado direto na tela e a inspeção segue no checklist digital, com foto."),
             }),
     };
 
