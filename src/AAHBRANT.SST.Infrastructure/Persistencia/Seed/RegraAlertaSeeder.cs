@@ -29,6 +29,8 @@ public static class RegraAlertaSeeder
         TipoModuloAlerta.DocumentoTerceirizado,
         // Troca de função sem ASO de mudança de risco, 12/11/2026. Com regra, o aviso já sai no dia da troca.
         TipoModuloAlerta.TrocaFuncao,
+        // Exigências da InterCement, 22/12/2026. Só obra com a opção ligada gera item.
+        TipoModuloAlerta.ExigenciaCliente,
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

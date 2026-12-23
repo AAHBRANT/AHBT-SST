@@ -37,12 +37,13 @@ public class ObterOuCriarInspecaoItemCommandHandler : IRequestHandler<ObterOuCri
         if (existente is not null)
             return new InspecaoAtualDto(existente.Id, false, existente.ResponsavelUsuarioId, existente.CreatedAtUtc);
 
+        var segueInterCement = await ModeloInspecaoDaObra.SegueInterCementAsync(_db, item.ObraId, ct);
         var checklist = await _db.ChecklistModelos
             .Include(c => c.Itens)
             .Where(c => c.TipoInspecao == TipoInspecao.Tema && c.TemaInspecaoId == item.TemaInspecaoId)
-            .OrderByDescending(c => c.Versao)
+            .VigentePrimeiro(segueInterCement)
             .FirstOrDefaultAsync(ct)
-            ?? throw new InvalidOperationException("Nenhum checklist cadastrado para este tema.");
+            ?? throw new InvalidOperationException("O checklist deste tema ainda não foi aprovado. Abra o tema, revise os itens e aprove antes de inspecionar.");
 
         var usuario = string.IsNullOrEmpty(request.AzureAdObjectId)
             ? null

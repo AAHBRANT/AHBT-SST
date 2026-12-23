@@ -196,6 +196,7 @@ export function ChecklistModelosTab() {
     },
     { chave: 'versao', rotulo: 'Versão', render: (c) => <StatusChip tom="neutro">v{c.versao}</StatusChip> },
     { chave: 'quantidadeItens', rotulo: 'Itens' },
+    { chave: 'aprovacao', rotulo: 'Situação', render: (c) => (c.aguardandoAprovacao ? <StatusChip tom="atencao">Aguardando aprovação</StatusChip> : '—') },
   ];
 
   return (

@@ -13,6 +13,10 @@ public class ChecklistModeloDto
     public int Versao { get; set; }
     public Guid? ChecklistModeloAnteriorId { get; set; }
     public int QuantidadeItens { get; set; }
+    public bool InterCement { get; set; }
+    public bool AguardandoAprovacao { get; set; }
+    public DateTime? AprovadoEm { get; set; }
+    public string? AprovadoPorNome { get; set; }
 }
 
 public class ChecklistModeloItemDto

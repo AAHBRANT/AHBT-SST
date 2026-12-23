@@ -36,7 +36,8 @@ public class ObterObraPorIdQueryHandler : IRequestHandler<ObterObraPorIdQuery, O
                 GrauRisco = o.GrauRisco,
                 Cno = o.Cno,
                 TemLogo = o.LogoConteudo != null,
-                MetodosAssinatura = o.MetodosAutenticacaoHabilitados
+                MetodosAssinatura = o.MetodosAutenticacaoHabilitados,
+                ExigenciasInterCementDesde = o.ExigenciasInterCementDesde
             })
             .FirstOrDefaultAsync(ct);
         if (obra is not null) await PreenchimentoParalisacaoObra.PreencherAsync(_db, new[] { obra }, ct);

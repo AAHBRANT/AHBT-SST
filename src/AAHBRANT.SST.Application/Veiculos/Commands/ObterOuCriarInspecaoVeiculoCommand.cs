@@ -1,3 +1,4 @@
+using AAHBRANT.SST.Application.Inspecoes;
 using AAHBRANT.SST.Application.Alojamentos.Commands;
 using AAHBRANT.SST.Application.Common.Interfaces;
 using AAHBRANT.SST.Domain.Entidades;
@@ -37,10 +38,11 @@ public class ObterOuCriarInspecaoVeiculoCommandHandler : IRequestHandler<ObterOu
         if (existente is not null)
             return new InspecaoAtualDto(existente.Id, false, existente.ResponsavelUsuarioId, existente.CreatedAtUtc);
 
+        var segueInterCement = await ModeloInspecaoDaObra.SegueInterCementAsync(_db, veiculo.ObraId, ct);
         var checklist = await _db.ChecklistModelos
             .Include(c => c.Itens)
             .Where(c => c.TipoInspecao == TipoInspecao.Veiculo && c.TipoVeiculo == veiculo.Tipo)
-            .OrderByDescending(c => c.Versao)
+            .VigentePrimeiro(segueInterCement)
             .FirstOrDefaultAsync(ct)
             ?? throw new InvalidOperationException("Nenhum checklist cadastrado para este tipo de veículo.");
 

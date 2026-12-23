@@ -33,7 +33,12 @@ public class ObterChecklistModeloDetalheQueryHandler : IRequestHandler<ObterChec
                 TemaInspecaoId = checklist.TemaInspecaoId,
                 Versao = checklist.Versao,
                 ChecklistModeloAnteriorId = checklist.ChecklistModeloAnteriorId,
-                QuantidadeItens = itens.Count
+                QuantidadeItens = itens.Count,
+                InterCement = checklist.InterCement,
+                AguardandoAprovacao = checklist.AguardandoAprovacao,
+                AprovadoEm = checklist.AprovadoEm,
+                AprovadoPorNome = checklist.AprovadoPorUsuarioId is { } aprovador
+                    ? await _db.Usuarios.Where(u => u.Id == aprovador).Select(u => u.Nome).FirstOrDefaultAsync(ct) : null
             },
             Itens = itens.Select(i => new ChecklistModeloItemDto
             {

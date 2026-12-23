@@ -37,7 +37,8 @@ public class ListarObrasQueryHandler : IRequestHandler<ListarObrasQuery, List<Ob
                 GrauRisco = o.GrauRisco,
                 Cno = o.Cno,
                 TemLogo = o.LogoConteudo != null,
-                MetodosAssinatura = o.MetodosAutenticacaoHabilitados
+                MetodosAssinatura = o.MetodosAutenticacaoHabilitados,
+                ExigenciasInterCementDesde = o.ExigenciasInterCementDesde
             })
             .ToListAsync(ct);
         await PreenchimentoParalisacaoObra.PreencherAsync(_db, obras, ct);

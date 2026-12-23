@@ -19,6 +19,16 @@ public class ChecklistModelo : AuditableEntity
     public TemaInspecao? TemaInspecao { get; set; }
     public int Versao { get; set; } = 1;
 
+    // Modelo adaptado do formulário da InterCement (23/12/2026): vale no lugar do geral só nas obras que seguem
+    // as exigências dela. O geral continua existindo para as demais.
+    public bool InterCement { get; set; }
+
+    // Formulário que a InterCement cita e não enviou (23/12/2026): o tema existe, mas o checklist é montado e aprovado
+    // pela equipe no sistema. Enquanto aguarda, nenhuma inspeção usa este modelo.
+    public bool AguardandoAprovacao { get; set; }
+    public Guid? AprovadoPorUsuarioId { get; set; }
+    public DateTime? AprovadoEm { get; set; }
+
     public Guid? ChecklistModeloAnteriorId { get; set; }
     public ChecklistModelo? ChecklistModeloAnterior { get; set; }
 

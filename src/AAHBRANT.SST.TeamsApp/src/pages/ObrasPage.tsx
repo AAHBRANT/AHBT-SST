@@ -9,6 +9,7 @@ import { SeloObraParalisada } from '../components/obras/SeloObraParalisada';
 import { ParalisarObraDialog } from '../components/obras/ParalisarObraDialog';
 import { RetomarObraDialog } from '../components/obras/RetomarObraDialog';
 import { HistoricoParalisacoesObra } from '../components/obras/HistoricoParalisacoesObra';
+import { ExigenciasInterCementObra } from '../components/obras/ExigenciasInterCementObra';
 import {
   BotaoAcao,
   Button,
@@ -128,6 +129,7 @@ export function ObrasPage() {
           status: atual.status,
           paralisacaoAtual: atual.paralisacaoAtual ?? null,
           periodosParalisacao: atual.periodosParalisacao ?? [],
+          exigenciasInterCementDesde: atual.exigenciasInterCementDesde ?? null,
         });
     }
     if (mensagem) sucessoToast(mensagem);
@@ -647,6 +649,14 @@ export function ObrasPage() {
                   souAdmin={souAdmin}
                   versao={versaoParalisacoes}
                   aoAlterar={() => void aposParalisacao('')}
+                />
+              </FormSection>
+
+              <FormSection titulo="Exigências do cliente" numero={5}>
+                <ExigenciasInterCementObra
+                  obra={obraEditando}
+                  podeEditar={podeNaObra('organizacional:editar', obraEditando.id)}
+                  aoAlterar={() => aposParalisacao('')}
                 />
                 <FormRodape>
                   <Button appearance="secondary" onClick={fecharEdicao}>

@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<IAlertaOrigemProvider, CadastroFacialAlertaProvider>();
         services.AddScoped<IAlertaOrigemProvider, DocumentoEmpresaTerceirizadaAlertaProvider>();
         services.AddScoped<IAlertaOrigemProvider, TrocaFuncaoSemAsoAlertaProvider>();
+        services.AddScoped<IAlertaOrigemProvider, ExigenciaClienteAlertaProvider>();
         services.AddScoped<Obras.Paralisacao.ICalendarioObraAtiva, Obras.Paralisacao.CalendarioObraAtiva>();
         services.AddScoped<IAlertaEngineService, AlertaEngineService>();
         services.AddScoped<ISuporteIaTriagemService, HeuristicaSuporteIaTriagemService>();

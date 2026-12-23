@@ -40,7 +40,10 @@ public class ListarInspecoesQueryHandler : IRequestHandler<ListarInspecoesQuery,
                 VeiculoTipo = i.Veiculo != null ? i.Veiculo.Tipo : (TipoVeiculo?)null,
                 VeiculoPlacaPrefixo = i.Veiculo != null ? i.Veiculo.PlacaPrefixo : null,
                 ItemInspecionavelId = i.ItemInspecionavelId,
-                ItemInspecionavelIdentificacao = i.ItemInspecionavel != null ? i.ItemInspecionavel.Identificacao : null,
+                ItemInspecionavelIdentificacao = i.ItemInspecionavel != null
+                    ? i.ItemInspecionavel.Identificacao + (i.ItemInspecionavel.Setor != null ? " — " + i.ItemInspecionavel.Setor : "")
+                        + (i.ItemInspecionavel.Local != null ? (i.ItemInspecionavel.Setor != null ? " · " : " — ") + i.ItemInspecionavel.Local : "")
+                    : null,
                 TemaInspecaoId = i.ItemInspecionavel != null ? i.ItemInspecionavel.TemaInspecaoId : (Guid?)null,
                 TemaInspecaoNome = i.ItemInspecionavel != null && i.ItemInspecionavel.TemaInspecao != null ? i.ItemInspecionavel.TemaInspecao.Nome : null,
                 ChecklistModeloId = i.ChecklistModeloId,

@@ -47,9 +47,11 @@ public class CriarTemaInspecaoCommandHandler : IRequestHandler<CriarTemaInspecao
             throw new InvalidOperationException($"\"{nome}\" já é um card fixo de Inspeções. Escolha outro nome para o tema.");
 
         // Comparação sem diferenciar maiúsculas feita em memória: a lista de temas é pequena.
-        var existentes = await _db.TemasInspecao.Select(t => t.Nome).ToListAsync(ct);
-        if (existentes.Any(n => string.Equals(n, nome, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException($"Já existe um tema chamado \"{nome}\".");
+        var existentes = await _db.TemasInspecao.Select(t => new { t.Nome, t.SomenteInterCement }).ToListAsync(ct);
+        if (existentes.FirstOrDefault(t => string.Equals(t.Nome, nome, StringComparison.OrdinalIgnoreCase)) is { } igual)
+            throw new InvalidOperationException(igual.SomenteInterCement
+                ? $"Já existe um tema chamado \"{nome}\", usado só nas obras da InterCement. Escolha outro nome."
+                : $"Já existe um tema chamado \"{nome}\".");
 
         var tema = new TemaInspecao { Nome = nome, PeriodicidadeDiasPadrao = request.PeriodicidadeDiasPadrao };
         var checklist = new ChecklistModelo

@@ -11,6 +11,10 @@ public class TemaInspecao : AuditableEntity
 
     // Periodicidade sugerida para os itens novos deste tema (cada item pode ter a sua).
     public int? PeriodicidadeDiasPadrao { get; set; }
+
+    // Tema que só existe nos formulários da InterCement (ex.: Tirfor): aparece só nas obras que seguem as
+    // exigências dela (Obra.ExigenciasInterCementDesde), 23/12/2026.
+    public bool SomenteInterCement { get; set; }
 }
 
 // Item concreto a inspecionar dentro de um tema (ex.: "Andaime fachada norte"). Mudar de obra é
@@ -26,6 +30,17 @@ public class ItemInspecionavel : AuditableEntity
     // Como o item é reconhecido em campo (ex.: "Andaime A-03 — fachada norte").
     public string Identificacao { get; set; } = string.Empty;
     public string? Descricao { get; set; }
+
+    // Onde o item fica (23/12/2026): texto livre, com sugestão do que já foi usado na obra.
+    public string? Setor { get; set; }
+    public string? Local { get; set; }
+
+    // Só nos temas de extintor (ver TemaExtintor): dados do controle e validades com aviso próprio.
+    public string? NumeroCilindro { get; set; }
+    public string? TipoExtintor { get; set; }
+    public string? Capacidade { get; set; }
+    public DateTime? ValidadeCarga { get; set; }
+    public DateTime? ValidadeTesteHidrostatico { get; set; }
 
     // Inspeção periódica: ver Veiculo.PeriodicidadeInspecaoDias.
     public int? PeriodicidadeInspecaoDias { get; set; }
