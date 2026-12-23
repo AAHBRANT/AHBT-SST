@@ -1,4 +1,5 @@
 using AAHBRANT.SST.Application.Inspecoes.Adesivo;
+using AAHBRANT.SST.Application.Inspecoes.Queries;
 using AAHBRANT.SST.Application.TagsIdentificacao;
 using AAHBRANT.SST.Application.Tests.TestSupport;
 using AAHBRANT.SST.Domain.Entidades;
@@ -651,9 +652,14 @@ public class AdesivoInspecaoTests
         await c.Global.SaveChangesAsync();
     }
 
-    private static ObterDocumentoEquipamentoPublicoQueryHandler DocumentoAnonimo(Cenario c)
-        => new(new MediatorSimulado(r => new ResolverEquipamentoPublicoQueryHandler(c.Anonimo)
-            .Handle((ResolverEquipamentoPublicoQuery)r, default).GetAwaiter().GetResult()), c.Anonimo);
+    private static ObterDocumentoEquipamentoPublicoQueryHandler DocumentoAnonimo(Cenario c, List<ExportarInspecaoPdfQuery>? pedidos = null, CurrentUserService? usuario = null)
+        => new(new MediatorSimulado(r =>
+        {
+            if (r is not ExportarInspecaoPdfQuery q)
+                return new ResolverEquipamentoPublicoQueryHandler(c.Anonimo).Handle((ResolverEquipamentoPublicoQuery)r, default).GetAwaiter().GetResult();
+            pedidos?.Add(q);
+            return q.Id.ToByteArray();
+        }), c.Anonimo, usuario ?? new CurrentUserService());
 
     [Fact]
     public async Task QrPublico_AbreSemLogin_OPdfDaInspecaoDoAdesivo()
@@ -669,13 +675,72 @@ public class AdesivoInspecaoTests
         var situacao = await new ResolverEquipamentoPublicoQueryHandler(c.Anonimo).Handle(new ResolverEquipamentoPublicoQuery(uid), default);
         Assert.True(situacao!.TemDocumento);
 
+        var pedidos = new List<ExportarInspecaoPdfQuery>();
+        var usuario = new CurrentUserService();
         // Sem ?i=: a mais recente. Com ?i= de um adesivo antigo: o PDF daquele adesivo.
-        Assert.Equal(new byte[] { 2, 2, 2 }, (await DocumentoAnonimo(c).Handle(new ObterDocumentoEquipamentoPublicoQuery(uid, null), default))!.Conteudo);
-        Assert.Equal(new byte[] { 1, 1, 1 }, (await DocumentoAnonimo(c).Handle(new ObterDocumentoEquipamentoPublicoQuery(uid, "INSP-ANTIGA"), default))!.Conteudo);
+        Assert.Equal(atual.Id.ToByteArray(), (await DocumentoAnonimo(c, pedidos, usuario).Handle(new ObterDocumentoEquipamentoPublicoQuery(uid, null), default))!.Conteudo);
+        // Versão pública (sem assinatura), com acesso só à obra da inspeção; o PDF assinado guardado não sai.
+        Assert.True(Assert.Single(pedidos).Publico);
+        Assert.False(usuario.TemAcessoGlobal);
+        Assert.Equal(new[] { atual.ObraId }, usuario.ObrasPermitidas);
+        Assert.Equal(antiga.Id.ToByteArray(), (await DocumentoAnonimo(c).Handle(new ObterDocumentoEquipamentoPublicoQuery(uid, "INSP-ANTIGA"), default))!.Conteudo);
         // Protocolo que não é deste objeto não abre outro documento: cai na atual.
-        Assert.Equal(new byte[] { 2, 2, 2 }, (await DocumentoAnonimo(c).Handle(new ObterDocumentoEquipamentoPublicoQuery(uid, "INSP-QUALQUER"), default))!.Conteudo);
+        Assert.Equal(atual.Id.ToByteArray(), (await DocumentoAnonimo(c).Handle(new ObterDocumentoEquipamentoPublicoQuery(uid, "INSP-QUALQUER"), default))!.Conteudo);
         // UID inexistente não abre nada.
         Assert.Null(await DocumentoAnonimo(c).Handle(new ObterDocumentoEquipamentoPublicoQuery("VEI-naoexiste", null), default));
+    }
+
+    private sealed class InspecaoPdfFalso : AAHBRANT.SST.Application.Inspecoes.IInspecaoPdfService
+    {
+        public AAHBRANT.SST.Application.Inspecoes.InspecaoPdfModelo? Ultimo { get; private set; }
+        public byte[] Gerar(AAHBRANT.SST.Application.Inspecoes.InspecaoPdfModelo modelo)
+        {
+            Ultimo = modelo;
+            return new byte[] { 9 };
+        }
+    }
+
+    // Consultas de verdade, partindo do escopo ZERADO da requisição anônima (é o que acontece em produção).
+    [Fact]
+    public async Task QrPublico_MontaODocumentoComFotoESemAssinatura_SemTocarNoArquivoAssinado()
+    {
+        var c = await CriarAsync();
+        var insp = await InspecaoAsync(c, i => i.ItemInspecionavelId = c.Extintor.Id, StatusInspecao.Concluida, Hoje, "INSP-1");
+        var modelo = new ChecklistModelo { Id = insp.ChecklistModeloId, Nome = "Extintores", TipoInspecao = TipoInspecao.Tema };
+        c.Global.ChecklistModelos.Add(modelo);
+        foreach (var r in await c.Global.InspecaoItemRespostas.Where(r => r.InspecaoId == insp.Id).ToListAsync())
+        {
+            c.Global.Add(new ChecklistModeloItem { Id = r.ChecklistModeloItemId, ChecklistModeloId = modelo.Id, Descricao = "Lacre intacto" });
+            r.FotoConteudo = new byte[] { 7 };
+        }
+        await DocumentoFinalizadoAsync(c, insp, new byte[] { 1, 1, 1 });
+        await TagAsync(c, "ITM-doc", TipoEntidadeVinculada.ItemInspecionavel, c.Extintor.Id);
+
+        var usuario = new CurrentUserService();
+        usuario.DefinirEscopo(false, Array.Empty<Guid>());
+        await using var db = new SstDbContext(c.Opcoes, usuario);
+        Assert.Empty(await db.Inspecoes.ToListAsync());
+        var pdf = new InspecaoPdfFalso();
+        MediatorSimulado mediator = null!;
+        mediator = new MediatorSimulado(r => r switch
+        {
+            ResolverEquipamentoPublicoQuery q => new ResolverEquipamentoPublicoQueryHandler(db).Handle(q, default).GetAwaiter().GetResult(),
+            ObterInspecaoDetalheQuery q => new ObterInspecaoDetalheQueryHandler(db).Handle(q, default).GetAwaiter().GetResult(),
+            // Sem serviço de rastreabilidade: a versão pública não pode registrar nem trocar o arquivo oficial.
+            ExportarInspecaoPdfQuery q => new ExportarInspecaoPdfQueryHandler(mediator, db, pdf, null!,
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<ExportarInspecaoPdfQueryHandler>.Instance).Handle(q, default).GetAwaiter().GetResult(),
+            _ => throw new InvalidOperationException(r.GetType().Name),
+        });
+
+        var doc = await new ObterDocumentoEquipamentoPublicoQueryHandler(mediator, db, usuario).Handle(new("ITM-doc", null), default);
+
+        Assert.Equal(new byte[] { 9 }, doc!.Conteudo);
+        Assert.True(pdf.Ultimo!.VersaoPublica);
+        Assert.Null(pdf.Ultimo.Assinatura);
+        Assert.Null(pdf.Ultimo.Certificado);
+        Assert.Equal(string.Empty, pdf.Ultimo.UrlValidacaoPublica);
+        Assert.Equal(new byte[] { 7 }, Assert.Single(pdf.Ultimo.Itens).FotoAntesConteudo);
+        Assert.Equal(new byte[] { 1, 1, 1 }, (await c.Global.DocumentosAssinatura.AsNoTracking().SingleAsync()).PdfConteudo);
     }
 
     [Fact]

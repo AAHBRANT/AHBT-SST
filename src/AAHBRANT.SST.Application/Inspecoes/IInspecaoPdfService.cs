@@ -55,7 +55,9 @@ public record InspecaoPdfModelo(
     // compacto — 1 foto por item, só nos Não Conformes, sem local/responsável/prazo por item.
     IReadOnlyList<string>? IdentificacaoVeiculo = null,
     bool EvidenciaUnicaSoNaoConforme = false,
-    AAHBRANT.SST.Application.Assinatura.CertificadoAssinaturasModelo? Certificado = null);
+    AAHBRANT.SST.Application.Assinatura.CertificadoAssinaturasModelo? Certificado = null,
+    // Consulta pública pelo QR: sem o bloco do responsável, sem assinaturas e sem link de validação.
+    bool VersaoPublica = false);
 
 public interface IInspecaoPdfService
 {

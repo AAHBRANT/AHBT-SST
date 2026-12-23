@@ -70,13 +70,21 @@ public class InspecaoPdfService : IInspecaoPdfService
                         coluna.Item().Element(c => SecaoItem(c, item, modelo.EvidenciaUnicaSoNaoConforme, figura));
                     }
 
-                    PadraoSgi.Capitulo(coluna, "3 Responsável Técnico");
-                    coluna.Item().Element(c => SecaoResponsavelTecnico(c, modelo));
+                    if (!modelo.VersaoPublica)
+                    {
+                        PadraoSgi.Capitulo(coluna, "3 Responsável Técnico");
+                        coluna.Item().Element(c => SecaoResponsavelTecnico(c, modelo));
+                    }
                 });
 
-                pagina.Footer().Column(coluna => PadraoSgi.Rodape(
-                    coluna, modelo.ConteudoHash, modelo.UrlValidacaoPublica, modelo.QrCodePng, modelo.TemAssinatura));
+                pagina.Footer().Column(coluna =>
+                {
+                    if (modelo.VersaoPublica) PadraoSgi.RodapeConsultaPublica(coluna);
+                    else PadraoSgi.Rodape(coluna, modelo.ConteudoHash, modelo.UrlValidacaoPublica, modelo.QrCodePng, modelo.TemAssinatura);
+                });
             });
+
+            if (modelo.VersaoPublica) return;
 
             if (modelo.Certificado is { } certificado)
             {

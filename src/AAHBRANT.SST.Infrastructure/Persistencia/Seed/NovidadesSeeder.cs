@@ -4033,7 +4033,7 @@ public static class NovidadesSeeder
                 new NovidadeSeedItem(CategoriaNovidade.Novidade,
                     "QR Code abre sem login",
                     "O QR Code da etiqueta pedia login e só servia para quem usa o sistema.",
-                    "Etiqueta e selo usam o mesmo QR Code. Qualquer pessoa vê a situação atual, as datas e o documento assinado da inspeção. O botão Realizar inspeção aparece só para o Técnico de Segurança da obra."),
+                    "Etiqueta e selo usam o mesmo QR Code. Qualquer pessoa vê a situação atual, as datas e o documento da inspeção, com as fotos e sem a assinatura. O botão Realizar inspeção aparece só para o Técnico de Segurança da obra."),
                 new NovidadeSeedItem(CategoriaNovidade.Melhoria,
                     "Cadastro de itens só na tela",
                     "O tema de inspeção tinha um botão para cadastrar itens por planilha.",

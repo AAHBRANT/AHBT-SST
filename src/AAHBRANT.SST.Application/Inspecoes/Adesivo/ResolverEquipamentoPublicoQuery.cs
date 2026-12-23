@@ -33,7 +33,7 @@ public class EquipamentoPublicoDto
     // Protocolo da inspeção Concluída mais recente do objeto.
     public string ProtocoloAtual { get; set; } = string.Empty;
     public string? InspetorNome { get; set; }
-    // 18/11/2026: o QR abre o PDF assinado da inspeção do adesivo lido (decisão do usuário: sem login).
+    // O QR abre o documento da inspeção do adesivo lido, sem login e sem assinatura (ver DocumentoPublicoInspecao).
     public bool TemDocumento { get; set; }
     // Inspeção cujo PDF o QR abre: a do protocolo do adesivo (?i=) quando confere, senão a atual. Nunca vai no JSON.
     [System.Text.Json.Serialization.JsonIgnore]

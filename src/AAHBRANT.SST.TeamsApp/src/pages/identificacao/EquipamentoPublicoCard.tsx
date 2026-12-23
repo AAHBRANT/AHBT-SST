@@ -40,13 +40,13 @@ function notaRodape(dto: EquipamentoPublicoDto) {
   // O aviso da etiqueta de manutenção só vale para extintor.
   if (/extintor/i.test(dto.tema)) return 'Inspeção interna de SST. Não substitui a etiqueta de manutenção do extintor.';
   return dto.temDocumento
-    ? 'Inspeção interna de SST. O documento assinado traz o checklist completo da inspeção.'
+    ? 'Inspeção interna de SST. O documento traz o checklist completo, com as fotos.'
     : 'Inspeção interna de SST. Dados pessoais e detalhes da inspeção não são exibidos nesta página.';
 }
 
 interface EquipamentoPublicoCardProps {
   dados: EquipamentoPublicoDto;
-  /** UID da tag lida (rota /p/{uid}); usado para abrir o PDF assinado da inspeção. */
+  /** UID da tag lida (rota /p/{uid}); usado para abrir o documento da inspeção. */
   uid: string;
   /** ?i= do QR: protocolo da inspeção que gerou o adesivo. */
   protocoloAdesivo?: string | null;

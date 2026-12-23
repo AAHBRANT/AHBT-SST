@@ -151,6 +151,14 @@ internal static class PadraoSgi
             c.Item().AlignCenter().Text("uso exclusivamente interno");
         });
 
+    // Cópia aberta por QR Code sem login: não leva "uso exclusivamente interno" nem o link de validação.
+    public static void RodapeConsultaPublica(ColumnDescriptor coluna) =>
+        coluna.Item().PaddingTop(3).BorderTop(0.5f).BorderColor(CinzaLinha).PaddingTop(2).DefaultTextStyle(t => t.FontSize(8).LineHeight(1.2f)).Column(c =>
+        {
+            c.Item().AlignCenter().Text("AAHBRANT ENGENHARIA E CONSTRUÇÕES").Bold();
+            c.Item().AlignCenter().Text($"Versão para consulta pública, sem assinaturas. Emitida em {HorarioBrasilia.Agora:dd/MM/yyyy HH:mm}.");
+        });
+
     public static void Rodape(ColumnDescriptor coluna, string conteudoHash, string urlValidacaoPublica, byte[] qrCodePng, bool temAssinatura)
     {
         RodapeInstitucional(coluna);

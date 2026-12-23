@@ -43,7 +43,7 @@ public class IdentificacaoPublicaController : ControllerBase
         return equipamento is null ? NotFound() : Ok(equipamento);
     }
 
-    // PDF assinado da inspeção do adesivo (decisão do usuário em 18/11/2026: abre sem login). Sem nome de arquivo
+    // Documento da inspeção do adesivo, com fotos e sem assinatura (decisão do usuário em 23/12/2026: abre sem login). Sem nome de arquivo
     // para o navegador do celular mostrar o PDF em vez de baixar.
     [HttpGet("{uid}/documento")]
     public async Task<IActionResult> ObterDocumentoEquipamento(string uid, [FromQuery(Name = "i")] string? protocoloAdesivo, CancellationToken ct)
