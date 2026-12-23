@@ -3982,6 +3982,22 @@ public static class NovidadesSeeder
                     "Com a obra parada, o sistema continuava cobrando DDS, alertas, pendências e envios como se ela estivesse trabalhando.",
                     "Os dias de obra paralisada saem das médias e indicadores: não contam como falta de DDS, a semana pode ser encerrada, os alertas da obra ficam congelados (exceto ocorrências) e os envios automáticos não saem para ela."),
             }),
+        // 5.238.0 está reservada para Exigências da InterCement (ramo feature/caxitu-etapa1-exigencias-cliente).
+        new(
+            Versao: "5.239.0",
+            Titulo: "PGR pela EAP: o sistema aponta o que falta",
+            DataPublicacao: new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Conferência de escopo",
+                    "O PGR saía só com o que estava no cronograma: apoio, equipamentos, terceiros e alguns serviços ficavam de fora sem aviso.",
+                    "Ao conferir a leitura da EAP, envie a proposta, o contrato ou o memorial. O sistema compara e pergunta sobre o que falta, com o trecho do documento. Você responde Incluir ou Não se aplica; sem as respostas, o PGR não segue."),
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Título não vira atividade",
+                    "Títulos da EAP entravam junto com os próprios subitens e sobravam num GHE \"a conferir\".",
+                    "Agora só os subitens entram nos GHEs."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

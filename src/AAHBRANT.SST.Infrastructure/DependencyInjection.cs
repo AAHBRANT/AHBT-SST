@@ -135,6 +135,8 @@ public static class DependencyInjection
         services.AddScoped<AAHBRANT.SST.Application.Acidentes.RelatoIa.IAnalistaPlanoOcorrencia, AzureOpenAiAnalistaPlanoOcorrencia>();
         services.AddScoped<AAHBRANT.SST.Application.Riscos.Medidas.IAnalistaMedidasPrevencao, AzureOpenAiAnalistaMedidasPrevencao>();
         services.AddScoped<AAHBRANT.SST.Application.GeracaoPgr.IGeradorPgrIa, ClaudeGeradorPgr>();
+        services.AddScoped<AAHBRANT.SST.Application.GeracaoPgr.IConferenciaEscopoIa, ClaudeConferenciaEscopo>();
+        services.AddScoped<AAHBRANT.SST.Application.GeracaoPgr.IExtratorTextoEscopo, AAHBRANT.SST.Infrastructure.GeracaoPgr.ExtratorTextoEscopo>();
         // Revisão do PGR x PCMSO (30/11/2026): parecer da IA em segundo plano. O consumidor da fila
         // (ParecerImpactoPcmsoBackgroundService) é registrado só na Api.
         services.AddScoped<AAHBRANT.SST.Application.EscopoPcmso.IParecerImpactoPcmsoIa, ClaudeParecerImpactoPcmso>();

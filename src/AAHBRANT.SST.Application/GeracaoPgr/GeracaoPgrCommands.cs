@@ -37,6 +37,8 @@ public class GeracaoPgrEapDto
     public Guid? PgrId { get; set; }
     public EstruturaGeracaoPgr Estrutura { get; set; } = new();
     public List<string> PendenciasAprovacao { get; set; } = new();
+    // Funções previstas na conferência de escopo que não apareceram no GHE do item. Só aviso.
+    public List<string> FuncoesPrevistasSemGhe { get; set; } = new();
     // Campos de identificação/enquadramento ainda não preenchidos no cadastro da obra (Administração › Obras).
     public List<string> FaltandoCadastroObra { get; set; } = new();
     public List<FuncaoCadastroDto> FuncoesCadastradas { get; set; } = new();
@@ -133,9 +135,13 @@ public static class PendenciasGeracaoPgr
 
     // Itens da EAP marcados que entram nos GHEs (mesma regra da sugestão de GHEs). Item incluído à mão entra
     // mesmo como pacote: não tem atividade abaixo dele que o represente (29/10/2026).
+    // Título com subitens marcados não é atividade: quem o representa são os subitens (22/12/2026: 60 títulos da EAP de
+    // Caxitu foram para a IA junto com os próprios subitens e sobraram num GHE "a conferir").
     public static List<ItemEapGerado> AtividadesDaEap(EstruturaGeracaoPgr e)
     {
-        var usadas = e.Itens.Where(i => i.Usar && (i.Nivel >= 2 || i.Manual)).ToList();
+        var codigos = e.Itens.Where(i => i.Usar).Select(i => i.Codigo.Trim()).Where(c => c.Length > 0).ToList();
+        bool TemSubitem(ItemEapGerado i) => i.Codigo.Trim() is { Length: > 0 } c && codigos.Any(x => x.StartsWith(c + ".", StringComparison.Ordinal));
+        var usadas = e.Itens.Where(i => i.Usar && (i.Manual || (i.Nivel >= 2 && !TemSubitem(i)))).ToList();
         return usadas.Count > 0 ? usadas : e.Itens.Where(i => i.Usar).ToList();
     }
 
@@ -145,7 +151,10 @@ public static class PendenciasGeracaoPgr
     {
         if (e.Ghes.Count == 0) return false;
         var noGhe = e.Ghes.SelectMany(g => g.Atividades.Select(a => a.CodigoEap)).ToHashSet();
-        var sobras = AtividadesDaEap(e).Where(i => !noGhe.Contains(i.Codigo)).ToList();
+        // Item incluído pela conferência de escopo não sai calado: vira pendência até entrar num GHE ou ser respondido
+        // "Não se aplica".
+        var doEscopo = e.Lacunas.Where(l => l.Decisao == LacunaEscopo.Incluida).Select(l => l.CodigoItem).ToHashSet();
+        var sobras = AtividadesDaEap(e).Where(i => !noGhe.Contains(i.Codigo) && !doEscopo.Contains(i.Codigo)).ToList();
         foreach (var i in sobras) i.Usar = false;
         return sobras.Count > 0;
     }
@@ -186,6 +195,7 @@ public static class PendenciasGeracaoPgr
             var resumo = a.Descricao.Length <= 40 ? a.Descricao : a.Descricao[..40] + "…";
             if (a.ResponsavelUsuarioId is null && string.IsNullOrWhiteSpace(a.ResponsavelNome)) p.Add($"Plano de ação \"{resumo}\" sem responsável.");
         }
+        if (ConferenciaEscopo.Pendencia(e) is { } escopo) p.Add(escopo);
         if (e.Ghes.Count == 0) p.Add("Nenhum GHE definido.");
 
         foreach (var dup in e.Ghes.GroupBy(g => g.Numero).Where(x => x.Count() > 1))
@@ -302,6 +312,7 @@ public class ObterGeracaoPgrEapQueryHandler : IRequestHandler<ObterGeracaoPgrEap
             PgrId = g.PgrId,
             Estrutura = estrutura,
             PendenciasAprovacao = pendencias,
+            FuncoesPrevistasSemGhe = ConferenciaEscopo.FuncoesPrevistasSemGhe(estrutura),
             FaltandoCadastroObra = PendenciasGeracaoPgr.FaltandoNaObra(dadosObra),
             FuncoesCadastradas = await _db.Funcoes.OrderBy(f => f.Nome).Select(f => new FuncaoCadastroDto(f.Id, f.Nome)).ToListAsync(ct),
             MaxProbabilidade = maxP,
@@ -377,6 +388,7 @@ public class CriarGeracaoPgrEapCommandHandler : IRequestHandler<CriarGeracaoPgrE
         // Dados da obra (emergência, CNAE, CREA...) já preenchidos na última geração aprovada seguem para esta.
         var estrutura = new EstruturaGeracaoPgr { Itens = itens };
         ItemAdministrativoEap.Garantir(estrutura);
+        ConferenciaEscopo.GarantirPerguntasPadrao(estrutura);
         var anterior = await _db.GeracoesPgrEap
             .Where(x => x.ObraId == request.ObraId && x.Status == StatusGeracaoPgrEap.Aprovado)
             .OrderByDescending(x => x.AprovadoEmUtc)
@@ -416,6 +428,7 @@ public class SalvarGeracaoPgrEapCommandHandler : IRequestHandler<SalvarGeracaoPg
     {
         var g = await SerializacaoGeracao.CarregarAsync(_db, request.Id, ct);
         SerializacaoGeracao.GarantirEditavel(g);
+        ConferenciaEscopo.AplicarDecisoes(request.Estrutura);
         g.EstruturaJson = SerializacaoGeracao.Gravar(request.Estrutura);
         g.Passo = Math.Clamp(request.Passo, 2, 5);
         await _db.SaveChangesAsync(ct);
@@ -663,7 +676,8 @@ public class GerarRiscosAtividadeGeracaoPgrCommandHandler : IRequestHandler<Gera
 
         var riscos = await _ia.GerarRiscosAsync(new ContextoRiscosAtividade(
             atividade.Nome, ghe.Nome, ghe.Ambiente, ghe.Funcoes.Select(f => f.Nome).ToList(),
-            matriz.NumNiveisProbabilidade, matriz.NumNiveisSeveridade, requisitos), ct);
+            matriz.NumNiveisProbabilidade, matriz.NumNiveisSeveridade, requisitos,
+            e.Itens.FirstOrDefault(i => i.Codigo == atividade.CodigoEap)?.Detalhe), ct);
 
         var normasValidas = requisitos.Select(r => r.Split(' ')[0]).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var r in riscos)
