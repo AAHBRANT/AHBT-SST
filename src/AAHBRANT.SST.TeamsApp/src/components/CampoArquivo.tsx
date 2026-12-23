@@ -28,20 +28,18 @@ const useStyles = makeStyles({
 const tamanho = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
 
 // Anexo único de formulário: arrastar ou clicar, no visual do sistema. O servidor confere o conteúdo de novo.
-export function CampoArquivo({ rotulo, arquivo, nomeAtual, aoMudar, soExcel = false }: {
-  rotulo: string; arquivo: File | null; nomeAtual?: string; aoMudar: (arquivo: File | null) => void; soExcel?: boolean;
+export function CampoArquivo({ rotulo, arquivo, nomeAtual, aoMudar }: {
+  rotulo: string; arquivo: File | null; nomeAtual?: string; aoMudar: (arquivo: File | null) => void;
 }) {
   const s = useStyles();
-  const limite = soExcel ? 5 * 1024 * 1024 : LIMITE;
-  const extensoes = soExcel ? ['.xlsx'] : EXTENSOES;
   const entrada = useRef<HTMLInputElement>(null);
   const [arrastando, setArrastando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   function escolher(f: File | undefined) {
     if (!f) return;
-    if (!extensoes.some((e) => f.name.toLowerCase().endsWith(e))) { setErro(soExcel ? 'Use a planilha em Excel (.xlsx).' : 'Use PDF, JPG, PNG, Word (.docx) ou Excel (.xlsx).'); return; }
-    if (f.size > limite) { setErro(`O arquivo passa de ${limite / 1024 / 1024} MB.`); return; }
+    if (!EXTENSOES.some((e) => f.name.toLowerCase().endsWith(e))) { setErro('Use PDF, JPG, PNG, Word (.docx) ou Excel (.xlsx).'); return; }
+    if (f.size > LIMITE) { setErro(`O arquivo passa de ${LIMITE / 1024 / 1024} MB.`); return; }
     if (f.size === 0) { setErro('O arquivo está vazio.'); return; }
     setErro(null);
     aoMudar(f);
@@ -50,7 +48,7 @@ export function CampoArquivo({ rotulo, arquivo, nomeAtual, aoMudar, soExcel = fa
   return (
     <Field label={rotulo} validationState={erro ? 'error' : 'none'} validationMessage={erro ?? undefined}>
       <div>
-        <input ref={entrada} type="file" hidden accept={extensoes.join(',')} onChange={(e) => { escolher(e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={entrada} type="file" hidden accept={EXTENSOES.join(',')} onChange={(e) => { escolher(e.target.files?.[0]); e.target.value = ''; }} />
         {arquivo ? (
           <div className={mergeClasses(s.caixa, s.escolhido)}>
             <span className={s.icone}><DocumentCheckmark24Regular /></span>
@@ -74,7 +72,7 @@ export function CampoArquivo({ rotulo, arquivo, nomeAtual, aoMudar, soExcel = fa
             <span className={s.icone}><ArrowUpload24Regular /></span>
             <span className={s.texto}>
               <span className={s.titulo}>{nomeAtual || 'Arraste o arquivo ou clique para escolher'}</span>
-              <span className={s.detalhe}>{nomeAtual ? 'Arquivo salvo. Clique ou arraste outro para substituir.' : (soExcel ? 'Excel (.xlsx), até 5 MB' : 'PDF, imagem, Word ou Excel, até 20 MB')}</span>
+              <span className={s.detalhe}>{nomeAtual ? 'Arquivo salvo. Clique ou arraste outro para substituir.' : 'PDF, imagem, Word ou Excel, até 20 MB'}</span>
             </span>
           </button>
         )}

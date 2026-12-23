@@ -22,7 +22,6 @@ import {
 } from '@ui';
 import {
   Add24Regular,
-  ArrowUpload24Regular,
   QrCode24Regular,
   ClipboardTaskListLtr24Regular,
   Delete24Regular,
@@ -43,7 +42,6 @@ import {
 } from '../../lib/api';
 import { CamposPeriodicidadeInspecao, payloadPeriodicidade, pendenciaPeriodicidade, SeloProximaInspecao } from './PeriodicidadeInspecao';
 import { CamposDadosItem, dadosParaEdicao, dadosParaEnvio, dadosVazios, ResumoDadosItem } from './DadosItemTema';
-import { ImportarItensTema } from './ImportarItensTema';
 import { EditorChecklistTema } from './EditorChecklistTema';
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { usePodeNaObra, useSouAdministrador } from '../../lib/UsuarioLogadoContext';
@@ -98,7 +96,6 @@ export function TemaInspecaoView({
   const [carregando, setCarregando] = useState(true);
   const [painelAberto, setPainelAberto] = useState(false);
   const [editandoChecklist, setEditandoChecklist] = useState(false);
-  const [importando, setImportando] = useState(false);
   const [setorFiltro, setSetorFiltro] = useState('');
   // Veio do QR Code da etiqueta: mostra só o item lido.
   const [params, setParams] = useSearchParams();
@@ -279,9 +276,6 @@ export function TemaInspecaoView({
                 {editandoChecklist ? 'Fechar checklist' : 'Editar checklist'}
               </Button>
             )}
-            <Button icon={<ArrowUpload24Regular />} onClick={() => setImportando((v) => !v)} aria-expanded={importando}>
-              {importando ? 'Fechar planilha' : 'Cadastrar por planilha'}
-            </Button>
             {daObra.length > 0 && <Button icon={<QrCode24Regular />} onClick={() => verEtiquetas()}>Etiquetas com QR</Button>}
             <Button appearance="primary" icon={<Add24Regular />} onClick={painelAberto ? () => setPainelAberto(false) : abrirCadastro}>
               {painelAberto ? 'Fechar' : `Cadastrar ${tema.nome.toLowerCase()}`}
@@ -306,17 +300,6 @@ export function TemaInspecaoView({
       )}
 
       {erro && <FeedbackInline tom="erro" aoFechar={() => setErro(null)}>{erro}</FeedbackInline>}
-
-      {importando && (
-        <ImportarItensTema
-          tema={tema}
-          obras={obras}
-          obraInicial={obraFiltro}
-          usuarios={usuarios}
-          aoConcluir={() => { void carregar(); aoAlterado(); }}
-          aoFechar={() => setImportando(false)}
-        />
-      )}
 
       <PainelCriacaoInline aberto={painelAberto} titulo={editandoId ? `Editar ${tema.nome.toLowerCase()}` : `Cadastrar ${tema.nome.toLowerCase()}`}>
         <FormSection titulo="Dados do item" numero={1} primeira>

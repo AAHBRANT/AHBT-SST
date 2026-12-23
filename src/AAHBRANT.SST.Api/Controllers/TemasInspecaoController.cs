@@ -69,23 +69,6 @@ public class TemasInspecaoController : ControllerBase
     public async Task<IActionResult> Etiquetas(Guid temaId, [FromQuery] Guid? obraId, [FromQuery] string? setor, [FromQuery] Guid? itemId, CancellationToken ct)
         => File(await _mediator.Send(new GerarEtiquetasItensQuery(temaId, obraId, setor, itemId), ct), "application/pdf", "etiquetas.pdf");
 
-    [Authorize(Policy = "inspecao:criar")]
-    [HttpGet("{temaId:guid}/planilha-modelo")]
-    public async Task<IActionResult> PlanilhaModelo(Guid temaId, CancellationToken ct)
-        => File(await _mediator.Send(new ModeloPlanilhaItensQuery(temaId), ct),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "modelo-itens.xlsx");
-
-    [Authorize(Policy = "inspecao:criar")]
-    [HttpPost("{temaId:guid}/itens/importar")]
-    [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> Importar(Guid temaId, [FromForm] Guid obraId, IFormFile arquivo,
-        [FromForm] int? periodicidadeInspecaoDias, [FromForm] Guid? responsavelInspecaoUsuarioId, CancellationToken ct)
-    {
-        using var ms = new MemoryStream();
-        await arquivo.CopyToAsync(ms, ct);
-        return Ok(await _mediator.Send(new ImportarItensInspecionaveisCommand(temaId, obraId, ms.ToArray(), periodicidadeInspecaoDias, responsavelInspecaoUsuarioId), ct));
-    }
-
     [Authorize(Policy = PoliticasAutorizacao.SomenteAdministrador)]
     [HttpDelete("itens/{itemId:guid}")]
     public async Task<IActionResult> ExcluirItem(Guid itemId, CancellationToken ct)

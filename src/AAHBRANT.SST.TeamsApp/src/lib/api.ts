@@ -8453,19 +8453,6 @@ export const api = {
       if (!blob) throw new Error('Não foi possível gerar as etiquetas.');
       return blob;
     },
-    baixarPlanilhaModelo: async (temaId: string) => {
-      const blob = await baixarBlobOuNulo(`/api/temas-inspecao/${temaId}/planilha-modelo`);
-      if (!blob) throw new Error('Não foi possível baixar o modelo.');
-      return blob;
-    },
-    importarItens: (temaId: string, dados: { obraId: string; arquivo: File; periodicidadeInspecaoDias: number | null; responsavelInspecaoUsuarioId: string | null }) => {
-      const f = new FormData();
-      f.append('obraId', dados.obraId);
-      f.append('arquivo', dados.arquivo);
-      if (dados.periodicidadeInspecaoDias) f.append('periodicidadeInspecaoDias', String(dados.periodicidadeInspecaoDias));
-      if (dados.responsavelInspecaoUsuarioId) f.append('responsavelInspecaoUsuarioId', dados.responsavelInspecaoUsuarioId);
-      return enviarFormulario<{ cadastrados: number; jaExistiam: number }>(`/api/temas-inspecao/${temaId}/itens/importar`, f);
-    },
     // Só Administrador (exclusão lógica; o histórico de inspeções é preservado).
     excluirItem: (itemId: string) => request<void>(`/api/temas-inspecao/itens/${itemId}`, { method: 'DELETE' }),
     obterOuCriarInspecaoAtual: (itemId: string) =>

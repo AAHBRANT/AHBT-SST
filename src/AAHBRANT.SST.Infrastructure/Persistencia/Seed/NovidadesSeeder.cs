@@ -4018,7 +4018,18 @@ public static class NovidadesSeeder
                 new NovidadeSeedItem(CategoriaNovidade.Novidade,
                     "Itens de inspeção por setor e sala, com QR Code",
                     "O setor e a sala do item iam escritos à mão no nome, sem filtro, e a validade do extintor não tinha onde ser registrada.",
-                    "Cada item tem setor e sala e a lista fica separada por setor. O extintor tem cilindro, tipo, capacidade, validade da carga e do teste hidrostático, com aviso antes de vencer. Dá para cadastrar todos por planilha e imprimir etiquetas: ao ler o QR Code com o celular, abre aquele item para inspecionar."),
+                    "Cada item tem setor e sala e a lista fica separada por setor. O extintor tem cilindro, tipo, capacidade, validade da carga e do teste hidrostático, com aviso antes de vencer. Dá para imprimir etiquetas: ao ler o QR Code com o celular, abre aquele item para inspecionar."),
+            }),
+        new(
+            Versao: "5.241.0",
+            Titulo: "Itens de inspeção cadastrados só na tela",
+            DataPublicacao: new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Cadastro sem planilha",
+                    "O tema de inspeção tinha um botão para cadastrar itens por planilha.",
+                    "O item é cadastrado direto na tela e a inspeção segue no checklist digital, com foto. Setor, sala e etiquetas com QR Code continuam iguais."),
             }),
     };
 
