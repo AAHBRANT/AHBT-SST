@@ -129,6 +129,9 @@ public class ClaudeGeradorPgr : IGeradorPgrIa
         - jornada: null (será preenchida pela obra).
         - atividades: os códigos EXATOS das atividades da lista que pertencem ao GHE. Cada atividade em
           um único GHE.
+        - Quando a linha trouxer "inclui", considere esses serviços ao escolher o GHE, o ambiente e as funções.
+        - Quando a linha trouxer "funções previstas", essas funções (ou a equivalente cadastrada) precisam estar no
+          GHE da atividade.
         - funcoes: quem executa. Use EXATAMENTE os nomes da lista de funções cadastradas quando houver
           equivalente; só proponha função nova quando nenhuma cadastrada servir.
         - descricao (por função): o que a função faz nestas atividades, em linguagem clara para o
@@ -193,7 +196,10 @@ public class ClaudeGeradorPgr : IGeradorPgrIa
     {
         var sb = new StringBuilder();
         sb.AppendLine("Atividades da EAP (código | nome):");
-        foreach (var a in atividades) sb.AppendLine($"{a.Codigo} | {a.Nome}");
+        foreach (var a in atividades)
+            sb.AppendLine($"{a.Codigo} | {a.Nome}"
+                + (string.IsNullOrWhiteSpace(a.Detalhe) ? "" : $" | inclui: {a.Detalhe}")
+                + (a.FuncoesPrevistas is { Count: > 0 } f ? $" | funções previstas: {string.Join(", ", f)}" : ""));
         sb.AppendLine();
         sb.AppendLine("Funções cadastradas:");
         foreach (var f in funcoesCadastradas) sb.AppendLine($"- {f}");
@@ -297,6 +303,7 @@ public class ClaudeGeradorPgr : IGeradorPgrIa
     {
         var sb = new StringBuilder();
         sb.AppendLine($"Atividade: {c.Atividade}");
+        if (!string.IsNullOrWhiteSpace(c.Detalhe)) sb.AppendLine($"Serviços incluídos nesta atividade: {c.Detalhe}");
         sb.AppendLine($"GHE: {c.Ghe}");
         sb.AppendLine($"Ambiente: {c.Ambiente ?? "não informado"}");
         sb.AppendLine($"Funções: {string.Join(", ", c.Funcoes)}");

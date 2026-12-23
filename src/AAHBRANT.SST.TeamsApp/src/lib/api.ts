@@ -3800,7 +3800,13 @@ export interface MinutaOrdemServico {
 
 // Gerador de PGR pela EAP (21/10/2026). Status: 1 Rascunho, 2 Aguardando aprovação, 3 Aprovado, 4 Devolvido.
 // manual: incluído à mão no passo 2 (29/10/2026). ADM e ADM.1 são o Administrativo, padrão em toda obra.
-export interface ItemEapGerado { codigo: string; nome: string; nivel: number; periodo?: string | null; usar: boolean; conferir: boolean; manual?: boolean; herdado?: boolean }
+export interface ItemEapGerado { codigo: string; nome: string; nivel: number; periodo?: string | null; usar: boolean; conferir: boolean; manual?: boolean; herdado?: boolean; detalhe?: string | null; funcoesPrevistas?: string[] | null }
+// Conferência de escopo (22/12/2026): o que a EAP não trouxe, vindo das perguntas padrão ou do documento enviado.
+export interface LacunaEscopo {
+  id: string; origem: 'Padrao' | 'Documento'; tipo: string; nome: string; motivo?: string | null; documento?: string | null;
+  trecho?: string | null; trechoConfirmado: boolean; funcoes: string[]; decisao: 'Pendente' | 'Incluida' | 'NaoSeAplica'; codigoItem?: string | null;
+}
+export interface ForaDoEscopo { nome: string; documento?: string | null; trecho?: string | null; trechoConfirmado: boolean }
 export type CategoriaMedida = 'Eliminação' | 'EPC' | 'Administrativa' | 'EPI';
 export interface MedidaGerada {
   fase: 1 | 2 | 3; texto: string; categoria?: CategoriaMedida | null; decisao: 'Pendente' | 'Aceita' | 'Descartada';
@@ -3867,6 +3873,7 @@ export interface SugestaoEmergencia {
   opcoes: OpcaoEmergencia[]; cenariosSugeridos: string[]; avisos: string[];
 }
 export interface EstruturaGeracaoPgr {
+  lacunas?: LacunaEscopo[]; foraDoEscopo?: ForaDoEscopo[]; documentosConferidos?: string[];
   itens: ItemEapGerado[]; ghes: GheGerado[]; dataTermino?: string | null; acoesPlano: AcaoPlanoGerada[];
   complementares: DadosComplementaresPgr;
   // Formato antigo (uma ação por linha); o servidor já converte para acoesPlano ao ler.
@@ -3911,6 +3918,7 @@ export interface GeracaoPgrEap {
   id: string; obraId: string; obraNome: string; nome: string; dataElaboracao: string; dataProximaRevisao?: string | null;
   elaboradoPorNome?: string | null; nomeArquivoEap: string; status: 1 | 2 | 3 | 4; passo: number; motivoDevolucao?: string | null;
   aprovadoPorNome?: string | null; aprovadoEmUtc?: string | null; pgrId?: string | null; estrutura: EstruturaGeracaoPgr;
+  funcoesPrevistasSemGhe?: string[];
   pendenciasAprovacao: string[]; faltandoCadastroObra?: string[]; funcoesCadastradas: { id: string; nome: string }[]; maxProbabilidade: number; maxSeveridade: number;
   // Células da matriz vigente: nível (NivelRisco, 1 a 5) de cada combinação de probabilidade e severidade.
   matriz?: { probabilidade: number; severidade: number; nivel: number }[];
@@ -7698,6 +7706,16 @@ export const api = {
     },
     salvar: (id: string, passo: number, estrutura: EstruturaGeracaoPgr) =>
       request<void>(`/api/geracoes-pgr-eap/${id}`, { method: 'PUT', body: JSON.stringify({ passo, estrutura }) }),
+    conferirEscopo: async (id: string, arquivo: File) => {
+      const formData = new FormData();
+      formData.append('arquivo', arquivo);
+      const response = await fetch(`${API_BASE_URL}/api/geracoes-pgr-eap/${id}/conferir-escopo`, { method: 'POST', headers: await montarHeadersAuth(), body: formData });
+      if (!response.ok) {
+        const corpo = await response.text().catch(() => '');
+        throw new Error(extrairMensagemErro(corpo, response.status, response.statusText));
+      }
+      return response.json() as Promise<{ novas: number; pendentes: number }>;
+    },
     sugerirGhes: (id: string) => request<void>(`/api/geracoes-pgr-eap/${id}/sugerir-ghes`, { method: 'POST' }),
     // Remove o GHE do rascunho (funções, riscos e medidas saem com ele). destinoGheNumero: para onde vão as atividades;
     // nulo descarta. Saem também as ações do plano geradas desses riscos e ainda intocadas. Salve o rascunho antes.

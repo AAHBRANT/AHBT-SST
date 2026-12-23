@@ -72,6 +72,17 @@ public class GeracoesPgrEapController : ControllerBase
         return Ok(new { id });
     }
 
+    // Compara a proposta, o contrato ou o memorial com a EAP lida e devolve o que falta como perguntas (22/12/2026).
+    [Authorize(Policy = "pgr:criar")]
+    [HttpPost("{id:guid}/conferir-escopo")]
+    [RequestSizeLimit(21_000_000)]
+    public async Task<IActionResult> ConferirEscopo(Guid id, IFormFile arquivo, CancellationToken ct)
+    {
+        await using var stream = new MemoryStream();
+        await arquivo.CopyToAsync(stream, ct);
+        return Ok(await _mediator.Send(new ConferirEscopoGeracaoPgrCommand(id, Path.GetFileName(arquivo.FileName), stream.ToArray()), ct));
+    }
+
     [Authorize(Policy = "pgr:criar")]
     [HttpPost("{id:guid}/sugerir-ghes")]
     public async Task<IActionResult> SugerirGhes(Guid id, CancellationToken ct)
