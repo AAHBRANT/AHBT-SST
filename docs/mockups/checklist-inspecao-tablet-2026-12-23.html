@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proposta: checklist de inspeção</title>
+<style>
+:root{--marsala:#670000;--tinta:#09090b;--mudo:#5d6070;--borda:#dedbea;--fundo:#f4f4f8;--ok:#15803d;--ok-f:#eaf7ee;--nc:#b45309;--nc-f:#fdf3e3;--na:#2563eb;--na-f:#eaf1fe}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:15px/1.45 Roboto,"Segoe UI",Arial,sans-serif;padding-bottom:96px}
+button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.topo{background:#fff;border-bottom:1px solid var(--borda);position:sticky;top:0;z-index:2}
+.faixa,.corpo{max-width:1120px;margin:0 auto;padding:0 20px}
+.faixa{padding-top:16px;padding-bottom:14px}
+.linha{display:flex;justify-content:space-between;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:21px;line-height:1.2;margin:0}
+.local{color:var(--mudo);margin:2px 0 0}
+.conta{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.barra{display:flex;gap:3px;margin-top:12px}
+.barra i{flex:1;height:10px;border-radius:3px;background:#e2e0ec}
+.barra i.c{background:#16a34a}.barra i.n{background:#d97706}.barra i.a{background:#3b82f6}
+h2{font-size:16px;margin:26px 0 10px;display:flex;justify-content:space-between;gap:12px}
+h2 span{font-weight:500;color:var(--mudo);font-size:14px}
+.item{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px}
+.num{width:32px;height:32px;border-radius:6px;background:#ecebf2;display:grid;place-items:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.item.c .num{background:var(--ok);color:#fff}.item.n .num{background:var(--nc);color:#fff}.item.a .num{background:var(--na);color:#fff}
+.txt{align-self:center;font-weight:600;font-size:16px;line-height:1.35}
+/* respostas e fotos numa faixa só, na mesma altura */
+.acao{grid-column:1/-1;display:flex;gap:16px}
+.resp{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.resp button{height:60px;border:2px solid #cfccda;border-radius:10px;background:#fff;color:#3b3d4a;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:600;line-height:1.15;padding:4px 8px;transition:background-color .15s,border-color .15s,color .15s}
+.resp button:hover{border-color:#8f8ca3}.resp button:active{background:#f1f0f6}
+.cx{flex:none;width:24px;height:24px;border:2px solid #8f8ca3;border-radius:5px;display:grid;place-items:center}
+.cx svg{width:17px;height:17px;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.resp [aria-checked=true]{color:#fff}
+.resp .c[aria-checked=true]{background:var(--ok);border-color:var(--ok)}.resp .n[aria-checked=true]{background:var(--nc);border-color:var(--nc)}.resp .a[aria-checked=true]{background:var(--na);border-color:var(--na)}
+.resp [aria-checked=true] .cx{background:#fff;border-color:#fff}
+.resp [aria-checked=true] svg{visibility:visible}.resp .c svg{stroke:var(--ok)}.resp .n svg{stroke:var(--nc)}.resp .a svg{stroke:var(--na)}
+.fotos{display:flex;gap:10px}
+.foto{width:60px;height:60px;border:2px dashed #a9a6ba;border-radius:10px;background:#fafafd;cursor:pointer;font-size:12px;font-weight:600;color:var(--mudo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+.foto svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
+.foto.ok{border:0;background:linear-gradient(160deg,#8f1d1d,#c0392b 55%,#5b1111);color:#fff}
+.extra{grid-column:1/-1}
+.obs{background:none;border:0;text-decoration:underline;text-underline-offset:3px;color:var(--mudo);font-size:15px;cursor:pointer;min-height:44px;padding:0 4px;margin:-8px 0 -12px}
+.campo label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+textarea{width:100%;min-height:52px;border:2px solid #cfccda;border-radius:10px;padding:10px 12px;font-size:16px;resize:vertical;background:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+.pe{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borda)}
+.pe .faixa{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.pe p{margin:0;font-weight:600;font-size:17px}
+.pe button{min-height:48px;padding:0 22px;font-size:16px;border-radius:8px;border:0;background:var(--marsala);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+/* fotos maiores que os botões, ocupando a altura do item */
+.item{grid-template-columns:32px minmax(0,1fr) auto;grid-template-areas:"n t f" "n r f" "n e e";grid-template-rows:auto 1fr;column-gap:14px}
+.num{grid-area:n}.txt{grid-area:t;padding-top:4px}.acao{display:contents}.extra{grid-area:e}
+.resp{grid-area:r;align-self:end;grid-template-columns:repeat(3,minmax(0,168px))}
+.resp button{height:50px;border-radius:8px;white-space:nowrap}
+.fotos{grid-area:f}.foto{width:124px;height:124px;font-size:14px;gap:6px}.foto svg{width:30px;height:30px}
+.obs{margin:-6px 0 -10px}
+@media(max-width:940px){.resp{gap:8px}.resp button{height:62px;flex-direction:column;gap:4px;font-size:14px;padding:4px 2px}}
+@media(max-width:640px){
+ .faixa,.corpo{padding-left:14px;padding-right:14px}.faixa{padding-top:12px;padding-bottom:12px}
+ h1{font-size:19px}.item{padding:14px 12px;grid-template-columns:32px minmax(0,1fr);grid-template-areas:"n t" "r r" "f f" "e e";gap:12px 10px}
+ .resp{grid-template-columns:repeat(3,1fr);gap:8px}.resp button{height:60px;flex-direction:column;gap:3px;font-size:13px}.foto{flex:1;height:112px}
+}
+</style>
+</head>
+<body>
+<header class="topo"><div class="faixa">
+  <div class="linha"><h1>Extintor EXT-002</h1><span class="conta" id="conta"></span></div>
+  <p class="local">Almoxarifado · Sala 2 · Caxitu</p>
+  <div class="barra" id="barra" aria-hidden="true"></div>
+</div></header>
+<main class="corpo" id="lista"></main>
+<footer class="pe"><div class="faixa"><p id="falta" role="status"></p><button type="button" id="ir"></button></div></footer>
+<script>
+const secoes=[["Identificação",["Extintor mapeado, com TAG, setor e local de instalação corretos","Número do cilindro legível e igual ao do controle","Tipo e peso ou volume iguais aos do controle"]],["Condições do extintor",["Lacre intacto","Manômetro na faixa verde","Mangueira e difusor sem danos"]]];
+const itens=[];secoes.forEach(([s,l])=>l.forEach(t=>itens.push({s,t,r:"",f:0,o:"",ab:false})));
+Object.assign(itens[0],{r:"c",f:2});Object.assign(itens[1],{r:"n",f:1,o:"Número raspado, refazer a marcação."});
+const op=[["c","Conforme","M3 8.5l3.2 3.2L13 4.5"],["n","Não conforme","M4 4l8 8M12 4l-8 8"],["a","Não aplicável","M3.5 8h9"]];
+const cam='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.3"/></svg>';
+const pronto=i=>i.r&&i.f>=2;
+const L=document.getElementById("lista");
+function desenha(){
+ let h="",n=0;
+ secoes.forEach(([s,l])=>{const d=itens.filter(i=>i.s===s);h+=`<h2>${s}<span>${d.filter(pronto).length} de ${d.length}</span></h2>`;
+  l.forEach(()=>{const k=n++,i=itens[k],mostra=i.r==="n"||i.ab||i.o;
+   h+=`<section class="item ${i.r}"><div class="num">${k+1}</div><div class="txt" id="t${k}">${i.t}</div>
+   <div class="acao"><div class="resp" role="radiogroup" aria-labelledby="t${k}">${op.map(([v,r,p])=>`<button type="button" role="radio" class="${v}" aria-checked="${i.r===v}" data-r="${k},${v}"><span class="cx"><svg viewBox="0 0 16 16"><path d="${p}"/></svg></span>${r}</button>`).join("")}</div><div class="fotos">${[0,1].map(f=>`<button type="button" class="foto ${i.f>f?"ok":""}" data-f="${k},${f}">${i.f>f?"Foto "+(f+1):cam+"Foto "+(f+1)}</button>`).join("")}</div></div>
+   <div class="extra">${mostra?`<div class="campo"><label for="o${k}">${i.r==="n"?"O que está errado?":"Observação"}</label><textarea id="o${k}" data-o="${k}">${i.o}</textarea></div>`:`<button type="button" class="obs" data-a="${k}">Adicionar observação</button>`}</div></section>`})});
+ L.innerHTML=h;
+ const ok=itens.filter(pronto).length,f=itens.length-ok;
+ conta.textContent=`${ok} de ${itens.length} prontos`;
+ barra.innerHTML=itens.map(i=>`<i class="${pronto(i)?i.r:""}"></i>`).join("");
+ falta.textContent=f?`${f===1?"Falta 1 item":"Faltam "+f+" itens"}`:"Tudo respondido";
+ ir.textContent=f?"Ir para o próximo":"Finalizar inspeção";
+}
+L.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ let sel="";if(b.dataset.r){const[k,v]=b.dataset.r.split(",");itens[k].r=v;sel=`[data-r="${b.dataset.r}"]`}
+ else if(b.dataset.f){const[k,f]=b.dataset.f.split(",");itens[k].f=itens[k].f>f?+f:Math.min(2,itens[k].f+1);sel=`[data-f="${b.dataset.f}"]`}
+ else if(b.dataset.a){itens[b.dataset.a].ab=true;sel=`#o${b.dataset.a}`}
+ desenha();document.querySelector(sel)?.focus({preventScroll:true})});
+L.addEventListener("input",e=>{if(e.target.dataset.o)itens[e.target.dataset.o].o=e.target.value});
+ir.onclick=()=>{const k=itens.findIndex(i=>!pronto(i));if(k<0){falta.textContent="Exemplo: aqui abriria a assinatura";return}
+ const el=document.querySelectorAll(".item")[k];scrollTo({top:el.getBoundingClientRect().top+scrollY-130,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
+desenha();
+</script>
+</body>
+</html>

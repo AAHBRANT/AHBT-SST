@@ -1,0 +1,93 @@
+/* Checklist de inspeção para tablet (mockup docs/mockups/checklist-inspecao-tablet-2026-12-23.html). A largura que manda é
+   a do cartão, não a da janela: no tablet deitado o Resumo ocupa a lateral. */
+.ck-lista { container-type: inline-size; display: flex; flex-direction: column; gap: 10px; }
+
+.ck-andamento { display: flex; gap: 3px; margin-top: 8px; }
+.ck-andamento i { flex: 1; height: 8px; border-radius: 2px; background: var(--sst-color-card-border); }
+.ck-andamento i[data-status='1'] { background: #15803d; }
+.ck-andamento i[data-status='2'] { background: #b45309; }
+.ck-andamento i[data-status='3'] { background: #2563eb; }
+
+.ck-secao { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 0; font-size: 16px; line-height: 22px; font-weight: 700; }
+.ck-secao span { font-size: 14px; font-weight: 500; color: var(--sst-color-neutral-medium); }
+
+.ck-item {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: 14px; row-gap: 12px;
+  grid-template-areas: 'num texto fotos' 'num respostas fotos' 'num obs fotos';
+  padding: 14px 16px; border: 1px solid var(--sst-color-card-border); border-radius: 12px; background: var(--sst-color-surface); color: var(--sst-color-neutral-dark);
+}
+.ck-aviso { grid-column: 1 / -1; order: 1; }
+.ck-numero {
+  grid-area: num; width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center;
+  background: var(--sst-color-neutral-light); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.ck-item[data-status='1'] .ck-numero { background: #15803d; color: #fff; }
+.ck-item[data-status='2'] .ck-numero { background: #b45309; color: #fff; }
+.ck-item[data-status='3'] .ck-numero { background: #2563eb; color: #fff; }
+.ck-texto { grid-area: texto; box-sizing: border-box; min-height: 62px; margin: 0; padding-top: 4px; font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+
+.ck-respostas { grid-area: respostas; align-self: start; display: grid; grid-template-columns: repeat(3, minmax(0, 168px)); gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ck-resposta {
+  position: relative; height: 50px; padding: 4px 6px; box-sizing: border-box; border: 2px solid var(--sst-botao-neutro-borda); border-radius: 8px; background: var(--sst-color-surface);
+  display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 15px; line-height: 17px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.ck-resposta:not(:has(input:disabled)):hover { box-shadow: 0 0 0 3px var(--sst-color-card-border); }
+.ck-resposta input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.ck-resposta:has(input:focus-visible) { outline: 3px solid #2563eb; outline-offset: 2px; }
+.ck-quadrado { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--sst-botao-neutro-borda-hover); border-radius: 5px; display: grid; place-items: center; }
+.ck-quadrado svg { width: 17px; height: 17px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+/* Semáforo (pedido do usuário, 23/12/2026): sem resposta, cada botão já mostra a sua cor; ao escolher, o escolhido acende e
+   os outros se apagam. */
+.ck-resposta[data-valor='1'] { --ck-cor: #15803d; --ck-tinta: var(--sst-status-ok-tinta); --ck-fundo: var(--sst-status-ok-fundo); }
+.ck-resposta[data-valor='2'] { --ck-cor: #b45309; --ck-tinta: var(--sst-status-atencao-tinta); --ck-fundo: var(--sst-status-atencao-fundo); }
+.ck-resposta[data-valor='3'] { --ck-cor: #2563eb; --ck-tinta: var(--sst-status-info-tinta); --ck-fundo: var(--sst-status-info-fundo); }
+[data-theme='light'] .ck-resposta, :root:not([data-theme='dark']) .ck-resposta { --ck-tinta: var(--ck-cor); }
+.ck-resposta { background: var(--ck-fundo); border-color: var(--ck-tinta); color: var(--ck-tinta); }
+.ck-resposta .ck-quadrado { border-color: currentColor; }
+.ck-respostas:has(input:checked) .ck-resposta { background: var(--sst-color-surface); border-color: var(--sst-color-card-border); color: var(--sst-color-neutral-medium); }
+.ck-respostas:has(input:checked) .ck-resposta:has(input:checked) { background: var(--ck-cor); border-color: var(--ck-cor); color: #fff; }
+.ck-resposta:has(input:checked) .ck-quadrado { background: #fff; border-color: #fff; }
+.ck-resposta:has(input:checked) svg { visibility: visible; stroke: var(--ck-cor); }
+.ck-resposta:has(input:disabled) { cursor: default; }
+.ck-resposta:has(input:disabled:not(:checked)) { opacity: 0.55; }
+
+.ck-fotos { grid-area: fotos; display: flex; gap: 10px; align-items: flex-start; }
+.ck-fotos > div { width: 124px; }
+.ck-fotos button[aria-label]:not([title]) { width: 100%; box-sizing: border-box; }
+
+.ck-obs { grid-area: obs; }
+.ck-obs label { display: block; margin-bottom: 6px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.ck-obs-abrir {
+  min-height: 44px; margin: -6px 0 -10px; padding: 0 4px; border: 0; background: none; color: var(--sst-color-neutral-medium);
+  font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+/* -80px: compensa a folga que o AppShell deixa no fim da página para o botão da SST IA. */
+.ck-rodape {
+  position: sticky; bottom: -80px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 6px 6px 6px 16px;
+  border: 1px solid var(--sst-color-card-border); border-radius: 12px 12px 0 0; background: var(--sst-color-surface); color: var(--sst-color-neutral-dark);
+}
+.ck-rodape strong { font-size: 16px; line-height: 22px; font-weight: 600; }
+.ck-rodape button {
+  min-height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: #670000; color: #fff; font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.ck-rodape button:hover { background: #7a0101; }
+.ck-rodape button:focus-visible, .ck-obs-abrir:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+
+@container (max-width: 800px) {
+  .ck-texto { min-height: 50px; }
+  .ck-respostas { gap: 8px; }
+  .ck-resposta { height: 62px; flex-direction: column; gap: 4px; padding: 4px 2px; font-size: 14px; }
+}
+@container (max-width: 600px) {
+  .ck-item { grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: none; column-gap: 10px; padding: 14px 12px; grid-template-areas: 'num texto' 'respostas respostas' 'fotos fotos' 'obs obs'; }
+  .ck-texto { min-height: 32px; }
+  .ck-respostas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ck-resposta { font-size: 13px; }
+  .ck-fotos > div { flex: 1 1 0; width: auto; min-width: 0; max-width: 200px; }
+}
+/* O botão flutuante da SST IA fica no canto direito quando a tela tem uma coluna só. */
+@media (max-width: 1100px) { .ck-rodape { padding-right: 84px; } }
+@media (prefers-reduced-motion: reduce) { .ck-resposta { transition: none; } }
+@media (max-width: 480px) { .ck-rodape { padding-right: 72px; } .ck-rodape button { padding: 0 14px; font-size: 15px; } .ck-rodape strong { font-size: 14px; } }

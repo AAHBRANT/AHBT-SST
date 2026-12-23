@@ -1,7 +1,7 @@
 import { pendenciasFoto } from '../../lib/dadosFoto';
 import { EnvioEmailInspecaoCard } from './EnvioEmailInspecaoCard';
 import { TrilhaAssinaturaBotao } from '../../components/assinatura/TrilhaAssinaturaBotao';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   BotaoAcao,
@@ -44,7 +44,7 @@ import {
 } from '../../lib/api';
 import { BotaoImprimirAdesivo, ImprimirAdesivoDialog } from '../../components/inspecoes/ImprimirAdesivoDialog';
 import { SlotFoto } from '../../components/camera/SlotFoto';
-import { SeletorStatusItemChecklist } from '../../components/inspecoes/SeletorStatusItemChecklist';
+import { ItemChecklist } from '../../components/inspecoes/ItemChecklist';
 import { useRegistrosTravados } from '../../hooks/useRegistrosTravados';
 import { useVisualizadorPdf } from '../../components/useVisualizadorPdf';
 import { assinarMudancasSync, estaOnline } from '../../lib/offline/syncEngine';
@@ -141,6 +141,7 @@ export function InspecaoDetalhePage() {
   const versaoEdicao = useRef(0);
   const versaoCarga = useRef(0);
   const urlsCriadas = useRef(new Set<string>());
+  const acoesRef = useRef<HTMLDivElement>(null);
   const criarUrl = (blob: Blob) => { const url = URL.createObjectURL(blob); urlsCriadas.current.add(url); return url; };
 
   const carregar = useCallback(async () => {
@@ -453,7 +454,8 @@ export function InspecaoDetalhePage() {
   const ehInspecaoAlojamento = inspecao.tipoInspecao === TipoInspecao.Alojamento;
   const ehInspecaoVeiculo = inspecao.tipoInspecao === TipoInspecao.Veiculo;
   const ehInspecaoTema = inspecao.tipoInspecao === TipoInspecao.Tema;
-  const usaLayoutCompacto = ehInspecaoVeiculo || ehInspecaoTema;
+  // Checklist de respostas prontas (o de Obra/Canteiro tem local, prazo e plano de ação por ponto e segue no formulário próprio).
+  const usaItemChecklist = ehInspecaoVeiculo || ehInspecaoTema || ehInspecaoAlojamento;
   // 18/11/2026 (decisão do usuário): TODA inspeção exige 2 fotos em cada item do checklist, qualquer que seja a
   // resposta. A 2ª fica em fotosAdicionais (ordem 2) e só abre depois da 1ª (o servidor exige a principal antes).
   const segundaFotoDe = (resposta: (typeof detalhe.respostas)[number]) =>
@@ -508,23 +510,43 @@ export function InspecaoDetalhePage() {
     </Field>
   );
 
+  const pendenciasDoItem = (r: (typeof detalhe.respostas)[number]) => {
+    const p: string[] = [];
+    if (r.statusItem == null) p.push('resposta do checklist');
+    if (!r.temFoto) p.push('1ª foto obrigatória');
+    const extra = segundaFotoDe(r);
+    if (!extra) p.push('2ª foto obrigatória');
+    if (r.temFoto && r.dadosFoto) p.push(...pendenciasFoto(r.dadosFoto).map((d) => '1ª foto: ' + d));
+    if (extra?.dadosFoto) p.push(...pendenciasFoto(extra.dadosFoto).map((d) => '2ª foto: ' + d));
+    if (r.temFotoDepois && r.dadosFotoDepois) p.push(...pendenciasFoto(r.dadosFotoDepois).map((d) => 'foto posterior: ' + d));
+    return p;
+  };
+  const itemPronto = (r: (typeof detalhe.respostas)[number]) => pendenciasDoItem(r).length === 0;
+  const faltantes = detalhe.respostas.filter((r) => !itemPronto(r));
+  const prontos = detalhe.respostas.length - faltantes.length;
+
+  // Leva ao próximo item que falta; com tudo pronto, abre a finalização que já existe em "Ações disponíveis".
+  function irParaProximo() {
+    if (faltantes.length === 0) {
+      acoesRef.current?.querySelector('button')?.click();
+      return;
+    }
+    const alvo = document.getElementById(`item-${faltantes[0].id}`);
+    const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    alvo?.scrollIntoView({ block: 'center', behavior: semMovimento ? 'auto' : 'smooth' });
+    alvo?.querySelector<HTMLInputElement>('input[type=radio]')?.focus({ preventScroll: true });
+  }
+
   const acoes: AcaoWorkflow[] = [];
   if (inspecao.status === StatusInspecao.EmAndamento && !sync.finalizacaoPendente) {
     acoes.push({
       chave: 'encerrar',
       rotulo: 'Finalizar inspeção',
       finalizacao: true,
-      pendencias: [...(rascunhos.length ? ['Aguarde o salvamento automático dos itens (escolha o status de cada um).'] : []), ...detalhe.respostas.flatMap(r => {
-        const p: string[] = [];
-        if (r.statusItem == null) p.push('resposta do checklist');
-        if (!r.temFoto) p.push('1ª foto obrigatória');
-        const extra = segundaFotoDe(r);
-        if (!extra) p.push('2ª foto obrigatória');
-        if (r.temFoto && r.dadosFoto) p.push(...pendenciasFoto(r.dadosFoto).map(d => '1ª foto: ' + d));
-        if (extra?.dadosFoto) p.push(...pendenciasFoto(extra.dadosFoto).map(d => '2ª foto: ' + d));
-        if (r.temFotoDepois && r.dadosFotoDepois) p.push(...pendenciasFoto(r.dadosFotoDepois).map(d => 'foto posterior: ' + d));
-        return p.length ? [r.descricao + ': ' + p.join('; ')] : [];
-      })],
+      pendencias: [
+        ...(rascunhos.length ? ['Aguarde o salvamento automático dos itens (escolha o status de cada um).'] : []),
+        ...detalhe.respostas.flatMap((r) => { const p = pendenciasDoItem(r); return p.length ? [r.descricao + ': ' + p.join('; ')] : []; }),
+      ],
       descricao: 'Ao finalizar, a inspeção vai para assinatura. Ela só fica concluída depois de assinada.',
       tom: 'primario',
       habilitada: true,
@@ -657,7 +679,7 @@ export function InspecaoDetalhePage() {
           </Card>
           {acoes.length > 0 && (
             <Card densidade="compacta" titulo="Ações disponíveis">
-              <WorkflowActions acoes={acoes} processando={processando} erro={erro} />
+              <div ref={acoesRef}><WorkflowActions acoes={acoes} processando={processando} erro={erro} /></div>
             </Card>
           )}
         </>
@@ -697,9 +719,21 @@ export function InspecaoDetalhePage() {
 
       {inspecao.status === StatusInspecao.Concluida && !sync.criacaoPendente && <EnvioEmailInspecaoCard inspecaoId={id} />}
 
-      <Text weight="semibold">Pontos verificados</Text>
+      {usaItemChecklist ? (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <Text weight="semibold">Checklist</Text>
+            <Text weight="semibold">{prontos} de {detalhe.respostas.length} prontos</Text>
+          </div>
+          <div className="ck-andamento" aria-hidden="true">
+            {detalhe.respostas.map((r) => <i key={r.id} data-status={itemPronto(r) ? r.statusItem ?? undefined : undefined} />)}
+          </div>
+        </div>
+      ) : (
+        <Text weight="semibold">Pontos verificados</Text>
+      )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className={usaItemChecklist ? 'ck-lista' : undefined} style={usaItemChecklist ? undefined : { display: 'flex', flexDirection: 'column', gap: 12 }}>
         {detalhe.respostas.map((resposta, indice) => {
           const edicao = edicoes[resposta.id] ?? edicaoInicial();
           const somenteLeitura = inspecao.status !== StatusInspecao.EmAndamento || inspecaoAssinada || processando || (sync.finalizacaoPendente && sync.conflitos === 0);
@@ -707,6 +741,62 @@ export function InspecaoDetalhePage() {
           // Secao preenchida (todos os anteriores ao campo existir) continuam em lista corrida.
           const secaoAnterior = indice > 0 ? detalhe.respostas[indice - 1].secao : undefined;
           const mostrarCabecalhoSecao = !!resposta.secao && resposta.secao !== secaoAnterior;
+          if (usaItemChecklist) {
+            const daSecao = detalhe.respostas.filter((r) => r.secao === resposta.secao);
+            const local = ehInspecaoAlojamento ? resposta.local : inspecao.veiculoPlacaPrefixo;
+            const contextoFoto = { registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local };
+            return (
+              <Fragment key={resposta.id}>
+                {mostrarCabecalhoSecao && (
+                  <h2 className="ck-secao">{resposta.secao}<span>{daSecao.filter(itemPronto).length} de {daSecao.length}</span></h2>
+                )}
+                <ItemChecklist
+                  id={resposta.id}
+                  ordem={resposta.ordem}
+                  descricao={resposta.descricao}
+                  status={edicao.statusItem ? Number(edicao.statusItem) : null}
+                  aoResponder={(valor) => atualizarEdicao(resposta.id, { statusItem: String(valor) })}
+                  somenteLeitura={somenteLeitura}
+                  envioPendente={sync.itensPendentes.includes(resposta.id)}
+                  observacao={ehInspecaoAlojamento ? undefined : edicao.observacao}
+                  aoObservar={(observacao) => atualizarEdicao(resposta.id, { observacao })}
+                  fotos={
+                    <>
+                      <SlotFoto
+                        rotulo="1ª foto"
+                        contextoFoto={contextoFoto}
+                        permitirArquivo
+                        dadosFoto={resposta.dadosFoto}
+                        url={fotoUrls[resposta.id]}
+                        carregandoMiniatura={resposta.temFoto && !fotoUrls[resposta.id]}
+                        somenteLeitura={somenteLeitura}
+                        aoSelecionarArquivo={(arquivo) => enviarFoto(resposta.id, arquivo)}
+                        aoErroValidacao={setErro}
+                      />
+                      {/* A 2ª foto só abre depois da 1ª; antes disso o quadro aparece bloqueado. */}
+                      {slotSegundaFoto(resposta, local, 124, somenteLeitura) ?? (
+                        <SlotFoto rotulo="2ª foto" somenteLeitura aoSelecionarArquivo={() => undefined} />
+                      )}
+                      {/* Alojamento: a posterior só aparece em inspeções antigas que já a têm (30/10). */}
+                      {ehInspecaoAlojamento && resposta.temFotoDepois && (
+                        <SlotFoto
+                          rotulo="Evidência posterior"
+                          contextoFoto={contextoFoto}
+                          permitirArquivo
+                          dadosFoto={resposta.dadosFotoDepois}
+                          url={fotoDepoisUrls[resposta.id]}
+                          carregandoMiniatura={!fotoDepoisUrls[resposta.id]}
+                          somenteLeitura={somenteLeitura}
+                          aoSelecionarArquivo={(arquivo) => enviarFotoDepois(resposta.id, arquivo)}
+                          aoErroValidacao={setErro}
+                        />
+                      )}
+                    </>
+                  }
+                />
+              </Fragment>
+            );
+          }
           return (
             <div key={resposta.id}>
               {mostrarCabecalhoSecao && (
@@ -716,124 +806,6 @@ export function InspecaoDetalhePage() {
               )}
               <Card densidade="compacta">
               {sync.itensPendentes.includes(resposta.id) && <StatusChip tom="atencao">Item salvo no tablet — envio pendente</StatusChip>}
-              {usaLayoutCompacto ? (
-                <>
-                  {/* Flex com quebra (19/11/2026): a grade de colunas fixas (260 px + 220 px) não cabia no celular e
-                      escondia "Não conforme" e "Não aplicável". No desktop continua igual; no celular o status desce. */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
-                    <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-                      <Text weight="semibold" style={{ display: 'block', marginBottom: 8 }}>
-                        Item {resposta.ordem}
-                      </Text>
-                      <Text style={{ display: 'block', lineHeight: 1.45 }}>
-                        {resposta.descricao}
-                      </Text>
-                    </div>
-                    <Field label="Status do item" style={{ flex: '0 1 320px', minWidth: 220 }}>
-                      <SeletorStatusItemChecklist
-                        value={edicao.statusItem ? Number(edicao.statusItem) : null}
-                        onChange={(valor) => atualizarEdicao(resposta.id, { statusItem: String(valor) })}
-                        disabled={somenteLeitura}
-                      />
-                    </Field>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginTop: 16, alignItems: 'start' }}>
-                    <Field label="Observação (opcional)">
-                      <Textarea
-                        value={edicao.observacao}
-                        onChange={(_, d) => atualizarEdicao(resposta.id, { observacao: d.value })}
-                        disabled={somenteLeitura}
-                        rows={2}
-                      />
-                    </Field>
-
-                    <Field label="Fotos do item (2 obrigatórias)">
-                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                        <div style={{ flex: '1 1 130px', minWidth: 0, maxWidth: 180 }}>
-                          <SlotFoto
-                            rotulo="1ª foto"
-                            contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: inspecao.veiculoPlacaPrefixo }}
-                            permitirArquivo
-                            dadosFoto={resposta.dadosFoto}
-                            url={fotoUrls[resposta.id]}
-                            carregandoMiniatura={resposta.temFoto && !fotoUrls[resposta.id]}
-                            somenteLeitura={somenteLeitura}
-                            aoSelecionarArquivo={(arquivo) => enviarFoto(resposta.id, arquivo)}
-                            aoErroValidacao={setErro}
-                          />
-                        </div>
-                        {slotSegundaFoto(resposta, inspecao.veiculoPlacaPrefixo, 180, somenteLeitura)}
-                        </div>
-                      </Field>
-                  </div>
-
-                </>
-              ) : ehInspecaoAlojamento ? (
-                <>
-                  {/* Flex com quebra (19/11/2026): a grade de colunas fixas (260 px + 220 px) não cabia no celular e
-                      escondia "Não conforme" e "Não aplicável". No desktop continua igual; no celular o status desce. */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
-                    <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-                      <Text weight="semibold" style={{ display: 'block', marginBottom: 8 }}>
-                        Item {resposta.ordem}
-                      </Text>
-                      <Text style={{ display: 'block', lineHeight: 1.45 }}>
-                        {resposta.descricao}
-                      </Text>
-                    </div>
-                    <Field label="Status do item" style={{ flex: '0 1 320px', minWidth: 220 }}>
-                      <SeletorStatusItemChecklist
-                        value={edicao.statusItem ? Number(edicao.statusItem) : null}
-                        onChange={(valor) => atualizarEdicao(resposta.id, { statusItem: String(valor) })}
-                        disabled={somenteLeitura}
-                      />
-                    </Field>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginTop: 16 }}>
-                    <Field label="Fotos do item (2 obrigatórias)">
-                      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                      <div style={{ flex: '1 1 130px', minWidth: 0, maxWidth: 180 }}>
-                        <SlotFoto
-                          rotulo="1ª foto"
-                          contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: resposta.local }}
-                          permitirArquivo
-                          dadosFoto={resposta.dadosFoto}
-                          url={fotoUrls[resposta.id]}
-                          carregandoMiniatura={resposta.temFoto && !fotoUrls[resposta.id]}
-                          somenteLeitura={somenteLeitura}
-                          aoSelecionarArquivo={(arquivo) => enviarFoto(resposta.id, arquivo)}
-                          aoErroValidacao={setErro}
-                        />
-                      </div>
-                      {slotSegundaFoto(resposta, resposta.local, 180, somenteLeitura)}
-                      </div>
-                    </Field>
-
-{/* Alojamento: 1 foto por item (30/10). A posterior só aparece em inspeções antigas que já a têm. */}
-                    {resposta.temFotoDepois && (
-                    <Field label="Evidência posterior (registro antigo)">
-                      <div style={{ maxWidth: 180 }}>
-                        <SlotFoto
-                          rotulo="Evidência posterior"
-                          contextoFoto={{ registroId: resposta.id, obraId: inspecao.obraId, obraNome: inspecao.obraNome, local: resposta.local }}
-                          permitirArquivo
-                          dadosFoto={resposta.dadosFotoDepois}
-                          url={fotoDepoisUrls[resposta.id]}
-                          carregandoMiniatura={resposta.temFotoDepois && !fotoDepoisUrls[resposta.id]}
-                          somenteLeitura={somenteLeitura}
-                          aoSelecionarArquivo={(arquivo) => enviarFotoDepois(resposta.id, arquivo)}
-                          aoErroValidacao={setErro}
-                        />
-                      </div>
-                    </Field>
-                    )}
-                  </div>
-
-                </>
-              ) : (
-                <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 260 }}>
                   <Text weight="semibold" style={{ display: 'block', marginBottom: 8 }}>
@@ -995,13 +967,18 @@ export function InspecaoDetalhePage() {
                   )}
                 </div>
               </div>
-              </>
-              )}
               </Card>
             </div>
           );
         })}
       </div>
+
+      {usaItemChecklist && inspecao.status === StatusInspecao.EmAndamento && !inspecaoAssinada && !sync.finalizacaoPendente && (
+        <div className="ck-rodape">
+          <strong role="status">{faltantes.length === 0 ? 'Tudo respondido' : faltantes.length === 1 ? 'Falta 1 item' : `Faltam ${faltantes.length} itens`}</strong>
+          <button type="button" onClick={irParaProximo}>{faltantes.length === 0 ? 'Finalizar inspeção' : 'Ir para o próximo'}</button>
+        </div>
+      )}
     </DetailPageLayout>
   );
 }
