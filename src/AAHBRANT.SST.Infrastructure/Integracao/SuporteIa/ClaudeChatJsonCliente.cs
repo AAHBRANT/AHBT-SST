@@ -6,6 +6,12 @@ using Microsoft.Extensions.Options;
 
 namespace AAHBRANT.SST.Infrastructure.Integracao.SuporteIa;
 
+/// <summary>A IA parou no limite de tokens. Quem consegue dividir o pedido trata; os demais mostram a mensagem.</summary>
+public class RespostaIaIncompletaException : InvalidOperationException
+{
+    public RespostaIaIncompletaException(string mensagem) : base(mensagem) { }
+}
+
 /// <summary>
 /// Chamada de chat ao Claude (Anthropic) com saída estruturada (json_schema
 /// strict). Compartilhada pelos classificadores de relato (Suporte IA e Ocorrências).
@@ -164,7 +170,7 @@ public class ClaudeChatJsonCliente
             && motivoParada.GetString() == "max_tokens")
         {
             _logger.LogWarning("Claude interrompeu a resposta ao atingir o limite de {MaxTokens} tokens.", maxTokens);
-            throw new InvalidOperationException(
+            throw new RespostaIaIncompletaException(
                 "O documento é grande demais para a IA responder de uma vez e a resposta veio incompleta. Divida o arquivo em partes menores e envie de novo.");
         }
         var conteudo = json.RootElement.GetProperty("content").EnumerateArray()
