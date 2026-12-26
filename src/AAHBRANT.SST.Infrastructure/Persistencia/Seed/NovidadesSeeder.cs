@@ -4054,6 +4054,17 @@ public static class NovidadesSeeder
                     "Era preciso rolar a lista inteira para achar o que faltava.",
                     "A barra no topo mostra quantos itens estão prontos e o botão no rodapé leva ao próximo que falta. No fim, ele abre a finalização."),
             }),
+        new(
+            Versao: "5.243.0",
+            Titulo: "PGR compara planilhas grandes com a EAP",
+            DataPublicacao: new DateTime(2026, 12, 26, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Melhoria,
+                    "Comparação em partes",
+                    "Uma planilha de cotação grande dava erro e pedia para dividir o arquivo.",
+                    "O sistema divide a comparação sozinho e junta as perguntas repetidas. O arquivo vai inteiro, de uma vez."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
