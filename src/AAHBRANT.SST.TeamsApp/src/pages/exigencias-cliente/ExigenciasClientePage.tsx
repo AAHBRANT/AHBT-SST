@@ -5,9 +5,10 @@ import { ErroInline } from './comum';
 import { EnvioMensalTab } from './EnvioMensalTab';
 import { DocumentosExigenciaTab } from './DocumentosExigenciaTab';
 import { DesviosExigenciaTab } from './DesviosExigenciaTab';
+import { PfacsTab } from './PfacsTab';
 
-type Aba = 'envio' | 'documentos' | 'desvios';
-const ABAS: Aba[] = ['envio', 'documentos', 'desvios'];
+type Aba = 'envio' | 'documentos' | 'desvios' | 'pfacs';
+const ABAS: Aba[] = ['envio', 'documentos', 'desvios', 'pfacs'];
 
 export function ExigenciasClientePage() {
   const [obras, setObras] = useState<Obra[] | null>(null);
@@ -32,7 +33,7 @@ export function ExigenciasClientePage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <PageHeader
         titulo={obra ? `Exigências InterCement — ${obra.nome}` : 'Exigências InterCement'}
-        subtitulo="Envio mensal ao BancoDoc, documentos com validade e desvios de SSMA do contrato."
+        subtitulo="Envio mensal ao BancoDoc, documentos com validade, desvios de SSMA e PFACS do contrato."
         acoes={obras.length > 1 ? (
           <Field label="Obra">
             <Select value={obraId} onChange={(_, d) => setObraId(d.value)}>
@@ -55,11 +56,13 @@ export function ExigenciasClientePage() {
               { valor: 'envio', rotulo: 'Envio mensal' },
               { valor: 'documentos', rotulo: 'Documentos' },
               { valor: 'desvios', rotulo: 'Desvios' },
+              { valor: 'pfacs', rotulo: 'PFACS' },
             ]}
           />
           {aba === 'envio' && <EnvioMensalTab key={obra.id} obraId={obra.id} />}
           {aba === 'documentos' && <DocumentosExigenciaTab key={obra.id} obraId={obra.id} />}
           {aba === 'desvios' && <DesviosExigenciaTab key={obra.id} obraId={obra.id} />}
+          {aba === 'pfacs' && <PfacsTab key={obra.id} obraId={obra.id} />}
         </>
       )}
     </div>

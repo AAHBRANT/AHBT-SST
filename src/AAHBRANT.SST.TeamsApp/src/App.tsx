@@ -27,6 +27,7 @@ const TrabalhadorDetalhePage = lazy(() => import('./pages/pessoas/TrabalhadorDet
 const PgrDetalhePage = lazy(() => import('./pages/pgr/PgrDetalhePage').then((m) => ({ default: m.PgrDetalhePage })));
 const GeracaoPgrEapPage = lazy(() => import('./pages/pgr/GeracaoPgrEapPage').then((m) => ({ default: m.GeracaoPgrEapPage })));
 const LeituraIaRevisaoPage = lazy(() => import('./pages/leitura-ia/LeituraIaRevisaoPage').then((m) => ({ default: m.LeituraIaRevisaoPage })));
+const PfacsDetalhePage = lazy(() => import('./pages/exigencias-cliente/PfacsDetalhePage').then((m) => ({ default: m.PfacsDetalhePage })));
 const AprDetalhePage = lazy(() => import('./pages/apr/AprDetalhePage').then((m) => ({ default: m.AprDetalhePage })));
 const PermissaoTrabalhoDetalhePage = lazy(() => import('./pages/pt/PermissaoTrabalhoDetalhePage').then((m) => ({ default: m.PermissaoTrabalhoDetalhePage })));
 const AssinarPtPage = lazy(() => import('./pages/pt/AssinarPtPage').then((m) => ({ default: m.AssinarPtPage })));
@@ -197,6 +198,7 @@ function AppRoteado() {
                   como redirecionamento (preservam links/favoritos antigos e qualquer querystring que
                   já suportassem, ex.: ?aba=riscos), e as rotas de detalhe (:id) não mudam de lugar. */}
               <Route path="/gestao-sst" element={<GestaoSstPage />} />
+              <Route path="/gestao-sst/pfacs/:id" element={<PfacsDetalhePage />} />
               <Route path="/prevencao" element={<Navigate to="/gestao-sst?secao=pgr" replace />} />
               <Route path="/prevencao/pgr" element={<RedirecionarParaPilar pilar="/gestao-sst" secao="pgr" />} />
               <Route path="/prevencao/pgr/gerar-eap" element={<GeracaoPgrEapPage />} />

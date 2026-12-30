@@ -58,3 +58,31 @@ public class DesvioExigenciaClienteConfiguracao : IEntityTypeConfiguration<Desvi
         b.HasIndex(x => new { x.ObraId, x.Codigo, x.DataConstatacao });
     }
 }
+
+public class PfacsConfiguracao : IEntityTypeConfiguration<Pfacs>
+{
+    public void Configure(EntityTypeBuilder<Pfacs> b)
+    {
+        b.ToTable("Pfacs");
+        b.Property(x => x.Numero).HasMaxLength(30).IsRequired();
+        b.Property(x => x.AtividadeNome).HasMaxLength(300).IsRequired();
+        b.Property(x => x.Area).HasMaxLength(200);
+        b.Property(x => x.Equipamento).HasMaxLength(200);
+        b.Property(x => x.DataElaboracao).HasColumnType("date");
+        b.Property(x => x.DataVencimento).HasColumnType("date");
+        b.HasOne(x => x.Obra).WithMany().HasForeignKey(x => x.ObraId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Atividade).WithMany().HasForeignKey(x => x.AtividadeId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.Numero).IsUnique();
+    }
+}
+
+public class PfacsAnexoConfiguracao : IEntityTypeConfiguration<PfacsAnexo>
+{
+    public void Configure(EntityTypeBuilder<PfacsAnexo> b)
+    {
+        b.ToTable("PfacsAnexos");
+        b.Property(x => x.ArquivoNome).HasMaxLength(255).IsRequired();
+        b.Property(x => x.ArquivoContentType).HasMaxLength(150).IsRequired();
+        b.HasOne(x => x.Pfacs).WithMany(p => p.Anexos).HasForeignKey(x => x.PfacsId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
