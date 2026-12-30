@@ -229,6 +229,8 @@ public class SstDbContext : DbContext, IAppDbContext
     public DbSet<PausaEnvioObra> PausasEnvioObra => Set<PausaEnvioObra>();
     public DbSet<ParalisacaoObra> ParalisacoesObra => Set<ParalisacaoObra>();
     public DbSet<DocumentoExigenciaCliente> DocumentosExigenciaCliente => Set<DocumentoExigenciaCliente>();
+    public DbSet<Pfacs> Pfacs => Set<Pfacs>();
+    public DbSet<PfacsAnexo> PfacsAnexos => Set<PfacsAnexo>();
     public DbSet<CompetenciaExigenciaCliente> CompetenciasExigenciaCliente => Set<CompetenciaExigenciaCliente>();
     public DbSet<DesvioExigenciaCliente> DesviosExigenciaCliente => Set<DesvioExigenciaCliente>();
     public DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi => Set<ConfiguracaoEstoqueEpi>();
@@ -301,6 +303,10 @@ public class SstDbContext : DbContext, IAppDbContext
             c.Ativo && (c.ObraId == null || _usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId.Value)));
         modelBuilder.Entity<ContatoObra>().HasQueryFilter(c =>
             c.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(c.ObraId)));
+        modelBuilder.Entity<Pfacs>().HasQueryFilter(x =>
+            x.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(x.ObraId)));
+        modelBuilder.Entity<PfacsAnexo>().HasQueryFilter(x =>
+            x.Ativo && x.Pfacs!.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(x.Pfacs.ObraId)));
         modelBuilder.Entity<DocumentoExigenciaCliente>().HasQueryFilter(x =>
             x.Ativo && (_usuarioAtual.TemAcessoGlobal || _usuarioAtual.ObrasPermitidas.Contains(x.ObraId)));
         modelBuilder.Entity<CompetenciaExigenciaCliente>().HasQueryFilter(x =>

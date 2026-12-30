@@ -31,17 +31,18 @@ export interface DesvioExigencia {
 }
 export type CamposFormulario = Record<string, string | number | File | null | undefined>;
 
-async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
+export const criarChamada = (base: string) => async (caminho: string, init: RequestInit = {}): Promise<Response> => {
   const headers: Record<string, string> = { ...(await montarHeadersAuth()) as Record<string, string> };
   if (typeof init.body === 'string') headers['Content-Type'] = 'application/json';
-  const r = await fetch(`${API_BASE_URL}/api/exigencias-cliente${caminho}`, { ...init, headers });
+  const r = await fetch(`${API_BASE_URL}${base}${caminho}`, { ...init, headers });
   if (!r.ok) {
     const c = await r.json().catch(() => null);
     const validacao = c?.errors ? Object.values(c.errors as Record<string, string[]>).flat().join(' ') : null;
     throw new Error(validacao || c?.erro || c?.detail || c?.title || `Não foi possível concluir (HTTP ${r.status}).`);
   }
   return r;
-}
+};
+const chamar = criarChamada('/api/exigencias-cliente');
 const ler = async <T>(caminho: string) => (await chamar(caminho)).json() as Promise<T>;
 function formulario(campos: CamposFormulario) {
   const f = new FormData();

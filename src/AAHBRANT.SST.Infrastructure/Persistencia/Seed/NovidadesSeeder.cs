@@ -4065,6 +4065,17 @@ public static class NovidadesSeeder
                     "Uma planilha de cotação grande dava erro e pedia para dividir o arquivo.",
                     "O sistema divide a comparação sozinho e junta as perguntas repetidas. O arquivo vai inteiro, de uma vez."),
             }),
+        new(
+            Versao: "5.244.0",
+            Titulo: "PFACS da InterCement no sistema",
+            DataPublicacao: new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "PFACS com os 14 itens do formulário",
+                    "O PFACS era preenchido no Word, fora do sistema, sem aviso do que faltava.",
+                    "Em Gestão de SST › Exigências InterCement há a aba PFACS. O preenchimento é por passos, com a lista do que falta, os anexos obrigatórios de cada atividade crítica e o PDF na ordem do formulário para assinar. Completar campos traz os dados do PGR, da APR aprovada, da equipe e da matriz de EPI. Só na obra com a opção InterCement ligada."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)

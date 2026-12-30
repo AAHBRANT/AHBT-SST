@@ -34,7 +34,7 @@ internal static class PadraoSgi
         return true;
     });
 
-    private static readonly Lazy<byte[]?> LogoAahbrant = new(() =>
+    internal static readonly Lazy<byte[]?> LogoAahbrant = new(() =>
     {
         using var stream = typeof(PadraoSgi).Assembly.GetManifestResourceStream(
             "AAHBRANT.SST.Infrastructure.Documentos.Assets.logo-aahbrant.png");

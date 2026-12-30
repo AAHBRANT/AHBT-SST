@@ -1390,3 +1390,14 @@ public enum SituacaoCat
     // CAT registrada só com o número (cadastro anterior a 09/12/2026, sem data de emissão).
     Emitida = 5
 }
+
+// Anexos que o formulário do PFACS (BR-ST-RE-058 V.8, p. 2) torna obrigatórios conforme a atividade crítica.
+public enum TipoAnexoPfacs
+{
+    AncoragemArt = 1,
+    ControleCordas = 2,
+    PlanoRigging = 3,
+    ProjetoAndaimeArt = 4,
+    PlanoDemolicaoArt = 5,
+    Outro = 99
+}
