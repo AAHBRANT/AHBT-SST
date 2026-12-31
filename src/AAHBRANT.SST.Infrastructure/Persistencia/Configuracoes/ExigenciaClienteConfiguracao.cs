@@ -86,3 +86,33 @@ public class PfacsAnexoConfiguracao : IEntityTypeConfiguration<PfacsAnexo>
         b.HasOne(x => x.Pfacs).WithMany(p => p.Anexos).HasForeignKey(x => x.PfacsId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class DireitoRecusaConfiguracao : IEntityTypeConfiguration<DireitoRecusa>
+{
+    public void Configure(EntityTypeBuilder<DireitoRecusa> b)
+    {
+        b.ToTable("DireitosRecusa");
+        b.Property(x => x.Numero).HasMaxLength(30).IsRequired();
+        b.Property(x => x.Empresa).HasMaxLength(200).IsRequired();
+        b.Property(x => x.GestorImediato).HasMaxLength(200).IsRequired();
+        b.Property(x => x.NomeIdentificou).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Local).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Descricao).HasMaxLength(1500).IsRequired();
+        b.Property(x => x.OutroRisco).HasMaxLength(120);
+        b.Property(x => x.RecomendacoesGestao).HasMaxLength(1500);
+        b.Property(x => x.AvaliadorGestao).HasMaxLength(200);
+        b.Property(x => x.ComentariosSst).HasMaxLength(1500);
+        b.Property(x => x.AvaliadorSst).HasMaxLength(200);
+        b.Property(x => x.ResponsavelEncerramento).HasMaxLength(200);
+        b.Property(x => x.FormaDivulgacao).HasMaxLength(200);
+        b.Property(x => x.AssinadoNome).HasMaxLength(255);
+        b.Property(x => x.AssinadoContentType).HasMaxLength(150);
+        b.Property(x => x.Data).HasColumnType("date");
+        b.Property(x => x.DataAvaliacaoGestao).HasColumnType("date");
+        b.Property(x => x.DataAvaliacaoSst).HasColumnType("date");
+        b.Property(x => x.DataEncerramento).HasColumnType("date");
+        b.Property(x => x.DataDivulgacao).HasColumnType("date");
+        b.HasOne(x => x.Obra).WithMany().HasForeignKey(x => x.ObraId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.Numero).IsUnique();
+    }
+}

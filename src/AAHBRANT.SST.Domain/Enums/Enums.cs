@@ -1401,3 +1401,32 @@ public enum TipoAnexoPfacs
     PlanoDemolicaoArt = 5,
     Outro = 99
 }
+
+// Campos de marcar do formulário de Direito de Recusa (BR-ST-RE-028 v.06).
+public enum OrigemDireitoRecusa
+{
+    Gp = 1,
+    Rotina = 2,
+    Engenharia = 3
+}
+
+[Flags]
+public enum RiscoDireitoRecusa
+{
+    Nenhum = 0,
+    OrganizacaoLimpeza = 1,
+    BloqueioEnergiaZero = 2,
+    QuedaAltura = 4,
+    PartesMoveis = 8,
+    Outro = 16
+}
+
+// Calculada a partir das avaliações (RegrasDireitoRecusa.Situacao), não é gravada.
+public enum SituacaoDireitoRecusa
+{
+    AguardandoGestao = 1,
+    AguardandoSst = 2,
+    GestaoRever = 3,
+    AguardandoEncerramento = 4,
+    Encerrado = 5
+}

@@ -6,9 +6,10 @@ import { EnvioMensalTab } from './EnvioMensalTab';
 import { DocumentosExigenciaTab } from './DocumentosExigenciaTab';
 import { DesviosExigenciaTab } from './DesviosExigenciaTab';
 import { PfacsTab } from './PfacsTab';
+import { DireitoRecusaTab } from './DireitoRecusaTab';
 
-type Aba = 'envio' | 'documentos' | 'desvios' | 'pfacs';
-const ABAS: Aba[] = ['envio', 'documentos', 'desvios', 'pfacs'];
+type Aba = 'envio' | 'documentos' | 'desvios' | 'pfacs' | 'recusa';
+const ABAS: Aba[] = ['envio', 'documentos', 'desvios', 'pfacs', 'recusa'];
 
 export function ExigenciasClientePage() {
   const [obras, setObras] = useState<Obra[] | null>(null);
@@ -33,7 +34,7 @@ export function ExigenciasClientePage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <PageHeader
         titulo={obra ? `Exigências InterCement — ${obra.nome}` : 'Exigências InterCement'}
-        subtitulo="Envio mensal ao BancoDoc, documentos com validade, desvios de SSMA e PFACS do contrato."
+        subtitulo="Envio mensal ao BancoDoc, documentos com validade, desvios de SSMA, PFACS e Direito de Recusa do contrato."
         acoes={obras.length > 1 ? (
           <Field label="Obra">
             <Select value={obraId} onChange={(_, d) => setObraId(d.value)}>
@@ -57,12 +58,14 @@ export function ExigenciasClientePage() {
               { valor: 'documentos', rotulo: 'Documentos' },
               { valor: 'desvios', rotulo: 'Desvios' },
               { valor: 'pfacs', rotulo: 'PFACS' },
+              { valor: 'recusa', rotulo: 'Direito de Recusa' },
             ]}
           />
           {aba === 'envio' && <EnvioMensalTab key={obra.id} obraId={obra.id} />}
           {aba === 'documentos' && <DocumentosExigenciaTab key={obra.id} obraId={obra.id} />}
           {aba === 'desvios' && <DesviosExigenciaTab key={obra.id} obraId={obra.id} />}
           {aba === 'pfacs' && <PfacsTab key={obra.id} obraId={obra.id} />}
+          {aba === 'recusa' && <DireitoRecusaTab key={obra.id} obraId={obra.id} />}
         </>
       )}
     </div>
