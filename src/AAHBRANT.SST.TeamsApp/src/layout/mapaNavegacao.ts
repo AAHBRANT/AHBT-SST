@@ -66,6 +66,7 @@ const prefixos: Array<{ prefixo: string; modulo: ChaveModulo; secao?: string }> 
   { prefixo: '/operacao/cipa', modulo: 'operacao', secao: 'cipa' },
   { prefixo: '/operacao/identificacao', modulo: 'operacao', secao: 'identificacao' },
   { prefixo: '/gestao-sst/pfacs', modulo: 'gestao', secao: 'exigencias-cliente' },
+  { prefixo: '/gestao-sst/direito-recusa', modulo: 'gestao', secao: 'exigencias-cliente' },
   { prefixo: '/prevencao/pgr', modulo: 'gestao', secao: 'pgr' },
   { prefixo: '/prevencao/pcmso', modulo: 'gestao', secao: 'pcmso' },
   { prefixo: '/prevencao/inspecoes', modulo: 'operacao', secao: 'inspecoes' },

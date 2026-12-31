@@ -166,6 +166,7 @@ public static class DependencyInjection
         services.AddScoped<AAHBRANT.SST.Application.EstoquesEpi.Reposicao.ISolicitacaoReposicaoEpiPdfService, SolicitacaoReposicaoEpiPdfService>();
         services.AddScoped<IAprPdfService, AprPdfService>();
         services.AddScoped<AAHBRANT.SST.Application.ExigenciasCliente.IPfacsPdfService, PfacsPdfService>();
+        services.AddScoped<AAHBRANT.SST.Application.ExigenciasCliente.IDireitoRecusaPdfService, DireitoRecusaPdfService>();
         services.AddScoped<AAHBRANT.SST.Application.Assinatura.ICertificadoAssinaturasPdfService, CertificadoAssinaturasPdfService>();
         services.AddScoped<IFichaEpiPdfService, EntregaEpiPdfService>();
         services.AddScoped<IPtPdfService, PtPdfService>();

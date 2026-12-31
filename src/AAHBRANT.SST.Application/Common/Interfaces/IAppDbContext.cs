@@ -221,6 +221,7 @@ public interface IAppDbContext
     DbSet<DocumentoExigenciaCliente> DocumentosExigenciaCliente { get; }
     DbSet<Pfacs> Pfacs { get; }
     DbSet<PfacsAnexo> PfacsAnexos { get; }
+    DbSet<DireitoRecusa> DireitosRecusa { get; }
     DbSet<CompetenciaExigenciaCliente> CompetenciasExigenciaCliente { get; }
     DbSet<DesvioExigenciaCliente> DesviosExigenciaCliente { get; }
     DbSet<ConfiguracaoEstoqueEpi> ConfiguracoesEstoqueEpi { get; }

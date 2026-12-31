@@ -4076,6 +4076,17 @@ public static class NovidadesSeeder
                     "O PFACS era preenchido no Word, fora do sistema, sem aviso do que faltava.",
                     "Em Gestão de SST › Exigências InterCement há a aba PFACS. O preenchimento é por passos, com a lista do que falta, os anexos obrigatórios de cada atividade crítica e o PDF na ordem do formulário para assinar. Completar campos traz os dados do PGR, da APR aprovada, da equipe e da matriz de EPI. Só na obra com a opção InterCement ligada."),
             }),
+        new(
+            Versao: "5.245.0",
+            Titulo: "Direito de Recusa da InterCement no sistema",
+            DataPublicacao: new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc),
+            Itens: new[]
+            {
+                new NovidadeSeedItem(CategoriaNovidade.Novidade,
+                    "Direito de Recusa com registro, avaliações e encerramento",
+                    "A recusa era registrada em papel, sem controle do que estava parado nem de quem precisava avaliar.",
+                    "Em Gestão de SST › Exigências InterCement há a aba Direito de Recusa. O registro passa pela gestão e pela Segurança do Trabalho, e só encerra com o risco controlado. O sistema emite o formulário para assinar, a placa de bloqueio e uma versão sem nomes para o DDS. Só na obra com a opção InterCement ligada."),
+            }),
     };
 
     public static async Task ExecutarAsync(IServiceProvider services, CancellationToken ct = default)
